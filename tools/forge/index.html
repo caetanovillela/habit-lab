@@ -7,7 +7,7 @@ addEventListener('error', (e) => { const q = new URLSearchParams(location.search
 <script type="module">
 import { render, stats } from './forge.js';
 const q = new URLSearchParams(location.search), files = { ...(await import('./bio.js')) };
-for (const f of ['mec', 'alq']) try { Object.assign(files, await import(`./${f}.js`)); } catch { /* ainda não existe */ }
+for (const f of ['mec', 'alq', 'oficio', 'classicos', 'damas']) try { Object.assign(files, await import(`./${f}.js`)); } catch { /* ainda não existe */ }
 import { MONSTERS } from '/js/art/monster.js';
 import { BOX, GURU, HOLD, JAR, JOINT, NECK, neckY, SEW, STAGE, SIDE, SPIN, TURN, yawOf } from '/js/art/rig.js';
 const seamOf = (m) => ['bio', 'mec', 'alq'].indexOf(MONSTERS[m].sci); // a costura é da ciência do monstro

@@ -7,7 +7,7 @@ import { newId } from '../core/state.js';
 import { icon } from '../art/icons.js';
 import { roomHtml } from '../art/scene.js';
 import { motionOn } from '../art/idle.js';
-import { MONSTERS, SLOT_KINDS, monsterHtml, starterLook } from '../art/monster.js';
+import { MONSTERS, BASE, starterLook } from '../art/monster.js';
 import { esc, dialog } from './dom.js';
 import { play } from './sound.js';
 import { lab } from './lab.js';
@@ -57,7 +57,6 @@ const STEPS = ['oi', 'nome', 'objetivos', 'trava', 'tempo', 'lista', 'monstro'];
 const AGAIN = ['objetivos', 'trava', 'tempo', 'lista'];
 const BLOCKS = { tempo: 'Falta de tempo', esqueco: 'Eu esqueço', constancia: 'Começo bem e depois paro', cansaco: 'Cansaço', nada: 'Não sei dizer' };
 const TIMES = { 10: ['Uns 10 minutos', 'Dá para começar'], 30: ['Meia hora', 'Bom ritmo'], 60: ['Uma hora ou mais', 'Muita disposição'] };
-const STARTERS = ['remendo', 'lata', 'gosma'];
 
 const fresh = (again) => ({ step: again ? 'objetivos' : 'oi', again, you: '', goals: [], block: '', time: 0, picks: null, all: false, q: '' });
 const state = (app) => (app.ui.talk ||= fresh(false));
@@ -70,7 +69,7 @@ const LINES = {
   trava: () => t('E o que costuma arrebentar a linha no meio do caminho?'),
   tempo: () => t('Seja sincero comigo: quanto tempo por dia você consegue dar a si mesmo?'),
   lista: (s) => (s.block === 'tempo' || s.block === 'cansaco' ? t('Então vamos de pontos curtos. Estes seguram bem em você. Já marquei alguns; tire ou ponha os que quiser.') : s.block === 'constancia' ? t('Quem para no meio começou com pontos demais. Marquei poucos de propósito. Quando eles firmarem, a gente aperta.') : t('Estes seguram bem em você. Já marquei alguns para começar; tire ou ponha os que quiser.')),
-  monstro: () => t('Só falta o corpo. Escolha o primeiro monstro: cada hábito cumprido acende a sala e dá força a ele.'),
+  monstro: () => t('Este é o corpo que eu tinha guardado. Ainda não é ninguém. Dê um nome a ele, e os seus hábitos fazem o resto.'),
 };
 
 const option = (act, id, title, { on = false, sub = '', ic = '', cls = '' } = {}) => `<button class="opt ${cls}" data-act="${act}" data-id="${id}" aria-pressed="${on}">${ic ? icon(ic) : ''}<span>${title}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
@@ -90,14 +89,13 @@ function answers(app, s) {
       <p class="hint center">${t('Não achou o seu? Você pode criar os próprios hábitos depois, em "Novo hábito".')}</p>
       <div class="sticky">${next(n ? (n === 1 ? t('Ficar com 1 hábito') : t('Ficar com {0} hábitos', n)) : t('Escolher hábitos depois'))}</div>`;
   }
-  const id = app.ui.starter || STARTERS[0], m = MONSTERS[id];
-  return `<div class="starters">${STARTERS.map((x) => `<button class="${MONSTERS[x].sci}" data-act="starter" data-id="${x}" aria-pressed="${x === id}"><span class="monster mini">${monsterHtml(starterLook(x))}</span><b>${t(MONSTERS[x].name)}</b><small>${t(R.SCIENCES[MONSTERS[x].sci].name)}</small></button>`).join('')}</div>
-    <form data-submit="born" class="form"><label class="field">${t('Nome do monstro')}<input name="name" maxlength="24" required value="${esc(t(m.name))}" autocomplete="off" data-key="n-${id}"></label><button class="btn big wide">${t('Dar vida')}</button></form>`;
+  return `<p class="hint">${t('Todo mundo começa com o mesmo corpo. Com as moedas dos hábitos, das tarefas e do foco você compra peças na loja, e as tintas liberam com o nível.')}</p>
+    <form data-submit="born" class="form"><label class="field">${t('Nome do monstro')}<input name="name" maxlength="24" required placeholder="${t('Ex.: Osvaldo')}" autocomplete="off"></label><button class="btn big wide">${t('Dar vida')}</button></form>`;
 }
 
 export function talk(app) {
   const s = state(app), steps = s.again ? AGAIN : STEPS, i = steps.indexOf(s.step), body = s.step === 'monstro';
-  const stage = body ? lab(app, { look: starterLook(app.ui.starter || STARTERS[0]), pose: app.ui.pose, charge: 0.9 })
+  const stage = body ? lab(app, { look: starterLook(BASE), pose: app.ui.pose, charge: 0.9 })
     : `<section class="lab talk-lab at-${s.step}" style="--charge:.8" data-charge="full">${roomHtml()}${guruHtml()}</section>`;
   return `${stage}<section class="panel gate talk-panel" data-key="t-${s.step}">
     <div class="talk-top">${i || s.again ? `<button class="back" data-act="talk-back" aria-label="${t('Voltar')}">${icon('volta')}</button>` : ''}<ol class="dots" aria-label="${t('Etapa {0} de {1}', i + 1, steps.length)}">${steps.map((x, k) => `<li class="${k < i ? 'past' : k === i ? 'now' : ''}"></li>`).join('')}</ol></div>
@@ -128,14 +126,13 @@ export const guruActions = {
   'talk-pick': (app, d) => { const s = state(app); s.picks = s.picks.includes(d.id) ? s.picks.filter((x) => x !== d.id) : [...s.picks, d.id]; play('pulse'); app.render(); },
   'talk-all': (app) => { const s = state(app); s.all = !s.all; s.q = ''; app.render(); },
   'talk-search': (app, d, el) => { state(app).q = el.value; app.render(); },
-  starter: (app, d) => { app.ui.starter = d.id; play('lever'); app.react('jolt', '', 450); },
   born: (app, form) => {
-    const s = state(app), id = app.ui.starter || STARTERS[0], at = Date.now();
+    const s = state(app);
     play('win');
     app.ui.talk = null;
     app.store.apply([
-      { doc: 'profile', key: 'starter', value: { v: id } }, { doc: 'profile', key: 'name', value: { v: form.get('name').trim() || t(MONSTERS[id].name) } }, ...aboutYou(s),
-      ...SLOT_KINDS.map((k) => ({ doc: 'parts', key: `${id}-${k}`, value: { cost: 0, sci: MONSTERS[id].sci, at } })), ...chosen(app, s),
+      { doc: 'profile', key: 'starter', value: { v: BASE } }, { doc: 'profile', key: 'name', value: { v: form.get('name').trim() || t(MONSTERS[BASE].name) } }, ...aboutYou(s),
+      ...chosen(app, s),
     ]);
     scrollTo(0, 0);
   },

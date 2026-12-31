@@ -14,7 +14,7 @@ export function tasksCard(app) {
   if (!now && !list.length) return '';
   return `<section class="todo" data-key="todo"><div class="head"><h2>${t('Tarefas')}</h2>${list.length ? `<small>${t('{0} de {1}', done, list.length)}</small>` : ''}</div>
     ${now ? `<form class="task-add" data-submit="task-add"><input name="text" maxlength="140" required placeholder="${t('Nova tarefa')}" aria-label="${t('Nova tarefa')}" autocomplete="off" enterkeyhint="done"><select name="when" aria-label="${t('Para quando')}"><option value="0">${t('Hoje')}</option><option value="1">${t('Amanhã')}</option><option value="x">${t('Outro dia')}</option></select><button class="btn" aria-label="${t('Adicionar tarefa')}">${icon('mais')}</button></form>` : ''}
-    ${list.length ? `<ul class="task-list">${list.map((x) => row(app, x)).join('')}</ul>` : `<p class="hint">${t('Nada anotado para hoje. As cinco primeiras tarefas do dia rendem óleo.')}</p>`}
+    ${list.length ? `<ul class="task-list">${list.map((x) => row(app, x)).join('')}</ul>` : `<p class="hint">${t('Nada anotado para hoje. As cinco primeiras tarefas do dia rendem moedas.')}</p>`}
     ${ahead.length ? `<details class="off" data-key="ahead"><summary>${t('Próximos dias ({0})', ahead.length)}</summary><ul class="task-list">${ahead.map((x) => row(app, x, { ahead: true })).join('')}</ul></details>` : ''}</section>`;
 }
 
@@ -36,7 +36,7 @@ function editTask(app, id, x) {
   });
   d.querySelector('[data-del]')?.addEventListener('click', () => {
     d.close();
-    app.store.apply([{ doc: 'tasks', key: id, value: { day: x.day, done: x.done, r: x.r || {}, del: true } }]); // o óleo já ganho continua
+    app.store.apply([{ doc: 'tasks', key: id, value: { day: x.day, done: x.done, r: x.r || {}, del: true } }]); // as moedas já ganhas continuam
     toast(t('Tarefa apagada.'));
   });
 }

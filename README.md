@@ -1,13 +1,14 @@
 # Habit Lab
 
-Rastreador de hábitos dentro de uma sala de cirurgia abandonada. Cada hábito cumprido religa as luzes e vira essência; com essência se fabricam membros, e os membros montam um monstro só seu. A estética é a dos jogos sombrios de PS2. Funciona no celular e no computador, instala como app e abre sem internet. Em português e inglês.
+Rastreador de hábitos dentro de uma sala de cirurgia abandonada. Cada hábito cumprido religa as luzes e rende moedas; com moedas se compram membros, e os membros montam um monstro só seu. A estética é a dos jogos sombrios de PS2. Funciona no celular e no computador, instala como app e abre sem internet. Em português e inglês.
 
 - **Mestre Sutura**, o guru que recebe quem chega: pergunta os objetivos, o que costuma travar e o tempo livre, e sugere hábitos
-- **Hábitos** com dias da semana, meta por dia, sequência e correção dos últimos 7 dias. O catálogo traz 92 prontos, e dá para criar os seus
+- **Hábitos** em dias certos ou tantas vezes na semana, em qualquer dia, com meta por dia, sequência e correção dos últimos 7 dias. O catálogo traz 92 prontos, e dá para criar os seus
 - **Registros** dentro do hábito: fotos, anotações e medida (peso, por exemplo), com gráfico e comparação da primeira foto com a última
 - **Tarefas do dia**: o que não foi feito passa para hoje
 - **Câmara de foco** de 5 a 180 minutos, com quatro fases que mudam a sala e rendem mais: Pomodoro (até 25), Colmeia (26 a 59), Relojoaria (60 a 89) e Destilaria (90 ou mais)
-- **15 monstros, 60 peças**: cabeça, tronco, braços e pernas se misturam livremente, com tintas e giro de 360°
+- **Loja** com 35 conjuntos e 140 peças: oferta do dia, peça surpresa e a página de cada conjunto, com giro de 360°. Todo mundo começa com o mesmo corpo, o Esboço; o Sutura é o mais caro
+- **Meu monstro**: cabeça, tronco, braços e pernas se misturam livremente. As tintas liberam com o nível
 - **Progresso**: calendário de energia, foco da semana, recordes por hábito
 - **Contas** com e-mail e senha, sincronizadas entre aparelhos (Firebase)
 
@@ -57,9 +58,13 @@ Os testes rodam no navegador, em `http://localhost:5173/tests/`. A galeria com t
 | `js/ui` | as telas |
 | `sw.js` | funcionamento offline |
 
-**Preços e recompensas** ficam em `js/core/rules.js`. **Um arquivo `.js` novo** precisa entrar nas listas de `sw.js` e `index.html`; os testes avisam se faltar.
+**Preços e recompensas** ficam em `js/core/rules.js`. A moeda é uma só: cada entrada guarda o que rendeu em `r`, e o saldo é a soma menos o que foi gasto. **Um arquivo `.js` novo** precisa entrar nas listas de `sw.js` e `index.html`; os testes avisam se faltar.
 
 **Textos**: no código a frase fica em português, dentro de `t('...')`, e a tradução em `js/i18n/en.js`. **Um hábito novo no catálogo** é uma linha em `js/core/catalog.js`.
+
+**Código de acesso**: em Conta, "Tenho um código" libera todas as peças naquela conta. Em `js/config.js` fica só o resumo SHA-256 do código, em maiúsculas e sem traços; troque `passHash` para usar outro.
+
+**Tintas**: `js/art/tint.js` pinta a peça uma vez, num canvas, usando a máscara `-m` dela, e guarda a imagem pronta. A cor só muda na tela quando tudo chegou.
 
 ### A forja
 
@@ -68,11 +73,12 @@ As peças são esculturas em código (campos de distância em GLSL), renderizada
 ```
 python tools/serve.py 5180                 # deixe aberto em outro terminal
 python tools/forge/bake.py lata            # um monstro; sem nome, refaz todos
+python tools/forge/cards.py                # retratos da loja, depois do bake (precisa do Pillow)
 python tools/forge/bake.py --world         # sala e granulado
 python tools/forge/bake.py --extra         # guru, câmaras de foco e seus objetos, logotipo e ícone
 python tools/forge/icon.py                 # ícones do app (precisa do Pillow)
 ```
 
-Um **monstro novo** precisa de `head`, `torso`, `arm` e `leg` em `tools/forge/bio.js`, `mec.js` ou `alq.js`, de uma linha em `js/art/monster.js`, da altura do pescoço em `NECK`, e do nome nas listas de `tools/forge/bake.py` e `sw.js`. Se uma imagem de `art/` mudar, aumente o número em `APP` no `sw.js`, senão os aparelhos continuam com a antiga.
+Um **monstro novo** precisa de `head`, `torso`, `arm` e `leg` num módulo de `tools/forge` (`bio`, `mec`, `alq`, `guru`, `oficio`, `classicos` ou `damas`), de uma linha em `js/art/monster.js`, da altura do pescoço em `NECK`, do nome na lista de `sw.js` e do retrato (`cards.py`). Se uma imagem de `art/` mudar, aumente o número em `APP` no `sw.js`, senão os aparelhos continuam com a antiga.
 
 Os monstros, a sala e as texturas são originais. O clima é uma homenagem ao Monster Lab (2008), sem usar nenhum material dele.

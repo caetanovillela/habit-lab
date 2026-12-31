@@ -1,33 +1,44 @@
 // Mesa giratória: arrastar o monstro para o lado, ou tocar nas setas, mostra os outros ângulos.
 // Cada peça tem uma folha com 24 vistas; girar é só trocar a vista de todas ao mesmo tempo.
+// As folhas são pesadas (perto de 1 MB por monstro): só vêm quando a pessoa gira ou para um pouco para olhar.
 import { SPIN } from '../art/rig.js';
-import { spinView, spinUrls } from '../art/monster.js';
+import { spinView, lookUrls, maskUrls, inkReady, isInked } from '../art/monster.js';
 import { stopGestures, motionOn } from '../art/idle.js';
 import { icon } from '../art/icons.js';
 import { t } from '../core/i18n.js';
 import { toast } from './dom.js';
 
-const N = SPIN.frames, wrap = (n) => ((Math.round(n) % N) + N) % N;
+const N = SPIN.frames, wrap = (n) => ((Math.round(n) % N) + N) % N, SPUN = { spin: true };
 const loads = new Map(), done = new Set();
-const load = (url) => {
-  if (!loads.has(url)) loads.set(url, new Promise((ok, no) => { const i = new Image(); i.onload = () => { done.add(url); ok(); }; i.onerror = () => { loads.delete(url); no(); }; i.src = url; }));
+const load = (url, low) => {
+  if (!loads.has(url)) loads.set(url, new Promise((ok, no) => { const i = new Image(); if (low === true) i.fetchPriority = 'low'; i.onload = () => { done.add(url); ok(); }; i.onerror = () => { loads.delete(url); no(new Error(url)); }; i.src = url; }));
   return loads.get(url);
 };
-const loadAll = (look) => Promise.all(spinUrls(look).map(load));
-const isReady = (look) => spinUrls(look).every((u) => done.has(u));
+const prepare = (look, opt) => Promise.all([...lookUrls(look, opt).map((u) => load(u)), inkReady(look, opt)]);
+const isReady = (look, opt) => lookUrls(look, opt).every((u) => done.has(u)) && isInked(look, opt);
 
-let pos = 0, goal = 0, raf = 0, shown = null, waiting = false; // pos: ângulo atual em vistas, com fração; goal: onde o giro em curso termina
+let pos = 0, goal = 0, raf = 0, shown = null, waiting = false, idle = 0, idleKey = ''; // pos: ângulo atual em vistas, com fração; goal: onde o giro em curso termina
 
-/** Setas e legenda do palco. Chamado a cada desenho da tela Monstro. */
+/** Setas e legenda do palco. Chamado a cada desenho da tela. */
 export function spinControls(app, look) {
   shown = look;
-  loadAll(look).catch(() => {});
+  const key = JSON.stringify(look), net = navigator.connection;
+  if (key !== idleKey) {
+    idleKey = key;
+    clearTimeout(idle);
+    const ahead = !net?.saveData && !/[23]g/.test(net?.effectiveType || '');
+    idle = setTimeout(async () => {
+      await Promise.all([...lookUrls(look), ...maskUrls(look)].map((u) => load(u))).catch(() => {});
+      if (ahead && idleKey === key) idle = setTimeout(() => { lookUrls(look, SPUN).forEach((u) => load(u, true).catch(() => {})); inkReady(look, SPUN).catch(() => {}); }, 1500);
+    }, 200);
+  }
   const { frame } = app.ui;
   return `<button class="turn left" data-act="turn" data-by="-3" aria-label="${t('Girar para a esquerda')}">${icon('giraE')}</button>
     <button class="turn right" data-act="turn" data-by="3" aria-label="${t('Girar para a direita')}">${icon('giraD')}</button>
     <button class="face" data-act="turn" data-by="0"${frame ? '' : ' disabled'}>${faceText(frame)}</button>`;
 }
-const faceText = (frame) => (frame ? t('Ver de frente') : t('Arraste para girar'));
+const faceText = (frame) => (waiting ? t('Preparando o giro…') : frame ? t('Ver de frente') : t('Arraste para girar'));
+const label = (frame) => { const face = document.querySelector('.face'); if (face) { face.textContent = faceText(frame); face.disabled = !frame; } };
 
 const failed = (app) => { halt(); pos = 0; app.ui.frame = 0; app.render(); toast(t('Sem internet, este monstro só aparece de frente.')); };
 
@@ -35,16 +46,17 @@ const failed = (app) => { halt(); pos = 0; app.ui.frame = 0; app.render(); toast
 function show(app) {
   const frame = wrap(pos);
   if (frame === app.ui.frame) return;
-  if (!isReady(shown)) {
-    if (!waiting) { waiting = true; loadAll(shown).then(() => { waiting = false; show(app); }, () => { waiting = false; failed(app); }); }
+  if (!isReady(shown, SPUN)) {
+    if (!waiting) { waiting = true; label(app.ui.frame); prepare(shown, SPUN).then(() => { waiting = false; label(app.ui.frame); show(app); }, () => { waiting = false; failed(app); }); }
     return;
   }
+  if (!app.ui.spin) { app.ui.spin = true; app.paint(); } // só agora as folhas entram na tela
   app.ui.frame = frame;
-  const m = document.querySelector('.workshop .lab .monster'), face = document.querySelector('.face'), v = spinView(frame);
+  const m = document.querySelector('.shop .lab .monster'), v = spinView(frame);
   if (!m) return;
   stopGestures(m);
   if (v) { m.dataset.far = v.far; m.setAttribute('style', v.style); } else { m.removeAttribute('data-far'); m.removeAttribute('style'); }
-  if (face) { face.textContent = faceText(frame); face.disabled = !frame; }
+  label(frame);
 }
 
 const halt = () => { cancelAnimationFrame(raf); raf = 0; };
@@ -70,13 +82,22 @@ function release(app, speed) {
   glide(app, Math.abs(to - home) < 1.6 ? home : to, 180 + Math.abs(to - pos) * 60);
 }
 
-/** Troca de peça com o monstro virado: espera a folha nova carregar para nenhum pedaço sumir. */
-export function whenReady(app, look, change) {
-  if (!app.ui.frame || isReady(look)) return change();
-  loadAll(look).then(change, () => { failed(app); change(); });
+const turns = new Map();
+/**
+ * Troca de peça ou de cor: só muda na tela quando tudo já chegou, para nada sumir nem aparecer pela metade.
+ * Enquanto espera, `mark` fica em `ui.busy` (a tela mostra um anel girando nele). Vale o último toque em cada `slot`.
+ */
+export function whenReady(app, look, change, { slot = '*', mark = '' } = {}) {
+  const opt = { spin: !!app.ui.frame }, mine = (turns.get(slot) || 0) + 1;
+  turns.set(slot, mine);
+  if (isReady(look, opt)) { app.ui.busy = ''; return change(); }
+  app.ui.busy = mark;
+  app.render();
+  const last = () => { if (turns.get(slot) !== mine) return false; app.ui.busy = ''; return true; };
+  prepare(look, opt).then(() => last() && change(), () => { if (!last()) return; app.render(); toast(t('Isso ainda não chegou da internet. Tente de novo em instantes.'), 'bad'); });
 }
 
-export const resetSpin = (app) => { halt(); pos = 0; app.ui.frame = 0; };
+export const resetSpin = (app) => { halt(); clearTimeout(idle); idleKey = ''; pos = 0; Object.assign(app.ui, { frame: 0, spin: false }); };
 
 export const spinActions = {
   turn: (app, d) => {
@@ -90,7 +111,7 @@ export const spinActions = {
 export function startSpin(app) {
   let drag = null;
   addEventListener('pointerdown', (e) => {
-    const stage = e.target.closest?.('.workshop .lab');
+    const stage = e.target.closest?.('.shop .lab');
     if (!stage || e.button || e.target.closest('button')) return;
     halt();
     drag = { id: e.pointerId, stage, x: e.clientX, from: pos, unit: Math.max(12, Math.min(22, stage.clientWidth / 28)), moved: false, last: e.clientX, t: e.timeStamp, speed: 0 };

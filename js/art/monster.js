@@ -1,24 +1,47 @@
 // Catálogo de peças e montagem do monstro. As imagens vêm da forja (tools/forge).
 import { BOX, HOLD, JAR, STAGE, JOINT, SEW, SIDE, SPIN, neckY, yawOf } from './rig.js';
+import { tinted, allTinted, isTinted } from './tint.js';
 import { t } from '../core/i18n.js';
 export { STAGE };
 
+/** O corpo com que todo mundo começa. É de todos, sem custo. */
+export const BASE = 'esboco';
 export const MONSTERS = Object.fromEntries([
+  [BASE, 'mec', 0, 'Esboço', '#b9925f', 'Madeira ainda por entalhar. O resto é com você.'],
   ['remendo', 'bio', 1, 'Costurado', '#87856a', 'Três corpos, uma costura. Nenhum deles tinha nome.'],
-  ['planta', 'bio', 2, 'Enxerto', '#5f4a34', 'Enterrado no quintal. Voltou na primavera.'],
-  ['brejo', 'bio', 3, 'Afogado', '#66757a', 'Onze semanas no fundo do reservatório.'],
-  ['fungo', 'bio', 4, 'Hospedeiro', '#8d6b48', 'O corpo anda. Quem decide é o fungo.'],
-  ['harpia', 'bio', 3, 'Harpia', '#8f877c', 'Pousou no poste da esquina. Sabe a que horas você dorme.'],
   ['lata', 'mec', 1, 'Fornalha', '#7a4a30', 'Caldeira do porão. Há ossos na grelha.'],
-  ['corda', 'mec', 2, 'Autômata', '#a39a86', 'Deram corda em 1911. Ainda não parou.'],
-  ['mergulho', 'mec', 3, 'Escafandro', '#7d5a2c', 'O mergulhador não voltou. O traje, sim.'],
-  ['volt', 'mec', 4, 'Transmissor', '#6d6a5c', 'Recebe um canal que saiu do ar.'],
-  ['idolo', 'mec', 1, 'Ídolo', '#b3aaa0', 'Foi verme, foi anjo. Acabou no altar errado.'],
   ['gosma', 'alq', 1, 'Dissolvido', '#5e6338', 'Resto do tacho nº 4. Ainda enxerga.'],
+  ['idolo', 'mec', 1, 'Ídolo', '#b3aaa0', 'Foi verme, foi anjo. Acabou no altar errado.'],
+  ['carpideira', 'alq', 1, 'Carpideira', '#a8a79c', 'Pagaram para ela chorar num enterro. Não parou mais.'],
+  ['pierro', 'alq', 1, 'Pierrô', '#c4beb0', 'A lágrima é pintada. O resto, não.'],
+  ['vulto', 'mec', 1, 'Vulto', '#3f3a34', 'Parado na mesma esquina, com qualquer tempo.'],
+  ['planta', 'bio', 2, 'Enxerto', '#5f4a34', 'Enterrado no quintal. Voltou na primavera.'],
+  ['corda', 'mec', 2, 'Autômata', '#a39a86', 'Deram corda em 1911. Ainda não parou.'],
   ['abobora', 'alq', 2, 'Espantalho', '#5d4d33', 'Nem os corvos chegam perto da plantação.'],
-  ['mumia', 'alq', 3, 'Embalsamado', '#857758', 'Selaram a boca duas vezes. Não adiantou.'],
-  ['diabrete', 'alq', 4, 'Bode', '#66493f', 'Veio quando chamaram.'],
   ['dolorosa', 'alq', 2, 'Dolorosa', '#a5a29a', 'Mármore por fora. Chora às quintas-feiras.'],
+  ['lobo', 'bio', 2, 'Lobisomem', '#4f4238', 'Acorda sem camisa e sem vizinhos.'],
+  ['anfitria', 'mec', 2, 'Anfitriã', '#c79a78', 'Sorri desde 1962. O jantar está servido.'],
+  ['peste', 'alq', 2, 'Médico da Peste', '#3a342c', 'O bico guarda lavanda. O resto cheira pior.'],
+  ['carranca', 'alq', 2, 'Carranca', '#8f2f22', 'Espantava maus espíritos na proa. Um deles ficou.'],
+  ['careta', 'bio', 2, 'Careta', '#b5a595', 'Ri com as duas mãos.'],
+  ['cosmonauta', 'mec', 2, 'Cosmonauta', '#b0a894', 'Ainda transmite. A órbita acabou em 1967.'],
+  ['brejo', 'bio', 3, 'Afogado', '#66757a', 'Onze semanas no fundo do reservatório.'],
+  ['harpia', 'bio', 3, 'Harpia', '#8f877c', 'Pousou no poste da esquina. Sabe a que horas você dorme.'],
+  ['mergulho', 'mec', 3, 'Escafandro', '#7d5a2c', 'O mergulhador não voltou. O traje, sim.'],
+  ['mumia', 'alq', 3, 'Embalsamado', '#857758', 'Selaram a boca duas vezes. Não adiantou.'],
+  ['nosferatu', 'alq', 3, 'Nosferatu', '#bdb7a4', 'Dormiu em terra estrangeira. Acordou com sede.'],
+  ['prometeu', 'bio', 3, 'Prometeu', '#87906c', 'O doutor fugiu quando os olhos abriram.'],
+  ['condessa', 'alq', 3, 'Condessa', '#5a1420', 'O vestido já foi branco.'],
+  ['dama', 'mec', 3, 'Dama de Ferro', '#6a5a4c', 'Por dentro, os pregos são maiores.'],
+  ['sereia', 'bio', 3, 'Sereia', '#4d7078', 'A luz não é para você achar o caminho.'],
+  ['fungo', 'bio', 4, 'Hospedeiro', '#8d6b48', 'O corpo anda. Quem decide é o fungo.'],
+  ['volt', 'mec', 4, 'Transmissor', '#6d6a5c', 'Recebe um canal que saiu do ar.'],
+  ['diabrete', 'alq', 4, 'Bode', '#66493f', 'Veio quando chamaram.'],
+  ['esfolado', 'bio', 4, 'Esfolado', '#7a2a20', 'Tirou a pele porque fazia calor.'],
+  ['visitante', 'bio', 4, 'Visitante', '#929a92', 'Três médicos assinaram o laudo. Nenhum se lembra.'],
+  ['gorgona', 'bio', 4, 'Górgona', '#5d7a4c', 'Não olhe. Tarde demais.'],
+  ['astro', 'mec', 4, 'Supernova', '#cdc3be', 'O último show foi em 1998. A plateia ainda não voltou.'],
+  ['sutura', 'alq', 5, 'Sutura', '#8f8262', 'O Mestre em pessoa. Costurou todos os outros antes de se costurar.'],
 ].map(([id, sci, tier, name, main, note]) => [id, { id, sci, tier, name, main, note }]));
 
 export const SLOT_KINDS = ['head', 'torso', 'arm', 'leg'];
@@ -35,8 +58,10 @@ export const SLOTS = {
 export const PARTS = Object.values(MONSTERS).flatMap((m) =>
   SLOT_KINDS.map((kind) => ({ id: `${m.id}-${kind}`, monster: m.id, kind, sci: m.sci, tier: m.tier })));
 export const PART = Object.fromEntries(PARTS.map((p) => [p.id, p]));
+export const setOf = (monster) => SLOT_KINDS.map((k) => PART[`${monster}-${k}`]);
+export const cardUrl = (monster) => `art/${monster}-card.webp`; // o conjunto inteiro, para a loja
 
-// `mix` é o modo de mistura: a cor troca só o tom, o carvão escurece e a cal clareia.
+// As tintas não se compram: cada uma libera num nível. `mix` é o modo de mistura: a cor troca só o tom, o carvão escurece e a cal clareia.
 export const DYES = [
   { id: null, name: 'Original', level: 1 },
   { id: '#74753a', name: 'Bile', level: 1 },
@@ -45,19 +70,26 @@ export const DYES = [
   { id: '#96804a', name: 'Icterícia', level: 4 },
   { id: '#5d4c66', name: 'Necrose', level: 5 },
   { id: '#87403a', name: 'Carne viva', level: 6 },
+  { id: '#4d6340', name: 'Musgo', level: 7 },
   { id: '#3b3634', name: 'Carvão', level: 8, mix: 'multiply' },
+  { id: '#652a3c', name: 'Vinho', level: 9 },
   { id: '#c4bfae', name: 'Cal', level: 10, mix: 'soft-light' },
+  { id: '#3a5488', name: 'Cobalto', level: 11 },
+  { id: '#a3982f', name: 'Enxofre', level: 12 },
+  { id: '#2f5a5e', name: 'Petróleo', level: 14 },
+  { id: '#a8697a', name: 'Rosa morta', level: 16 },
+  { id: '#5a3a8c', name: 'Violeta', level: 18 },
+  { id: '#b5892f', name: 'Ouro velho', level: 20 },
 ];
 
 /** Todas as imagens de peças, para guardar no aparelho e usar sem internet. */
 export const partUrl = (id, { flip = false, shut = false } = {}) => `art/${id}${flip && /arm|leg/.test(id) ? '-l' : shut && id.endsWith('head') ? '-shut' : ''}.webp`;
 
 const pct = (n) => `${Math.round(n * 1e4) / 100}%`;
-const dyeLayer = (id, dye, flip, film = '') => {
-  if (!dye) return '';
-  const mask = `url(art/${id}${film}-m.webp)`, mode = DYES.find((d) => d.id === dye)?.mix || 'color';
-  return `<i class="dye" style="background:${dye};mix-blend-mode:${mode};-webkit-mask-image:${mask};mask-image:${mask}${flip ? ';transform:scaleX(-1)' : ''}"></i>`;
-};
+const mixOf = (dye) => DYES.find((d) => d.id === dye)?.mix || 'color';
+const job = (src, mask, dye, flip = '') => ({ src, mask: `art/${mask}-m.webp`, color: dye, mode: mixOf(dye), flip });
+/** O arquivo da peça, já na cor escolhida. Enquanto a tinta não fica pronta, vale o original. */
+const inked = (src, mask, dye, flip) => (dye && tinted(job(src, mask, dye, flip))) || src;
 
 // O vidro de cada objeto, nas medidas de JAR. O pote de tomates tem o dele no CSS.
 const GLASS = {
@@ -72,12 +104,13 @@ export const propHtml = (kind) => {
   return `<span class="prop ${kind}" style="left:${pct((cx + x * k) / STAGE.w)};top:${pct((cy + y * k) / STAGE.h)};width:${pct((w * k) / STAGE.w)};aspect-ratio:${w}/${h}"><i class="fill"></i>${kind === 'hourglass' ? '<i class="fill rest"></i><b></b>' : ''}${glass}<i class="rim"></i></span>`;
 };
 
-/** Miniatura de uma peça, recortada na parte que tem desenho. */
+/** Miniatura de uma peça, recortada na parte que tem desenho. As da loja são imagens pequenas à parte (cards.py); `big` recorta a imagem inteira. */
 const VIEW = { head: [-128, -224, 256, 256], torso: [-122, -332, 244, 384], arm: [-46, 14, 113, 386], leg: [-51, -30, 123, 382] };
-export function partThumb(id, { flip = false } = {}) {
-  const kind = PART[id].kind, [bx, by, bw, bh] = BOX[kind], [vx, vy, vw, vh] = VIEW[kind];
+export function partThumb(id, { flip = false, big = false } = {}) {
+  const kind = PART[id].kind, [bx, by, bw] = BOX[kind], [vx, vy, vw, vh] = VIEW[kind];
+  if (!big) return `<span class="crop" style="aspect-ratio:${vw}/${vh}"><img src="art/${id}-mini.webp" alt="" loading="lazy" fetchpriority="low" draggable="false" style="width:100%;height:100%${flip && /arm|leg/.test(kind) ? ';scale:-1 1' : ''}"></span>`;
   const left = flip ? (bx + bw - vx - vw) : vx - bx;
-  return `<span class="crop" style="aspect-ratio:${vw}/${vh}"><img src="${partUrl(id, { flip })}" alt="" loading="lazy" draggable="false" style="width:${pct(bw / vw)};left:${pct(-left / vw)};top:${pct((by - vy) / vh)}"></span>`;
+  return `<span class="crop" style="aspect-ratio:${vw}/${vh}"><img src="${partUrl(id, { flip })}" alt="" draggable="false" style="width:${pct(bw / vw)};left:${pct(-left / vw)};top:${pct((by - vy) / vh)}"></span>`;
 }
 
 // ---------- montagem ----------
@@ -88,7 +121,7 @@ export function lookOf(docs) {
   for (const [slot, s] of Object.entries(SLOTS)) {
     const e = docs.profile?.[`slot_${slot}`];
     if (e && PART[e.v]) look[slot] = { v: e.v, dye: e.dye || null };
-    else look[slot] = { v: `${docs.profile?.starter?.v || 'remendo'}-${s.kind}`, dye: null };
+    else look[slot] = { v: `${docs.profile?.starter?.v || BASE}-${s.kind}`, dye: null };
   }
   return look;
 }
@@ -96,20 +129,32 @@ export function lookOf(docs) {
 // ---------- giro ----------
 const spinFile = (id, flip) => `art/${id}-spin${flip ? '-l' : ''}.webp`;
 const farFile = (torso) => `art/${torso}-far.webp`; // onde a costura do braço de trás aparece, em cada vista
-export const spinUrls = (look) => [...new Set(Object.entries(SLOTS).flatMap(([slot, s]) => { const { v, dye } = look[slot]; return [spinFile(v, s.flip), ...(dye ? [`art/${v}-spin-m.webp`] : [])]; }).concat(farFile(look.torso.v)))];
+export const spinUrls = (look) => [...new Set(Object.entries(SLOTS).map(([slot, s]) => spinFile(look[slot].v, s.flip)).concat(farFile(look.torso.v)))];
+const spinJob = (id, flip, dye) => job(spinFile(id, flip), `${id}-spin`, dye, flip ? 'spin' : '');
+
+/** As imagens que um monstro precisa de frente e, com `spin`, também girando; e as tintas a preparar. */
+export const lookUrls = (look, { spin = false } = {}) => [...new Set([...Object.entries(SLOTS).map(([slot, s]) => (s.kind === 'head' ? `art/${look[slot].v}-turn.webp` : partUrl(look[slot].v, { flip: !!s.flip }))), ...(spin ? spinUrls(look) : [])])];
+const lookJobs = (look, { spin = false } = {}) => Object.entries(SLOTS).flatMap(([slot, s]) => {
+  const { v, dye } = look[slot], flip = !!s.flip;
+  if (!dye) return [];
+  return [s.kind === 'head' ? job(`art/${v}-turn.webp`, `${v}-turn`, dye) : job(partUrl(v, { flip }), v, dye, flip ? 'x' : ''), ...(spin ? [spinJob(v, flip, dye)] : [])];
+});
+/** As máscaras de tinta de cada peça, leves: vêm antes de alguém tocar numa cor. */
+export const maskUrls = (look) => [...new Set(Object.entries(SLOTS).map(([slot, s]) => `art/${look[slot].v}${s.kind === 'head' ? '-turn' : ''}-m.webp`))];
+export const inkReady = (look, opt) => allTinted(lookJobs(look, opt));
+export const isInked = (look, opt) => isTinted(lookJobs(look, opt));
 
 /** Atributos do monstro numa vista do giro: qual quadro mostrar e que lado do corpo fica atrás. De frente, nada. */
 export function spinView(frame) {
   if (!frame) return null;
-  const a = yawOf(frame), s = Math.sin(a), mirror = SPIN.frames - frame, at = (f) => [f % SPIN.cols, Math.floor(f / SPIN.cols)], [col, row] = at(frame), [mcol, mrow] = at(mirror);
-  return { far: s > 0.3 ? 'R' : s < -0.3 ? 'L' : 'none', style: `--c:${Math.cos(a).toFixed(3)};--col:${col};--row:${row};--mcol:${mcol};--mrow:${mrow}` };
+  const a = yawOf(frame), s = Math.sin(a), col = frame % SPIN.cols, row = Math.floor(frame / SPIN.cols);
+  return { far: s > 0.3 ? 'R' : s < -0.3 ? 'L' : 'none', style: `--c:${Math.cos(a).toFixed(3)};--col:${col};--row:${row}` };
 }
 
-/** A folha da peça, centrada na junta. A máscara da tinta do lado esquerdo é a do direito espelhada. */
+/** A folha da peça, centrada na junta. */
 function spinLayer(s, flip, id, dye) {
   const [bx, , bw] = BOX[s.kind], half = SPIN.half[s.kind], left = (flip ? bx + bw : -bx) - half;
-  const tint = dyeLayer(id, dye, false, '-spin').replace('class="dye"', `class="dye${flip ? ' flip' : ''}"`);
-  return `<span class="spin" style="left:${pct(left / bw)};width:${pct((half * 2) / bw)}"><img alt="" draggable="false" src="${spinFile(id, flip)}">${tint}</span>`;
+  return `<span class="spin" style="left:${pct(left / bw)};width:${pct((half * 2) / bw)}"><img alt="" draggable="false" src="${(dye && tinted(spinJob(id, flip, dye))) || spinFile(id, flip)}"></span>`;
 }
 
 function piece(slot, look, shut, spin, hold, over) {
@@ -117,11 +162,11 @@ function piece(slot, look, shut, spin, hold, over) {
   const [sx, sy] = s.kind === 'arm' ? SEW : [0, 0], x = flip ? jx - (bx + bw) : jx + bx, ox = (flip ? bx + bw - sx : sx - bx) / bw;
   const style = `left:${pct(x / STAGE.w)};top:${pct((jy + by) / STAGE.h)};width:${pct(bw / STAGE.w)};aspect-ratio:${bw}/${bh};transform-origin:${pct(ox)} ${pct((sy - by) / bh)}${SIDE[slot] ? `;--off:${pct(SIDE[slot] / bw)}` : ''}`;
   if (over) return `<span class="piece ${slot} over" style="${style};--far:url(${new URL(farFile(look.torso.v), document.baseURI)})">${spinLayer(s, flip, v, dye)}</span>`; // só a costura, por cima do ombro
-  if (bent) return `<span class="piece ${slot}" style="${style}"><img alt="" draggable="false" src="art/${v}-hold${flip ? '-l' : ''}.webp">${dyeLayer(v, dye, false, flip ? '-hold-l' : '-hold')}</span>`; // cada mão pega numa altura, então cada lado tem a sua máscara
-  const img = `<img alt="" draggable="false" src="${partUrl(v, { flip, shut })}">${dyeLayer(v, dye, flip)}`;
+  if (bent) return `<span class="piece ${slot}" style="${style}"><img alt="" draggable="false" src="${inked(`art/${v}-hold${flip ? '-l' : ''}.webp`, `${v}-hold${flip ? '-l' : ''}`, dye)}"></span>`; // cada mão pega numa altura, então cada lado tem a sua máscara
+  const turns = s.kind === 'head' && !shut, img = `<img alt="" draggable="false" src="${turns ? '' : inked(partUrl(v, { flip, shut }), v, dye, flip ? 'x' : '')}">`;
   // O braço dobra no cotovelo; a cabeça de olhos abertos é uma tira de ângulos (ver idle.js).
   const body = s.kind === 'arm' ? `<span class="up">${img}</span><span class="fore">${img}</span>`
-    : s.kind === 'head' && !shut ? `<span class="film"><span class="strip"><img alt="" draggable="false" src="art/${v}-turn.webp">${dyeLayer(v, dye, false, '-turn')}</span></span>` : img;
+    : turns ? `<span class="film"><span class="strip"><img alt="" draggable="false" src="${inked(`art/${v}-turn.webp`, `${v}-turn`, dye)}"></span></span>` : img;
   return `<span class="piece ${slot}" style="${style}">${body}${spin ? spinLayer(s, flip, v, dye) : ''}</span>`;
 }
 

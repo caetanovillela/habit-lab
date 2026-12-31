@@ -7,8 +7,10 @@
 import { MONSTERS, SLOTS, monsterHtml } from '../js/art/monster.js';
 const q = new URLSearchParams(location.search), ids = Object.keys(MONSTERS), only = q.get('m')?.split(',') || ids;
 document.body.style.setProperty('--h', `${q.get('h') || 420}px`);
-document.getElementById('g').innerHTML = only.map((m) => {
+const draw = () => { document.getElementById('g').innerHTML = only.map((m) => {
   const look = Object.fromEntries(Object.entries(SLOTS).map(([s, x], i) => [s, { v: `${q.has('mix') ? ids[(ids.indexOf(m) + i * 5) % ids.length] : m}-${x.kind}`, dye: q.get('dye') }]));
   return `<div class="m"><div class="monster" data-pose="${q.get('pose') || ''}">${monsterHtml(look, { closed: q.has('shut'), hold: q.has('hold') })}</div><p>${q.has('mix') ? '' : MONSTERS[m].name}</p></div>`;
-}).join('');
+}).join(''); };
+draw();
+document.addEventListener('tinta', draw); // uma cor ficou pronta
 </script>

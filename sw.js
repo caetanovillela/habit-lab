@@ -1,33 +1,34 @@
 // Deixa o Habit Lab abrir sem internet.
 // Arquivos do app: rede primeiro (sempre a versão nova), cópia guardada se a rede falhar.
-// Imagens de art/, fontes e Firebase: cópia guardada primeiro. A instalação leva só o que as primeiras telas usam; o resto das
-// peças vem depois, com o app parado (mensagem 'resto'). As folhas do giro (-spin) são grandes: só ficam guardadas depois de usadas.
+// Imagens de art/, fontes e Firebase: cópia guardada primeiro. A instalação leva só o que as primeiras telas usam. Com o app parado
+// (mensagem { resto: [monstros] }) vêm as câmaras, os retratos e miniaturas da loja e as peças que a pessoa tem. As demais, e as folhas do giro
+// (-spin), que são grandes, só ficam guardadas depois de usadas.
 // Se uma imagem mudar, aumente o número em APP.
-const APP = 'habit-lab-app-v7', LIBS = 'habit-lab-libs-v1';
-const MONSTERS = ['remendo', 'planta', 'brejo', 'fungo', 'lata', 'corda', 'mergulho', 'volt', 'gosma', 'abobora', 'mumia', 'diabrete', 'idolo', 'harpia', 'dolorosa'];
+const APP = 'habit-lab-app-v8', LIBS = 'habit-lab-libs-v1';
+const MONSTERS = ['esboco', 'remendo', 'lata', 'gosma', 'idolo', 'carpideira', 'pierro', 'vulto', 'planta', 'corda', 'abobora', 'dolorosa', 'lobo', 'anfitria', 'peste', 'carranca', 'careta', 'cosmonauta', 'brejo', 'harpia', 'mergulho', 'mumia', 'nosferatu', 'prometeu', 'condessa', 'dama', 'sereia', 'fungo', 'volt', 'diabrete', 'esfolado', 'visitante', 'gorgona', 'astro', 'sutura'];
 const parts = (list) => list.flatMap((m) => ['head', 'head-shut', 'head-m', 'head-turn', 'head-turn-m', 'torso', 'torso-m', 'arm', 'arm-l', 'arm-m', 'arm-hold', 'arm-hold-l', 'arm-hold-m', 'arm-hold-l-m', 'leg', 'leg-l', 'leg-m'].map((k) => `art/${m}-${k}.webp`));
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
   'js/app.js', 'js/config.js', 'js/i18n/en.js',
   ...['catalog', 'cloud', 'i18n', 'photos', 'rules', 'state', 'store'].map((f) => `js/core/${f}.js`),
-  ...['entrance', 'icons', 'idle', 'monster', 'rig', 'scene'].map((f) => `js/art/${f}.js`),
-  ...['account', 'catalog', 'dom', 'focus', 'guru', 'home', 'journal', 'lab', 'progress', 'sound', 'spin', 'tasks', 'workshop'].map((f) => `js/ui/${f}.js`),
+  ...['entrance', 'icons', 'idle', 'monster', 'rig', 'scene', 'tint'].map((f) => `js/art/${f}.js`),
+  ...['account', 'catalog', 'dom', 'focus', 'guru', 'home', 'journal', 'lab', 'progress', 'shop', 'sound', 'spin', 'tasks', 'workshop'].map((f) => `js/ui/${f}.js`),
   ...['room-on.webp', 'room-off.webp', 'grain.png', 'wordmark.webp', 'guru-head.webp', 'guru-body.webp', 'guru-face.webp'].map((f) => `art/${f}`),
 ];
 const REST = [
-  ...parts(['remendo', 'lata', 'gosma']), // os monstros do começo
+  ...parts(['esboco']), // o corpo do começo
   ...['jar.webp', 'honey.webp', 'hourglass.webp', 'flask.webp', ...[1, 2, 3, 4].flatMap((n) => [`chamber-${n}.webp`, `chamber-${n}-mini.webp`])].map((f) => `art/${f}`),
-  ...parts(MONSTERS.filter((m) => !['remendo', 'lata', 'gosma'].includes(m))),
+  ...MONSTERS.flatMap((m) => ['card', 'head-mini', 'torso-mini', 'arm-mini', 'leg-mini'].map((k) => `art/${m}-${k}.webp`)),
 ];
 
 /** Guarda aos poucos o que ainda falta. Se for interrompido, continua na próxima visita. */
-async function saveRest() {
+async function saveRest(mine) {
   const cache = await caches.open(APP), have = new Set((await cache.keys()).map((r) => new URL(r.url).pathname.split('/').slice(-2).join('/')));
-  const queue = REST.filter((f) => !have.has(f));
+  const queue = [...REST, ...parts(mine.filter((m) => MONSTERS.includes(m)))].filter((f) => !have.has(f));
   await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await cache.add(new Request(queue.shift(), { cache: 'no-cache' })).catch(() => {}); }));
 }
 let saving = null;
-self.addEventListener('message', (e) => { if (e.data === 'resto') e.waitUntil(saving ||= saveRest().finally(() => { saving = null; })); });
+self.addEventListener('message', (e) => { if (e.data?.resto) e.waitUntil(saving ||= saveRest(e.data.resto).finally(() => { saving = null; })); });
 
 /** Guarda as letras já na primeira visita. O endereço vem da própria página. */
 async function saveFonts() {

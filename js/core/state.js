@@ -5,11 +5,11 @@
 // com a entrada de maior `t`. Saldo, nível e sequências nunca são gravados: são
 // calculados a partir das entradas, então dois aparelhos sempre chegam ao mesmo resultado.
 //
-//   habits         id           -> { name, icon, sci, days, target, created, order, archived, log: { unit }, del }
-//   parts          peça         -> { cost, sci, at }
-//   profile        campo        -> { v } | peças montadas: slot_head -> { v, dye }
-//   log_AAAA-MM    dia_habito   -> { n, done, r: {bio,mec,alq} }
-//   focus_AAAA-MM  id           -> { min, sci, habit, day, r }
+//   habits         id           -> { name, icon, sci, days, week, target, created, order, archived, log: { unit }, del }   week: vezes por semana, em qualquer dia
+//   parts          peça         -> { cost, at }
+//   profile        campo        -> { v } | peças montadas: slot_head -> { v, dye } | pass -> { v: true } todas as peças liberadas
+//   log_AAAA-MM    dia_habito   -> { n, done, r: { c: moedas }, g }              r antigo: { bio, mec, alq }, que hoje soma tudo
+//   focus_AAAA-MM  id           -> { min, habit, day, r }
 //   notes_AAAA-MM  id           -> { habit, day, text, num, photos: [id], at, del }   registros do hábito
 //   tasks          id           -> { text, day, done, r, order, del }                 tarefas do dia
 

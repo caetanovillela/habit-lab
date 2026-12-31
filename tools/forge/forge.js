@@ -10,8 +10,11 @@ const programs = new Map();
 export const stats = { compile: 0, draw: 0, tiles: 0, worst: 0 };
 
 /** `src` é o shader inteiro; sem ele, monta uma peça a partir de `body`. */
+/** Desliga os materiais que a peça não usa: o compilador da placa de vídeo leva muito menos tempo. */
+const ALWAYS = new Set(['FLESH2', 'GORE', 'THREAD', 'RUST', 'BRASS', 'WAX', 'RING']); // costuras e pálpebras
+const lean = (tail, body, nape) => tail.replace(/\b(id|raw)==([A-Z][A-Z0-9]*)\b/g, (all, v, m) => (ALWAYS.has(m) || m === nape || new RegExp(`\\b${m}\\b`).test(body) ? all : 'false'));
 const FIRST = 'float h11(float p){'; // antes da primeira função, já depois dos materiais
-function program(body, cut, nape, src = HEAD + body + TAIL) {
+function program(body, cut, nape, src = HEAD + body + lean(TAIL, body, nape)) {
   src = src.replace(FIRST, () => `const float CUT=${cut.toFixed(3)}, NAPE=${nape};\n${FIRST}`);
   if (programs.has(src)) return programs.get(src);
   const p = gl.createProgram(), vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, src);

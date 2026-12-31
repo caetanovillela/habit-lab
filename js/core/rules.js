@@ -1,17 +1,21 @@
 // Regras do jogo: datas, sequências, recompensas, níveis e preços. Só funções puras.
 
+/** As áreas da vida. São também as famílias dos monstros. A moeda é uma só. */
 export const SCIENCES = {
-  bio: { name: 'Biologia', essence: 'Plasma', area: 'Corpo e saúde' },
-  mec: { name: 'Mecânica', essence: 'Óleo', area: 'Trabalho e estudo' },
-  alq: { name: 'Alquimia', essence: 'Éter', area: 'Mente e criação' },
+  bio: { name: 'Biologia', area: 'Corpo e saúde' },
+  mec: { name: 'Mecânica', area: 'Trabalho e estudo' },
+  alq: { name: 'Alquimia', area: 'Mente e criação' },
 };
 export const SCI = Object.keys(SCIENCES);
 
+/** Preço de cada peça, por raridade. O corpo do começo (0) é de todos. */
 export const TIERS = {
-  1: { cost: 40, level: 1, name: 'Comum' },
-  2: { cost: 70, level: 2, name: 'Incomum' },
-  3: { cost: 110, level: 4, name: 'Raro' },
-  4: { cost: 160, level: 7, name: 'Lendário' },
+  0: { cost: 0, name: 'Do começo' },
+  1: { cost: 60, name: 'Comum' },
+  2: { cost: 100, name: 'Incomum' },
+  3: { cost: 160, name: 'Raro' },
+  4: { cost: 240, name: 'Lendário' },
+  5: { cost: 600, name: 'Único' },
 };
 
 // ---------- datas ----------
@@ -31,13 +35,41 @@ export const habitList = (docs, { archived = false } = {}) =>
     .map(([id, h]) => ({ id, ...h }))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.id < b.id ? -1 : 1));
 
-export const isScheduled = (habit, day) => day >= habit.created && habit.days.includes(parseDay(day).getDay());
+/** Hábito de "tantas vezes por semana", em qualquer dia: `week` guarda quantas, e `days` são todos. A semana vai de domingo a sábado. */
+export const isWeekly = (habit) => habit.week > 0;
+export const weekStart = (day) => addDays(day, -parseDay(day).getDay());
+/** A meta de uma semana. Na primeira, só contam os dias que ainda existiam quando o hábito nasceu. */
+export const weekGoal = (habit, day) => Math.min(habit.week, weekStart(day) === weekStart(habit.created) ? 7 - parseDay(habit.created).getDay() : 7);
+
+export const isScheduled = (habit, day) => day >= habit.created && (isWeekly(habit) || habit.days.includes(parseDay(day).getDay()));
 
 export const logEntry = (docs, day, habitId) => docs[logDoc(day)]?.[logKey(day, habitId)];
 export const isDone = (docs, day, habitId) => !!logEntry(docs, day, habitId)?.done;
 
-/** Dias previstos seguidos até `day`. O próprio `day` ainda em aberto não quebra a sequência. */
+/** Quantos dias da semana de `day` já foram cumpridos, até `day`. */
+export function weekCount(docs, habit, day) {
+  let n = 0;
+  for (let k = weekStart(day); k <= day; k = addDays(k, 1)) if (isDone(docs, k, habit.id)) n++;
+  return n;
+}
+
+/** O hábito conta na energia deste dia? Os semanais só contam quando feitos, ou quando não sobra folga na semana. */
+export function isDue(docs, habit, day) {
+  if (!isScheduled(habit, day)) return false;
+  if (!isWeekly(habit) || isDone(docs, day, habit.id)) return true;
+  return weekGoal(habit, day) - weekCount(docs, habit, day) >= 7 - parseDay(day).getDay();
+}
+
+/** Todas as semanas do hábito até `day`, da mais nova para a mais velha: cumpriu a meta? */
+const weeksMet = (docs, habit, day) => {
+  const out = [], first = weekStart(habit.created);
+  for (let k = day; k >= first; k = addDays(weekStart(k), -1)) out.push(weekCount(docs, habit, k) >= weekGoal(habit, k));
+  return out;
+};
+
+/** Dias previstos seguidos até `day` (nos semanais, semanas seguidas). O período ainda em aberto não quebra a sequência. */
 export function streak(docs, habit, day) {
+  if (isWeekly(habit)) { const [now, ...past] = weeksMet(docs, habit, day), gap = past.indexOf(false); return (now ? 1 : 0) + (gap < 0 ? past.length : gap); }
   let count = 0;
   for (let k = day; k >= habit.created; k = addDays(k, -1)) {
     if (!isScheduled(habit, k)) continue;
@@ -49,6 +81,7 @@ export function streak(docs, habit, day) {
 
 export function bestStreak(docs, habit, today) {
   let best = 0, run = 0;
+  if (isWeekly(habit)) { for (const ok of weeksMet(docs, habit, today)) best = Math.max(best, run = ok ? run + 1 : 0); return best; }
   for (let k = habit.created; k <= today; k = addDays(k, 1)) {
     if (!isScheduled(habit, k)) continue;
     if (isDone(docs, k, habit.id)) best = Math.max(best, ++run);
@@ -57,8 +90,22 @@ export function bestStreak(docs, habit, today) {
   return best;
 }
 
+/** Parte cumprida nos últimos 30 dias, de 0 a 1, ou null se ainda não dá para dizer. */
+export function rate30(docs, habit, today) {
+  let due = 0, done = 0, days = 0;
+  for (let i = 0; i < 30; i++) {
+    const k = addDays(today, -i);
+    if (!isScheduled(habit, k)) continue;
+    const ok = isDone(docs, k, habit.id);
+    if (ok || k !== today) { due++; days++; }
+    if (ok) done++;
+  }
+  if (isWeekly(habit)) due = Math.max(1, Math.round((days * habit.week) / 7));
+  return days ? Math.min(1, done / due) : null;
+}
+
 export function dayProgress(docs, day) {
-  const due = habitList(docs).filter((h) => isScheduled(h, day));
+  const due = habitList(docs).filter((h) => isDue(docs, h, day));
   const done = due.filter((h) => isDone(docs, day, h.id)).length;
   // Copos de água, páginas etc.: metade da meta já carrega metade do hábito.
   const charge = due.reduce((s, h) => s + (isDone(docs, day, h.id) ? 1 : Math.min(1, (logEntry(docs, day, h.id)?.n || 0) / h.target)), 0);
@@ -68,10 +115,13 @@ export function dayProgress(docs, day) {
 // ---------- recompensas ----------
 export const HABIT_BASE = 10;
 export const STREAK_BONUS_MAX = 10;
-export const PERFECT_BONUS = 5;
+export const PERFECT_BONUS = 15;
+export const WEEK_BONUS = 10; // ao bater a meta da semana
+/** Moedas de uma entrada. As antigas vinham separadas por ciência; hoje tudo soma na mesma moeda. */
+export const coinsOf = (r) => Object.values(r || {}).reduce((n, x) => n + x, 0);
 export const habitReward = (streakNow) => HABIT_BASE + Math.min(Math.max(streakNow - 1, 0), STREAK_BONUS_MAX);
 
-/** Fases da câmara de foco: quanto mais longo o foco, mais essência cada minuto rende. */
+/** Fases da câmara de foco: quanto mais longo o foco, mais moedas cada minuto rende. */
 export const PHASES = [
   { id: 1, upTo: 25, bonus: 0, name: 'Pomodoro' },
   { id: 2, upTo: 59, bonus: 0.2, name: 'Colmeia' },
@@ -91,8 +141,8 @@ export const tasksAhead = (docs, today) => taskList(docs).filter((x) => !x.done 
 /** Marca ou desmarca. `done` guarda o dia em que foi feita. */
 export function toggleTask(docs, id, day) {
   const { t, ...task } = docs.tasks[id], done = task.done ? '' : day;
-  const paid = done ? taskList(docs).filter((x) => x.id !== id && x.done === day && x.r?.mec).length : 0;
-  const r = done && paid < TASK_LIMIT ? { mec: TASK_REWARD } : {};
+  const paid = done ? taskList(docs).filter((x) => x.id !== id && x.done === day && coinsOf(x.r)).length : 0;
+  const r = done && paid < TASK_LIMIT ? { c: TASK_REWARD } : {};
   return { changes: [{ doc: 'tasks', key: id, value: { ...task, done, r } }], reward: r, done: !!done };
 }
 
@@ -114,38 +164,41 @@ export function setProgress(docs, habit, day, n) {
   const before = docs[doc]?.[key];
   const done = n >= habit.target;
   const next = { ...docs, [doc]: { ...docs[doc], [key]: { n, done, t: 0 } } };
-  const r = done ? { [habit.sci]: before?.done ? before.r?.[habit.sci] ?? HABIT_BASE : habitReward(streak(next, habit, day)) } : {};
-  next[doc][key] = { n, done, r, t: 0 };
+  // O bônus da semana sai uma vez só: a marca `g` fica no dia em que a meta foi batida.
+  const goal = done && !before?.done && isWeekly(habit) && weekCount(next, habit, addDays(weekStart(day), 6)) >= weekGoal(habit, day)
+    && ![0, 1, 2, 3, 4, 5, 6].some((i) => logEntry(docs, addDays(weekStart(day), i), habit.id)?.g);
+  const g = goal || (done && before?.g) ? { g: 1 } : {};
+  const r = !done ? {} : before?.done ? before.r || {} : { c: habitReward(streak(next, habit, day)) + (goal ? WEEK_BONUS : 0) };
+  next[doc][key] = { n, done, r, ...g, t: 0 };
 
-  const changes = [{ doc, key, value: { n, done, r } }];
+  const changes = [{ doc, key, value: { n, done, r, ...g } }];
   const perfectKey = logKey(day, PERFECT);
   const wasPerfect = !!docs[doc]?.[perfectKey]?.done;
   const perfect = dayProgress(next, day).perfect;
   if (perfect !== wasPerfect) {
-    const bonus = perfect ? Object.fromEntries(SCI.map((s) => [s, PERFECT_BONUS])) : {};
+    const bonus = perfect ? { c: PERFECT_BONUS } : {};
     changes.push({ doc, key: perfectKey, value: { done: perfect, r: bonus } });
   }
-  return { changes, reward: r, finished: done && !before?.done, perfect: perfect && !wasPerfect };
+  return { changes, reward: r, finished: done && !before?.done, perfect: perfect && !wasPerfect, week: !!goal };
 }
 
 // ---------- saldo e nível ----------
 export function wallet(docs) {
-  const earned = { bio: 0, mec: 0, alq: 0 }, spent = { bio: 0, mec: 0, alq: 0 };
+  let earned = 0, spent = 0;
   let minutes = 0, sessions = 0, completions = 0, tasks = 0;
   for (const [id, doc] of Object.entries(docs)) {
     const focus = id.startsWith('focus_');
     if (!focus && !id.startsWith('log_') && id !== 'tasks') continue;
     for (const [key, e] of Object.entries(doc)) {
-      for (const s of SCI) earned[s] += e.r?.[s] || 0;
+      earned += coinsOf(e.r);
       if (focus) { minutes += e.min; sessions++; }
       else if (id === 'tasks') tasks += e.done ? 1 : 0;
       else if (e.done && !isPerfectKey(key)) completions++;
     }
   }
-  for (const p of Object.values(docs.parts || {})) if (p.cost) spent[p.sci] += p.cost;
-  const balance = Object.fromEntries(SCI.map((s) => [s, Math.max(0, earned[s] - spent[s])]));
-  const xp = SCI.reduce((n, s) => n + earned[s], 0);
-  return { earned, spent, balance, xp, minutes, sessions, completions, tasks, ...levelOf(xp) };
+  for (const p of Object.values(docs.parts || {})) spent += p.cost || 0;
+  // A experiência é tudo o que já se ganhou: gastar na loja não baixa o nível.
+  return { earned, spent, balance: Math.max(0, earned - spent), xp: earned, minutes, sessions, completions, tasks, ...levelOf(earned) };
 }
 
 /** XP total para chegar ao nível: 0, 60, 160, 300, 480, 700, 960… */
@@ -157,21 +210,37 @@ export function levelOf(xp) {
   return { level, levelXp: xp - from, levelSize: to - from };
 }
 
-// ---------- fabricação ----------
-export const owns = (docs, partId) => !!docs.parts?.[partId];
+// ---------- loja ----------
+/** Quem tem o passe (código de acesso, na tela Conta) já começa com todas as peças. */
+export const hasPass = (docs) => !!docs.profile?.pass?.v;
+export const owns = (docs, part) => part.tier === 0 || !!docs.parts?.[part.id] || hasPass(docs);
 
-export function partStatus(docs, part, w = wallet(docs)) {
-  if (owns(docs, part.id)) return { state: 'owned' };
-  const tier = TIERS[part.tier];
-  if (w.level < tier.level) return { state: 'level', need: tier.level, cost: tier.cost };
-  if (w.balance[part.sci] < tier.cost) return { state: 'poor', missing: tier.cost - w.balance[part.sci], cost: tier.cost };
-  return { state: 'ready', cost: tier.cost };
+const by5 = (n) => Math.round(n / 5) * 5;
+export const DEAL = 0.2, SET_OFF = 0.1, BOX_PRICE = 0.75;
+/** A oferta do dia: a mesma em todos os aparelhos, porque sai da data. `ids` são os conjuntos que podem entrar. */
+export function dealOf(day, ids) {
+  const n = Math.round(parseDay(day).getTime() / 864e5), step = 7; // 7 em 7 percorre a lista toda sem repetir vizinhos
+  return ids.length ? ids[(n * (ids.length % step ? step : 1)) % ids.length] : null;
+}
+export const partPrice = (part, deal = null) => by5(TIERS[part.tier].cost * (part.monster === deal ? 1 - DEAL : 1));
+
+export function partStatus(docs, part, deal = null, w = wallet(docs)) {
+  if (owns(docs, part)) return { state: 'owned' };
+  const cost = partPrice(part, deal);
+  return w.balance < cost ? { state: 'poor', missing: cost - w.balance, cost } : { state: 'ready', cost };
 }
 
-/** Experimento: sorteia uma peça nova da ciência por 3/4 do preço médio das que ainda faltam. */
-export function experiment(docs, catalog, sci, w = wallet(docs)) {
-  const pool = catalog.filter((p) => p.sci === sci && !owns(docs, p.id) && TIERS[p.tier].level <= w.level);
-  if (!pool.length) return { pool, cost: 0 };
-  const avg = pool.reduce((s, p) => s + TIERS[p.tier].cost, 0) / pool.length;
-  return { pool, cost: Math.round((avg * 0.75) / 5) * 5 };
+/** Situação de um conjunto: o que falta, o preço de levar tudo de uma vez e quanto cada peça pesa nele. */
+export function setStatus(docs, parts, deal = null, w = wallet(docs)) {
+  const missing = parts.filter((p) => !owns(docs, p)), have = parts.length - missing.length;
+  if (!missing.length) return { state: 'owned', missing, have };
+  const full = missing.reduce((n, p) => n + TIERS[p.tier].cost, 0), apart = missing.reduce((n, p) => n + partPrice(p, deal), 0), cost = missing.length > 1 ? by5(apart * (1 - SET_OFF)) : apart;
+  const costs = missing.map((p, i) => (i ? Math.floor(cost / missing.length) : cost - Math.floor(cost / missing.length) * (missing.length - 1)));
+  return { state: w.balance < cost ? 'poor' : 'ready', missing, have, cost, costs, full, short: Math.max(0, cost - w.balance) };
+}
+
+/** Peça surpresa: sorteia uma que falta, por 3/4 do preço médio delas. A peça única fica de fora. */
+export function surprise(docs, parts) {
+  const pool = parts.filter((p) => !owns(docs, p) && p.tier < 5);
+  return { pool, cost: pool.length ? by5((pool.reduce((n, p) => n + TIERS[p.tier].cost, 0) / pool.length) * BOX_PRICE) : 0 };
 }

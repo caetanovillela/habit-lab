@@ -3,7 +3,7 @@ import { firebaseConfig } from './config.js';
 import { Store, local, GUEST } from './core/store.js';
 import * as R from './core/rules.js';
 import { icon } from './art/icons.js';
-import { MONSTERS, PART, SLOTS, monsterHtml, lookOf, partThumb } from './art/monster.js';
+import { MONSTERS, PART, SLOTS, DYES, monsterHtml, lookOf, starterLook, partThumb } from './art/monster.js';
 import { t, startLang } from './core/i18n.js';
 import { syncPhotos } from './core/photos.js';
 import { morph, esc, toast, confirmBox } from './ui/dom.js';
@@ -13,15 +13,16 @@ import { settle } from './art/entrance.js';
 import { home, homeActions } from './ui/home.js';
 import { taskActions } from './ui/tasks.js';
 import { talk, guruActions, startGuru } from './ui/guru.js';
-import { workshop, workshopActions, partName, partRank } from './ui/workshop.js';
+import { workshopActions, partName, partRank } from './ui/workshop.js';
+import { shop, shopActions, shopClass, startShop, dealToday } from './ui/shop.js';
 import { spinActions, startSpin, resetSpin } from './ui/spin.js';
 import { focus, focusActions, running, tick, startBreak } from './ui/focus.js';
 import { progressView, statBar } from './ui/progress.js';
 import { welcome, loading, account, accountActions, statusText, photosIn } from './ui/account.js';
 
 const root = document.getElementById('app');
-const SCREENS = { home, focus, workshop, progress: progressView, account };
-const NAV = [['home', 'hoje', 'Hoje'], ['focus', 'foco', 'Foco'], ['workshop', 'monstro', 'Monstro'], ['progress', 'registro', 'Progresso'], ['account', 'conta', 'Conta']];
+const SCREENS = { home, focus, shop, progress: progressView, account };
+const NAV = [['home', 'hoje', 'Hoje'], ['focus', 'foco', 'Foco'], ['shop', 'loja', 'Loja'], ['progress', 'registro', 'Progresso'], ['account', 'conta', 'Conta']];
 
 const app = {
   store: new Store(),
@@ -29,9 +30,13 @@ const app = {
   email: local.get('session')?.email,
   installer: null,
   today: R.dayKey(),
-  ui: { screen: 'home', day: R.dayKey(), slot: 'head', preview: null, pose: '', say: '', frame: 0 },
+  ui: { screen: 'home', day: R.dayKey(), view: 'loja', set: null, slot: 'head', picked: null, busy: '', pose: '', say: '', frame: 0, spin: false },
 
   monsterName() { const p = this.store.docs.profile; return p.name?.v || t(MONSTERS[p.starter?.v]?.name || 'Monstro'); },
+
+  deal() { return dealToday(this.today); },
+  /** Abre a aba Loja num ponto dela: a vitrine, a página de um conjunto (`set`) ou a montagem (`view: 'montar'`). */
+  toShop(where) { resetSpin(this); Object.assign(this.ui, { screen: 'shop', busy: '', pose: '', say: '' }, where); this.render(); },
 
   mode() {
     const { store, ui } = this;
@@ -53,13 +58,13 @@ const app = {
     document.body.dataset.mode = mode;
     document.body.dataset.screen = mode === 'main' ? this.ui.screen : mode;
     if (mode !== 'main') { morph(root, `<main class="screen ${mode}">${{ welcome, loading, talk }[mode](this)}</main>`); return settle(); }
-    const w = R.wallet(this.store.docs), run = running(this);
+    const w = R.wallet(this.store.docs), run = running(this), cls = this.ui.screen === 'shop' ? shopClass(this.ui) : this.ui.screen;
     morph(root, `<header class="hud">
         <button class="lvl" data-act="go" data-to="progress" aria-label="${t('Nível {0}, {1} de {2} de experiência', w.level, w.levelXp, w.levelSize)}"><span><b>${t('Nível {0}', w.level)}</b><i><u style="width:${(w.levelXp / w.levelSize) * 100}%"></u></i></span></button>
-        <div class="wallet">${R.SCI.map((s) => `<span class="ess ${s}" title="${t(R.SCIENCES[s].essence)} (${t(R.SCIENCES[s].name)})">${icon(s)}<b>${w.balance[s]}</b><span class="sr"> ${t(R.SCIENCES[s].essence)}</span></span>`).join('')}</div>
+        <button class="ess" data-act="go" data-to="shop" title="${t('Moedas')}">${icon('ficha')}<b>${w.balance}</b><span class="sr"> ${t('moedas')}</span></button>
         ${this.store.space === GUEST ? '' : `<button class="cloud ${this.store.status}" data-act="go" data-to="account" title="${esc(statusText(this))}" aria-label="${esc(statusText(this))}">${icon('nuvem')}</button>`}
       </header>
-      <main class="screen ${this.ui.screen}" data-key="s-${this.ui.screen}">${SCREENS[this.ui.screen](this)}</main>
+      <main class="screen ${cls}" data-key="s-${cls}">${SCREENS[this.ui.screen](this)}</main>
       <nav aria-label="${t('Seções')}"><img class="brand" src="art/wordmark.webp" alt="Habit Lab" width="690" height="372" draggable="false">${NAV.map(([id, ic, name]) => `<button data-act="go" data-to="${id}"${this.ui.screen === id ? ' aria-current="page"' : ''}>${icon(ic)}<span>${id === 'focus' && run ? run.text : t(name)}</span></button>`).join('')}</nav>`);
     document.title = run && run.paused == null ? `${run.text} · Habit Lab` : 'Habit Lab';
     if (this.fx) this.paintFx();
@@ -83,21 +88,25 @@ const app = {
     if (!this.fx) { if (d.open) d.close(); return this.render(); }
     this.paintFx();
     if (!d.open) d.showModal();
-    play(this.fx.type === 'part' ? 'zap' : 'win');
+    play(/part|set/.test(this.fx.type) ? 'zap' : 'win');
   },
   closeCelebration() { this.fx = null; this.nextFx(); },
   paintFx() {
     const f = this.fx, { docs } = this.store, name = esc(this.monsterName());
     const go = () => `<button class="btn paper go" data-act="fx-close" autofocus>${t('Continuar')}${icon('seta')}</button>`;
-    const levelUp = (n) => { const parts = Object.values(R.TIERS).find((x) => x.level === n); return statBar(t('Nível'), n) + (parts ? `<p class="unlock">${t({ Comum: 'Peças comuns liberadas na aba Monstro.', Incomum: 'Peças incomuns liberadas na aba Monstro.', Raro: 'Peças raras liberadas na aba Monstro.', Lendário: 'Peças lendárias liberadas na aba Monstro.' }[parts.name])}</p>` : ''); };
+    const levelUp = (n) => { const dye = DYES.find((x) => x.level === n && x.id); return statBar(t('Nível'), n) + (dye ? `<p class="unlock"><i class="drop" style="--c:${dye.id}"></i>${t('Tinta nova: {0}. Está em Meu monstro.', t(dye.name))}</p>` : ''); };
+    const coin = (n) => `<span class="cost">${icon('ficha')}+${n}</span>`;
     let html;
     if (f.type === 'part') {
       const p = PART[f.part], slots = Object.keys(SLOTS).filter((s) => SLOTS[s].kind === p.kind);
-      html = `<div class="fx-part ${p.sci}"><h2>${t('Peça nova')}</h2><div class="tray">${partThumb(p.id)}</div><p><b>${esc(partName(p))}</b><br>${partRank(p)}</p><p class="note">${t(MONSTERS[p.monster].note)}</p><div class="row center">${slots.map((s) => `<button class="btn" data-act="equip" data-slot="${s}" data-part="${p.id}">${slots.length > 1 ? t(SLOTS[s].name) : t('Usar agora')}</button>`).join('')}<button class="btn quiet" data-act="fx-close">${t('Guardar')}</button></div></div>`;
+      html = `<div class="fx-part"><h2>${t('Peça nova')}</h2><div class="tray">${partThumb(p.id, { big: true })}</div><p><b>${esc(partName(p))}</b><br>${partRank(p)}</p><p class="note">${t(MONSTERS[p.monster].note)}</p><div class="row center">${slots.map((s) => `<button class="btn" data-act="equip" data-slot="${s}" data-part="${p.id}">${slots.length > 1 ? t(SLOTS[s].name) : t('Usar agora')}</button>`).join('')}<button class="btn quiet" data-act="fx-close">${t('Guardar')}</button></div></div>`;
+    } else if (f.type === 'set') {
+      const m = MONSTERS[f.set];
+      html = `<div class="victory"><div class="monster" data-pose="rise">${monsterHtml(starterLook(f.set))}</div><div class="v-side"><h2>${t('Conjunto novo')}</h2><p><b>${esc(t(m.name))}</b><br>${t(m.note)}</p><div class="row"><button class="btn paper" data-act="fx-close">${t('Guardar')}</button><button class="btn go" data-act="wear" data-id="${f.set}">${t('Vestir agora')}</button></div></div></div>`;
     } else {
       const day = f.type === 'day' && R.dayProgress(docs, f.day);
-      const body = f.type === 'day' ? statBar(t('Hábitos'), `${day.done}/${day.due}`) + statBar(t('Bônus'), R.SCI.map((s) => `<span class="cost ${s}">${icon(s)}+${R.PERFECT_BONUS}</span>`).join(''))
-        : f.type === 'focus' ? statBar(t('Minutos'), f.min) + statBar(t(R.SCIENCES[f.sci].essence), `<span class="cost ${f.sci}">${icon(f.sci)}+${R.focusReward(f.min)}</span>`) + (f.marked ? `<p class="unlock">${esc(t('"{0}" marcado.', f.marked))}</p>` : '') : '';
+      const body = f.type === 'day' ? statBar(t('Hábitos'), `${day.done}/${day.due}`) + statBar(t('Bônus'), coin(R.PERFECT_BONUS))
+        : f.type === 'focus' ? statBar(t('Minutos'), f.min) + statBar(t('Moedas'), coin(R.focusReward(f.min))) + (f.marked ? `<p class="unlock">${esc(t('"{0}" marcado.', f.marked))}</p>` : '') : '';
       html = `<div class="victory"><div class="monster" data-pose="rise">${monsterHtml(lookOf(docs))}</div><div class="v-side"><h2>${t({ day: 'Dia completo', focus: 'Foco completo', level: 'Nível novo' }[f.type])}</h2><p>${t({ day: '{0} está de pé.', focus: '{0} saiu da câmara mais forte.', level: '{0} ficou mais forte.' }[f.type], name)}</p>${body}${f.level ? levelUp(f.level) : ''}<div class="row">${f.type === 'focus' ? `<button class="btn" data-act="fx-break">${t('Pausa de 5 min')}</button>` : ''}${go()}</div></div></div>`;
     }
     morph(document.getElementById('fx'), html);
@@ -108,7 +117,7 @@ const app = {
   enter(space, email) {
     this.email = email;
     local.set('session', { space, email });
-    Object.assign(this.ui, { screen: 'home', day: this.today, talk: null, preview: null });
+    Object.assign(this.ui, { screen: 'home', day: this.today, talk: null, view: 'loja', set: null, picked: null });
     if (this.store.space !== space) this.store.open(space);
     if (space !== GUEST && this.cloud?.auth) this.store.attach(this.cloud);
     this.render();
@@ -128,7 +137,7 @@ const app = {
   async offerMerge() {
     const guest = this.guestToMerge;
     this.guestToMerge = null;
-    if (!(await confirmBox({ title: t('Juntar o progresso de visitante?'), text: t('Você usou o app sem conta neste aparelho. Posso somar aqueles hábitos, essência e peças a esta conta.'), ok: t('Juntar'), cancel: t('Agora não') }))) return;
+    if (!(await confirmBox({ title: t('Juntar o progresso de visitante?'), text: t('Você usou o app sem conta neste aparelho. Posso somar aqueles hábitos, moedas e peças a esta conta.'), ok: t('Juntar'), cancel: t('Agora não') }))) return;
     const { profile, ...rest } = guest;
     this.store.absorb(this.store.docs.profile.starter ? rest : guest);
     local.del(`data:${GUEST}`);
@@ -137,8 +146,8 @@ const app = {
 
 // ---------- eventos ----------
 const actions = {
-  ...homeActions, ...taskActions, ...guruActions, ...workshopActions, ...spinActions, ...focusActions, ...accountActions,
-  go: (a, d) => { resetSpin(a); Object.assign(a.ui, { screen: d.to, preview: null, pose: '', say: '' }); if (d.to === 'home') a.ui.day = a.today; a.render(); scrollTo(0, 0); },
+  ...homeActions, ...taskActions, ...guruActions, ...workshopActions, ...shopActions, ...spinActions, ...focusActions, ...accountActions,
+  go: (a, d) => { resetSpin(a); Object.assign(a.ui, { screen: d.to, view: d.view || 'loja', set: null, picked: null, busy: '', pose: '', say: '' }); if (d.to === 'home') a.ui.day = a.today; a.render(); scrollTo(0, 0); },
   'fx-close': (a) => a.closeCelebration(),
   'fx-break': (a) => { startBreak(a); a.ui.screen = 'focus'; a.closeCelebration(); },
 };
@@ -183,7 +192,9 @@ setInterval(beat, 500);
 document.documentElement.dataset.motion = local.get('motion', true) ? 'on' : 'off';
 startIdle();
 startSpin(app);
+startShop(app);
 startGuru();
+document.addEventListener('tinta', () => { app.render(); if (app.fx) app.paintFx(); settle(); }); // uma cor ficou pronta
 document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
 
 // ---------- partida ----------
@@ -199,6 +210,6 @@ if (firebaseConfig) {
 }
 if ('serviceWorker' in navigator && !/^(localhost|127\.)/.test(location.hostname)) {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Modo sem internet indisponível', e));
-  if (!navigator.connection?.saveData) navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active.postMessage('resto'), 4000)); // guarda o resto das peças sem disputar com a abertura
+  if (!navigator.connection?.saveData) navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active.postMessage({ resto: [...new Set([...Object.keys(app.store.docs?.parts || {}).map((id) => PART[id]?.monster), ...(app.store.docs ? Object.values(lookOf(app.store.docs)).map((x) => PART[x.v].monster) : [])])].filter(Boolean) }), 4000)); // guarda o que a pessoa usa sem disputar com a abertura
 }
 if (/^(localhost|127\.)/.test(location.hostname)) window.habitlab = app; // facilita testar em desenvolvimento

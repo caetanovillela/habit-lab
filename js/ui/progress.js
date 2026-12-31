@@ -34,7 +34,7 @@ export function progressView(app) {
       ${statBar(t('Hábitos cumpridos'), w.completions)}
       ${statBar(t('Foco total'), hours(w.minutes))}
       ${statBar(t('Tarefas feitas'), w.tasks)}
-      ${statBar(t('Peças'), `${PARTS.filter((p) => R.owns(docs, p.id)).length}/${PARTS.length}`)}
+      ${statBar(t('Peças'), `${PARTS.filter((p) => R.owns(docs, p)).length}/${PARTS.length}`)}
     </div>
     <div class="card"><h2>${t('Energia por dia')}</h2><p class="hint">${t('Últimas {0} semanas:', WEEKS)} ${plural(active, 'dia ativo', 'dias ativos')}, ${plural(perfect, 'dia completo', 'dias completos')}.</p>
       <div class="scroll" data-end><div class="heat" style="--weeks:${WEEKS}" role="img" aria-label="${t('Últimas {0} semanas:', WEEKS)} ${plural(active, 'dia ativo', 'dias ativos')}, ${plural(perfect, 'dia completo', 'dias completos')}">${months}${DOW.map((d, i) => `<em style="grid-area:${i + 2}/1">${i % 2 ? d : ''}</em>`).join('')}${cells}</div></div>
@@ -42,9 +42,8 @@ export function progressView(app) {
     <div class="card"><h2>${t('Foco na semana')}</h2><p class="hint">${total ? t('{0} nos últimos 7 dias.', hours(total)) : t('Nenhum minuto de foco nos últimos 7 dias. Abra a câmara de foco para começar.')}</p>
       ${total ? `<div class="bars" role="img" aria-label="${esc(week.map((d) => `${short(d.k)}: ${t('{0} minutos', d.min)}`).join('; '))}">${week.map((d) => `<div data-tip="${esc(`${short(d.k)}: ${hours(d.min)}`)}"><span>${d.min && d.min === top ? hours(d.min) : ''}</span><i style="height:${top ? (d.min / top) * 100 : 0}%"></i><small>${DOW[R.parseDay(d.k).getDay()]}</small></div>`).join('')}</div>` : ''}</div>
     <div class="card"><h2>${t('Por hábito')}</h2>${habits.length ? `<div class="scroll"><table><thead><tr><th>${t('Hábito')}</th><th>${t('Seguidos')}</th><th>${t('Recorde')}</th><th>${t('30 dias')}</th></tr></thead><tbody>${habits.map((h) => {
-      let due = 0, done = 0;
-      for (let i = 0; i < 30; i++) { const k = R.addDays(today, -i); if (R.isScheduled(h, k)) { const ok = R.isDone(docs, k, h.id); if (ok || k !== today) due++; if (ok) done++; } }
-      return `<tr><th scope="row"><div><span class="badge ${h.sci}">${icon(h.icon)}</span>${esc(h.name)}</div></th><td>${R.streak(docs, h, today)}</td><td>${R.bestStreak(docs, h, today)}</td><td>${due ? `${Math.round((done / due) * 100)}%` : t('novo')}</td></tr>`;
+      const rate = R.rate30(docs, h, today), unit = R.isWeekly(h) ? ` <small>${t('sem.')}</small>` : '';
+      return `<tr><th scope="row"><div><span class="badge ${h.sci}">${icon(h.icon)}</span>${esc(h.name)}</div></th><td>${R.streak(docs, h, today)}${unit}</td><td>${R.bestStreak(docs, h, today)}${unit}</td><td>${rate == null ? t('novo') : `${Math.round(rate * 100)}%`}</td></tr>`;
     }).join('')}</tbody></table></div>` : `<p class="hint">${t('Crie um hábito para ver as sequências aqui.')}</p>`}</div>
   </section>`;
 }

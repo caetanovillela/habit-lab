@@ -13,3 +13,7 @@ export const firebaseConfig = {
   messagingSenderId: '77046968991',
   appId: '1:77046968991:web:f74deb09a94d74e83228aa',
 };
+
+// Código que libera todas as peças da loja numa conta (tela Conta, "Tenho um código"). Aqui fica só o resumo SHA-256 dele,
+// sem traços e em maiúsculas; o código em si não aparece em lugar nenhum do projeto. Para trocar, gere outro resumo.
+export const passHash = '0d57f0b97710e758e65115d0696898df70c8f7d5c309f51c89a0cd7281a5a5cc';

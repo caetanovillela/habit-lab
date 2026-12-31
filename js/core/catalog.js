@@ -1,6 +1,7 @@
 // Catálogo de sugestões de hábitos e a conta que escolhe quais combinam com cada pessoa.
-// [id, português, inglês, ícone, ciência, vezes por dia, dias, minutos, objetivos]
-const ALL = [0, 1, 2, 3, 4, 5, 6], WORK = [1, 2, 3, 4, 5], ALT = [1, 3, 5], SAT = [6], SUN = [0], TUE = [2];
+// [id, português, inglês, ícone, área, vezes por dia, dias (ou quantas vezes na semana), minutos, objetivos]
+const ALL = [0, 1, 2, 3, 4, 5, 6], WORK = [1, 2, 3, 4, 5], ALT = 3, ONCE = 1, // um número são vezes na semana, em qualquer dia
+  SAT = [6], SUN = [0], TUE = [2];
 
 export const GOALS = {
   corpo: ['Cuidar do corpo', 'haltere'], sono: ['Dormir melhor', 'lua'], mente: ['Acalmar a mente', 'lotus'], foco: ['Estudar ou trabalhar com foco', 'cerebro'],
@@ -21,11 +22,11 @@ const LIST = {
     ['flexoes', 'Fazer 20 flexões', 'Do 20 push-ups', 'haltere', 'bio', 1, ALL, 5, 'corpo'],
     ['passos', 'Dar 8 mil passos', 'Reach 8,000 steps', 'tenis', 'bio', 1, ALL, 60, 'corpo'],
     ['escada', 'Usar a escada em vez do elevador', 'Take the stairs', 'tenis', 'bio', 1, WORK, 5, 'corpo'],
-    ['bike', 'Pedalar', 'Ride a bike', 'tenis', 'bio', 1, [0, 3, 6], 45, 'corpo'],
+    ['bike', 'Pedalar', 'Ride a bike', 'tenis', 'bio', 1, ALT, 45, 'corpo'],
     ['yoga', 'Praticar yoga', 'Practice yoga', 'lotus', 'bio', 1, ALT, 25, 'corpo mente'],
     ['postura', 'Levantar da cadeira e corrigir a postura', 'Stand up and fix my posture', 'coracao', 'bio', 4, WORK, 5, 'corpo foco'],
     ['sol', 'Tomar sol pela manhã', 'Get morning sunlight', 'sol', 'bio', 1, ALL, 10, 'corpo sono'],
-    ['esporte', 'Praticar um esporte', 'Play a sport', 'haltere', 'bio', 1, SAT, 90, 'corpo gente'],
+    ['esporte', 'Praticar um esporte', 'Play a sport', 'haltere', 'bio', 1, ONCE, 90, 'corpo gente'],
     ['progresso', 'Pesar e tirar foto do progresso', 'Weigh in and take a progress photo', 'camera', 'bio', 1, TUE, 5, 'corpo', { unit: 'kg' }],
   ],
   comida: [
@@ -55,7 +56,7 @@ const LIST = {
     ['gratidao', 'Anotar 3 coisas boas do dia', 'Write down 3 good things', 'lapis', 'alq', 1, ALL, 5, 'mente gente'],
     ['diario', 'Escrever no diário', 'Write in my journal', 'lapis', 'alq', 1, ALL, 10, 'mente criar'],
     ['silencio', 'Ficar 5 minutos em silêncio', 'Sit in silence for 5 minutes', 'lotus', 'alq', 1, ALL, 5, 'mente telas'],
-    ['natureza', 'Passar um tempo na natureza', 'Spend time in nature', 'folha', 'alq', 1, SUN, 60, 'mente corpo'],
+    ['natureza', 'Passar um tempo na natureza', 'Spend time in nature', 'folha', 'alq', 1, ONCE, 60, 'mente corpo'],
     ['humor', 'Registrar como estou me sentindo', 'Log how I feel', 'coracao', 'alq', 1, ALL, 2, 'mente', {}],
     ['terapia', 'Ir à terapia', 'Go to therapy', 'conversa', 'alq', 1, [3], 60, 'mente'],
     ['nada', 'Descansar sem culpa', 'Rest without guilt', 'lua', 'alq', 1, SUN, 30, 'mente'],
@@ -86,7 +87,7 @@ const LIST = {
     ['cama', 'Arrumar a cama', 'Make my bed', 'casa', 'mec', 1, ALL, 2, 'ordem sono'],
     ['louca', 'Não deixar louça na pia', 'Leave no dishes in the sink', 'casa', 'mec', 1, ALL, 10, 'ordem'],
     ['dezmin', 'Arrumar a casa por 10 minutos', 'Tidy up for 10 minutes', 'casa', 'mec', 1, ALL, 10, 'ordem'],
-    ['roupa', 'Lavar a roupa', 'Do the laundry', 'casa', 'mec', 1, SAT, 30, 'ordem'],
+    ['roupa', 'Lavar a roupa', 'Do the laundry', 'casa', 'mec', 1, ONCE, 30, 'ordem'],
     ['faxina', 'Fazer a faxina da semana', 'Do the weekly cleaning', 'casa', 'mec', 1, SAT, 90, 'ordem'],
     ['separar', 'Separar as coisas de amanhã', 'Set out things for tomorrow', 'lista', 'mec', 1, ALL, 5, 'ordem sono'],
     ['semana', 'Revisar a semana', 'Review my week', 'lista', 'mec', 1, SUN, 20, 'ordem foco'],
@@ -99,24 +100,24 @@ const LIST = {
     ['semgastar', 'Passar o dia sem compra por impulso', 'No impulse buys today', 'moeda', 'mec', 1, ALL, 1, 'grana telas'],
     ['guardar', 'Guardar um pouco de dinheiro', 'Put some money aside', 'moeda', 'mec', 1, [5], 5, 'grana'],
     ['contas', 'Conferir as contas da semana', 'Check the bills of the week', 'lista', 'mec', 1, [1], 15, 'grana ordem'],
-    ['financas', 'Aprender sobre finanças', 'Learn about personal finance', 'livro', 'mec', 1, SAT, 30, 'grana criar'],
+    ['financas', 'Aprender sobre finanças', 'Learn about personal finance', 'livro', 'mec', 1, ONCE, 30, 'grana criar'],
   ],
   criar: [
     ['desenhar', 'Desenhar', 'Draw', 'pincel', 'alq', 1, ALT, 20, 'criar mente'],
     ['instrumento', 'Tocar um instrumento', 'Play an instrument', 'nota', 'alq', 1, ALT, 30, 'criar'],
     ['escrever', 'Escrever uma página', 'Write one page', 'lapis', 'alq', 1, ALL, 20, 'criar foco'],
     ['foto', 'Tirar uma foto por dia', 'Take a photo a day', 'camera', 'alq', 1, ALL, 5, 'criar', {}],
-    ['musica', 'Ouvir um álbum inteiro', 'Listen to a whole album', 'nota', 'alq', 1, SAT, 45, 'criar mente'],
-    ['novo', 'Aprender algo fora da minha área', 'Learn something outside my field', 'cerebro', 'alq', 1, SAT, 30, 'criar'],
+    ['musica', 'Ouvir um álbum inteiro', 'Listen to a whole album', 'nota', 'alq', 1, ONCE, 45, 'criar mente'],
+    ['novo', 'Aprender algo fora da minha área', 'Learn something outside my field', 'cerebro', 'alq', 1, ONCE, 30, 'criar'],
     ['maos', 'Fazer algo com as mãos', 'Make something by hand', 'pincel', 'alq', 1, SUN, 60, 'criar mente telas'],
   ],
   gente: [
     ['falar', 'Falar com alguém querido', 'Talk to someone I love', 'conversa', 'alq', 1, ALL, 10, 'gente mente'],
     ['familia', 'Ligar para a família', 'Call my family', 'conversa', 'alq', 1, SUN, 20, 'gente'],
-    ['amigos', 'Encontrar os amigos', 'Meet up with friends', 'conversa', 'alq', 1, SAT, 120, 'gente'],
+    ['amigos', 'Encontrar os amigos', 'Meet up with friends', 'conversa', 'alq', 1, ONCE, 120, 'gente'],
     ['elogio', 'Fazer um elogio sincero', 'Give a sincere compliment', 'coracao', 'alq', 1, ALL, 1, 'gente'],
     ['jantar', 'Jantar sem celular na mesa', 'Have dinner with no phones', 'celular', 'alq', 1, ALL, 30, 'gente telas comida'],
-    ['ajudar', 'Ajudar alguém', 'Help someone', 'coracao', 'alq', 1, SAT, 30, 'gente'],
+    ['ajudar', 'Ajudar alguém', 'Help someone', 'coracao', 'alq', 1, ONCE, 30, 'gente'],
     ['brincar', 'Brincar com os filhos ou com o pet', 'Play with my kids or my pet', 'estrela', 'alq', 1, ALL, 20, 'gente mente'],
   ],
   telas: [
@@ -129,7 +130,7 @@ const LIST = {
   ],
 };
 
-export const CATALOG = Object.entries(LIST).flatMap(([group, rows]) => rows.map(([id, pt, en, icon, sci, target, days, minutes, goals, log]) => ({ id, group, pt, en, icon, sci, target, days, minutes, goals: goals.split(' '), ...(log && { log }) })));
+export const CATALOG = Object.entries(LIST).flatMap(([group, rows]) => rows.map(([id, pt, en, icon, sci, target, days, minutes, goals, log]) => ({ id, group, pt, en, icon, sci, target, days: days.length ? days : ALL, ...(days > 0 && !days.length && { week: days }), minutes, goals: goals.split(' '), ...(log && { log }) })));
 export const CAT = Object.fromEntries(CATALOG.map((c) => [c.id, c]));
 
 const TOP = ['agua', 'dormir', 'caminhada', 'planejar', 'ler', 'respirar', 'cama', 'falar', 'gastos', 'manha', 'estudar', 'fruta', 'treino', 'meditar', 'desenhar', 'gelado', 'telanoite', 'salada', 'gratidao', 'dezmin']; // o que costuma funcionar para começar
@@ -144,8 +145,8 @@ export function suggest({ goals = [], time = 30, block = '' } = {}) {
   const score = (c, g) => {
     let s = (c.goals[0] === g ? 5 : 2) + c.goals.filter((x) => goals.includes(x)).length + (TOP.includes(c.id) ? 5 - TOP.indexOf(c.id) / 5 : 0);
     if (c.minutes > time) s -= 20; else if (small && c.minutes <= 10) s += 2;
-    if (block === 'esqueco' && c.days.length === 7) s += 1.5; // todo dia cria o gatilho mais depressa
-    if (c.days.length < 3) s -= 2;
+    if (block === 'esqueco' && c.days.length === 7 && !c.week) s += 1.5; // todo dia cria o gatilho mais depressa
+    if (c.days.length < 3 || c.week < 2) s -= 2;
     return s;
   };
   // reveza os objetivos para nenhum deles tomar a lista inteira
@@ -157,4 +158,4 @@ export function suggest({ goals = [], time = 30, block = '' } = {}) {
 }
 /** Ao trocar o idioma, traduz os hábitos do catálogo que a pessoa não renomeou. */
 export const renamed = (docs, lang) => Object.entries(docs.habits).flatMap(([key, { t, ...h }]) => { const c = CAT[h.cat] || CATALOG.find((x) => x.pt === h.name || x.en === h.name); return c && !h.del && h.name !== c[lang] && [c.pt, c.en].includes(h.name) ? [{ doc: 'habits', key, value: { ...h, name: c[lang] } }] : []; });
-export const toHabit = (c, lang, today, order) => ({ name: c[lang] || c.pt, icon: c.icon, sci: c.sci, target: c.target, days: [...c.days], cat: c.id, created: today, order, ...(c.log && { log: { ...c.log } }) });
+export const toHabit = (c, lang, today, order) => ({ name: c[lang] || c.pt, icon: c.icon, sci: c.sci, target: c.target, days: [...c.days], ...(c.week && { week: c.week }), cat: c.id, created: today, order, ...(c.log && { log: { ...c.log } }) });

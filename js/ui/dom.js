@@ -71,26 +71,24 @@ export function toast(text, kind = '') {
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 4200);
 }
 
-/** Números que voam do hábito até o frasco de essência. */
+/** Números que voam do hábito até as moedas. */
 export function flyReward(from, reward) {
   if (calm() || !from) return;
   const a = from.getBoundingClientRect();
-  Object.entries(reward).forEach(([sci, n], i) => {
-    const target = document.querySelector(`.ess.${sci}`)?.getBoundingClientRect();
-    if (!target || !n) return;
-    const s = document.createElement('span');
-    s.className = `fly ${sci}`;
-    s.textContent = `+${n}`;
-    s.style.left = `${a.left + a.width / 2}px`;
-    s.style.top = `${a.top}px`;
-    document.body.append(s);
-    s.animate([
-      { transform: 'translate(-50%,0) scale(.6)', opacity: 0 },
-      { transform: 'translate(-50%,-34px) scale(1.25)', opacity: 1, offset: 0.25 },
-      { transform: 'translate(-50%,-34px) scale(1.25)', opacity: 1, offset: 0.5 },
-      { transform: `translate(calc(-50% + ${target.left + target.width / 2 - a.left - a.width / 2}px),${target.top - a.top}px) scale(.7)`, opacity: 0.3 },
-    ], { duration: 1050, delay: i * 90, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }).onfinish = () => s.remove();
-  });
+  const n = Object.values(reward).reduce((sum, x) => sum + x, 0), target = document.querySelector('.ess')?.getBoundingClientRect();
+  if (!target || !n) return;
+  const s = document.createElement('span');
+  s.className = 'fly';
+  s.textContent = `+${n}`;
+  s.style.left = `${a.left + a.width / 2}px`;
+  s.style.top = `${a.top}px`;
+  document.body.append(s);
+  s.animate([
+    { transform: 'translate(-50%,0) scale(.6)', opacity: 0 },
+    { transform: 'translate(-50%,-34px) scale(1.25)', opacity: 1, offset: 0.25 },
+    { transform: 'translate(-50%,-34px) scale(1.25)', opacity: 1, offset: 0.5 },
+    { transform: `translate(calc(-50% + ${target.left + target.width / 2 - a.left - a.width / 2}px),${target.top - a.top}px) scale(.7)`, opacity: 0.3 },
+  ], { duration: 1050, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }).onfinish = () => s.remove();
 }
 
 /** Vibra só depois de um toque de verdade; antes disso o navegador recusa. */

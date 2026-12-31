@@ -9,6 +9,7 @@ import { esc, dialog, confirmBox, toast } from './dom.js';
 import { play, soundOn } from './sound.js';
 import { t, lang, setLang, LANGS } from '../core/i18n.js';
 import { renamed } from '../core/catalog.js';
+import { passHash } from '../config.js';
 import { readPhoto, writePhoto, erasePhoto, toDataUrl, fromDataUrl } from '../core/photos.js';
 import { GURU, guruFace } from './guru.js';
 import { lab } from './lab.js';
@@ -36,7 +37,8 @@ export function account(app) {
   return `<section class="page narrow"><h1>${t('Conta')}</h1>
     <button class="card master" data-act="talk">${guruFace()}<span><b>${GURU}</b><small>${t('Conte como você está e receba novas sugestões de hábitos.')}</small></span>${icon('seta')}</button>
     <div class="card"><h2>${guest ? t('Modo visitante') : esc(app.email || t('Sua conta'))}</h2><p class="hint">${guest ? t('Seu progresso está só neste navegador. Crie uma conta para usar no celular e no computador.') : statusText(app)}</p>
-      <div class="row">${guest ? `<button class="btn" data-act="auth" data-mode="up">${t('Criar conta')}</button><button class="btn paper" data-act="auth" data-mode="in">${t('Entrar')}</button>` : `<button class="btn paper" data-act="logout">${t('Sair')}</button>`}</div></div>
+      <div class="row">${guest ? `<button class="btn" data-act="auth" data-mode="up">${t('Criar conta')}</button><button class="btn paper" data-act="auth" data-mode="in">${t('Entrar')}</button>` : `<button class="btn paper" data-act="logout">${t('Sair')}</button>`}</div>
+      ${R.hasPass(app.store.docs) ? `<p class="pass">${icon('check')}${t('Todas as peças da loja estão liberadas aqui.')}</p>` : `<details class="off code" data-key="code"><summary>${t('Tenho um código')}</summary><form class="row" data-submit="code"><input name="code" required maxlength="40" placeholder="${t('Código de acesso')}" aria-label="${t('Código de acesso')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn paper">${t('Liberar')}</button></form></details>`}</div>
     ${standalone ? '' : `<div class="card"><h2>${t('Instalar no celular')}</h2>${app.installer ? `<p class="hint">${t('O Habit Lab vira um ícone e abre em tela cheia.')}</p><button class="btn" data-act="install">${t('Instalar')}</button>` : `<p class="hint">${ios ? t('No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".') : t('No Chrome do celular, abra o menu ⋮ e toque em "Instalar app" ou "Adicionar à tela inicial". No iPhone, use o Safari: Compartilhar, "Adicionar à Tela de Início".')}</p>`}</div>`}
     <div class="card"><h2>${t('Idioma')}</h2>${langPick()}</div>
     <div class="card"><h2>${t('Som e movimento')}</h2>${toggle('sound', soundOn(), t('Efeitos sonoros'))}${toggle('motion', motionOn(), t('Movimento dos personagens'))}</div>
@@ -89,6 +91,15 @@ function forget(app) {
 }
 
 export const accountActions = {
+  /** Código de acesso: libera todas as peças nesta conta. As tintas continuam vindo do nível. */
+  code: async (app, form, el) => {
+    const text = form.get('code').toUpperCase().replace(/[^A-Z0-9]/g, ''), sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    if ([...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, '0')).join('') !== passHash) return toast(t('Esse código não existe. Confira as letras.'), 'bad');
+    el.reset();
+    play('win');
+    app.store.apply([{ doc: 'profile', key: 'pass', value: { v: true } }]);
+    toast(t('Pronto. Todas as peças da loja são suas.'));
+  },
   auth: (app, d) => authBox(app, d.mode),
   guest: (app) => app.enter(GUEST),
   reload: () => location.reload(),

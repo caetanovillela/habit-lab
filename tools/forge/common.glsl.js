@@ -16,7 +16,7 @@ uniform float uMask;     // 1: só a máscara da área que recebe tinta; 2: onde
 uniform vec3 uA, uB, uC, uE; // cores: principal, segunda, tecido, brilho
 out vec4 outColor;
 
-const float FLESH=1., FLESH2=2., GORE=3., BONE=4., EYE=5., THREAD=6., RUST=7., BRASS=8., CLOTH=9., WOOD=10., CLAW=11., GLOW=12., BAND=13., GLASS=14., STRAW=15., SLIME=16., FUR=17., PORCE=18., DARK=19., FUNGUS=20., SCREEN=21., COAT=22., WAX=23., TOMATO=24., LEAF=25., HAIR=26., RING=27., LEATHER=28., PLUME=29., MARBLE=30., MANTLE=31., RAVEN=32.;
+const float FLESH=1., FLESH2=2., GORE=3., BONE=4., EYE=5., THREAD=6., RUST=7., BRASS=8., CLOTH=9., WOOD=10., CLAW=11., GLOW=12., BAND=13., GLASS=14., STRAW=15., SLIME=16., FUR=17., PORCE=18., DARK=19., FUNGUS=20., SCREEN=21., COAT=22., WAX=23., TOMATO=24., LEAF=25., HAIR=26., RING=27., LEATHER=28., PLUME=29., MARBLE=30., MANTLE=31., RAVEN=32., SLICK=33., WOOL=34., SEQUIN=35., SCALE=36., CARVE=37., ENAMEL=38., MUSCLE=39., TRESS=40., RUBBER=41., IRON=42.;
 
 vec4 gEye[4];   // centro e raio de cada olho
 vec3 gLook[4];  // para onde olha
@@ -171,6 +171,28 @@ float chain(vec3 p, vec3 a, vec3 b, float n, float r){ vec3 ba=b-a; float L=leng
 float plumes(vec3 p, float n, float h, float amp){ float j=floor(p.y/h), t=fract(p.y/h), u=fract(atan(p.x,p.z)*n/6.28318+.5*mod(j,2.)+.3*h11(j+9.))-.5; return amp*smoothstep(0.,.14,t-2.4*u*u)*(1.12-t)*(1.-.4*smoothstep(.07,.0,abs(u))); }
 /** Adaga cravada: t é a ponta, u a direção do cabo. */
 vec2 dagger(vec3 p, vec3 t, vec3 u, float len){ vec3 g=t+u*len, w=normalize(cross(u,vec3(0,0,1))); vec2 s=vec2(cone(p,t,g,.010,.034),RUST); s=U(s,vec2(min(cone(p,g-w*.095,g+w*.095,.020,.020),sph(p-g-u*.21,.034)),BRASS)); return U(s,vec2(cone(p,g,g+u*.19,.022,.026)-.004*sin(dot(p-g,u)*150.),THREAD)); }
+/** Marcas de goiva: fileiras de conchas rasas, como em madeira ainda por lixar. */
+float gouge(vec3 p, float deep){ float u=atan(p.x,p.z)*1.75+.5*noise(p*1.7), k=floor(u), r=p.y*(1.9+.5*h11(k+2.))+4.*h11(k+7.)+.9*noise(p*2.1), a=fract(r), b=fract(u); return deep*(1.15-4.6*b*(1.-b))*-.9+deep*.62*smoothstep(.16,.0,min(a,1.-a)*.8)+deep*.25*noise(p*7.); }
+/** Calça na altura da bacia: o começo das duas pernas, cortado reto onde a peça da perna assume. */
+float slacks(vec3 p, vec3 q, float w){ float d=ell(p-vec3(0,.05,-.02),vec3(.46*w,.27,.33*w)); d=smin(d,cone(q,vec3(.235,.06,-.01),vec3(.285,-.62,.0),.262*w,.250*w),.07); return max(d,-(p.y+.47)); }
+/** Fileiras de escamas em volta de um eixo vertical. */
+float scales(vec3 p, float n, float h, float amp){ float j=floor(p.y/h), t=fract(p.y/h), u=fract(atan(p.x,p.z)*n/6.28318+.5*mod(j,2.))-.5; float e=t-2.6*u*u; return amp*smoothstep(-.06,.10,e)*(1.1-.75*t)*step(-.7,e); }
+/** Rosto feminino: maçãs altas, nariz fino, queixo pequeno. As órbitas ficam em x .15, y .96. */
+float visage(vec3 p, vec3 q){
+  float d=ell(p-vec3(0,1.03,-.07),vec3(.36,.45,.42)); d=smin(d,ell(p-vec3(0,.72,.12),vec3(.235,.31,.24)),.16); d=smin(d,ell(q-vec3(.185,.845,.22),vec3(.085,.050,.10)),.06); d=smin(d,ell(p-vec3(0,.485,.23),vec3(.085,.065,.085)),.07); d=smin(d,cone(p,vec3(0,1.04,.325),vec3(0,.805,.425),.028,.040),.045); d=smin(d,ell(q-vec3(.030,.795,.405),vec3(.026,.022,.030)),.02);
+  d=smax(d,-ell(q-vec3(.150,.965,.42),vec3(.100,.072,.12)),.05); d=smin(d,ell(q-vec3(.36,.92,-.05),vec3(.038,.105,.070)),.04); return d; }
+/** Lábios sobre o rosto feminino. */
+float lips(vec3 p, float open){ vec3 u=p-vec3(0,.668+open*.5,.350); u.z+=1.6*u.x*u.x; vec3 l=p-vec3(0,.622-open*.5,.345); l.z+=1.6*l.x*l.x; return min(ell(u,vec3(.082,.022,.030)),ell(l,vec3(.066,.025,.032))); }
+/** Tronco feminino: cintura fina, busto e quadril; b é o volume do busto. */
+float femme(vec3 p, vec3 q, float b){
+  float d=ell(p-vec3(0,1.46,-.06),vec3(.51,.52,.33)); d=smin(d,cone(q,vec3(.10,1.95,-.11),vec3(.66,1.80,-.05),.145,.125),.13); d=shoulder(d,q,.97,.160);
+  d=smin(d,ell(q-vec3(.205,1.40,.21),vec3(.200,.205,.205)*b),.07); d=smin(d,ell(p-vec3(0,.76,-.05),vec3(.280,.48,.210)),.15); d=smin(d,ell(p-vec3(0,.05,-.03),vec3(.51,.33,.36)),.18); d=smin(d,throat(p,CUT,.86),.13); return d; }
+/** Saia que cobre as duas pernas: cada perna desenha a sua metade, larga para dentro. top e low são os raios em cima e na barra. */
+float skirt(vec3 p, float hemY, float jag, float top, float low, float n, float deep){
+  float a=atan(p.x-.05,p.z), r=cone(p,vec3(-.02,.05,0),vec3(-.01,-1.10,.03),top,mix(top,low,.40)); r=smin(r,cone(p,vec3(-.01,-1.10,.03),vec3(0,hemY-.12,0),mix(top,low,.40),low),.10);
+  r-=deep*pow(.5+.5*sin(a*n+1.8*noise(p*1.5)+p.y*.5),1.5)*smoothstep(0.,-.5,p.y); r=max(r,-(p.y-hemY-jag*noise(vec3(p.x*5.+3.,2.,p.z*5.)))); return max(r,-(r+.075)); }
+/** Sapato ou bota curta: tornozelo em a, bico para fora. */
+float shoe(vec3 p, vec3 a, float w){ float b=cone(p,a+vec3(0,.05,0),a+vec3(-.01,-.14,-.03),.105*w,.120*w); b=smin(b,cone(p,a+vec3(.0,-.17,.02),a+vec3(.13,-.245,.36),.118*w,.090*w),.10); b=smin(b,ell(p-a-vec3(-.02,-.19,-.10),vec3(.115*w,.13,.14)),.06); return max(b,-(p.y-a.y+.36)); }
 /** Engrenagem no plano XY. */
 float gear(vec3 p, float R, float th, float n){ float a=atan(p.y,p.x), l=length(p.xy); float tooth=smoothstep(-.25,.25,cos(a*n)); float d=max(l-R*(.86+.16*tooth),abs(p.z)-th); d=max(d,-(l-R*.22)); float sp=abs(mod(a+.4,1.2566)-.6283)*l; return max(d,-max(max(l-R*.66,R*.34-l),.045*R/.2-sp)); }
 /** Cabo curvo em três trechos. */
@@ -279,6 +301,15 @@ float bump(vec3 p, float id){
   if(id==RAVEN) return .012*noise(p*vec3(34,2.6,34))+.005*noise(p*vec3(84,8,84));
   if(id==MARBLE||id==MANTLE) return .007*fbm(p*9.)-.010*smoothstep(.974,.996,ridge(p*2.3+5.+.3*noise(p*7.)))*smoothstep(.50,.62,noise(p*1.7+9.))+.0025*noise(p*52.);
   if(id==PORCE) return -.010*smoothstep(.972,.996,ridge(p*3.1+2.+.25*noise(p*9.)))+.002*noise(p*30.);
+  if(id==SLICK||id==RUBBER) return .005*fbm(p*7.)+.0015*noise(p*60.);
+  if(id==WOOL) return .012*fbm(p*vec3(6,2.5,6))+.004*noise(p*vec3(40,90,40));
+  if(id==SEQUIN) return .009*noise(p*46.);
+  if(id==SCALE) return .004*noise(p*34.)+.004*fbm(p*9.);
+  if(id==CARVE) return .012*noise(p*vec3(34,3,34))+.004*noise(p*vec3(80,12,80));
+  if(id==ENAMEL) return -.013*smoothstep(.52,.57,fbm(p*6.+21.))+.004*noise(p*vec3(40,6,40));
+  if(id==IRON) return .010*fbm(p*5.)+.006*smoothstep(.5,.62,fbm(p*7.+3.))+.0025*noise(p*70.);
+  if(id==MUSCLE) return .024*ridge(p*vec3(20,2.6,20))+.006*noise(p*44.);
+  if(id==TRESS) return .026*noise(p*vec3(32,2.6,32))+.010*noise(p*vec3(80,8,80));
   return 0.;
 }
 vec3 rust(vec3 p, vec3 steel, inout float spec, float cav){
@@ -324,6 +355,16 @@ void surface(vec3 q, float id, float cav, out vec3 a, out float sp, out float gl
     a=mix(uA*1.55,uA*1.05,n2); if(id==MANTLE) a=mix(uC*(1.05+.95*n2),uA*.95,.16+.34*smoothstep(.56,.76,fbm(q*11.+50.)));
     a=mix(a,vec3(.17,.18,.19),smoothstep(.90,.985,ridge(q*vec3(1.7,1.1,1.7)+n1*1.3))*.55); a=mix(a,vec3(.045,.035,.028),smoothstep(.974,.996,ridge(q*2.3+5.+.3*noise(q*7.)))*smoothstep(.50,.62,noise(q*1.7+9.)));
     a=mix(a,vec3(.085,.070,.048),smoothstep(.46,.72,n1+cav*.35)*.72); a=mix(a,vec3(.040,.040,.032),smoothstep(.58,.82,noise(vec3(q.x*12.,q.y*1.1,q.z*12.)))*.62); a=mix(a,vec3(.13,.14,.07),smoothstep(.70,.82,noise(q*7.+20.))*.35); sp=.38; gl=38.; }
+  else if(id==SLICK){ a=uA*(.74+.44*n2); a=mix(a,uB,smoothstep(.50,.76,n1)*.55); a=mix(a,uA*vec3(.50,.46,.60),smoothstep(.90,.985,ridge(q*vec3(3.4,2.4,3.4)+n2*.7))*.42); a=mix(a,vec3(.06,.045,.04),smoothstep(.62,.82,fbm(q*4.7+31.))*.45); sp=.85; gl=36.; }
+  else if(id==RUBBER){ a=uB*(.72+.45*n2); a=mix(a,vec3(.08,.055,.035),smoothstep(.54,.78,n1)*.62); a=mix(a,vec3(.05,.035,.025),smoothstep(.62,.80,noise(vec3(q.x*12.,q.y*1.3,q.z*12.)))*.45); sp=1.15; gl=42.; }
+  else if(id==WOOL){ a=uC*(.55+.80*n2)*(.74+.46*noise(q*vec3(40,90,40))); a=mix(a,vec3(.095,.080,.064),smoothstep(.50,.76,n1)*.42); a=mix(a,vec3(.018,.015,.014),smoothstep(.58,.80,fbm(q*2.3+50.))*.55); sp=.07; gl=10.; }
+  else if(id==SEQUIN){ float r=h31(floor(q*24.)+57.); a=mix(uC*.30,uC*.95,r); a=mix(a,uC.zxy*.75,.40*step(.72,h31(floor(q*24.)+91.))); a=mix(a,vec3(.022,.018,.018),smoothstep(.48,.72,n1)*.72); sp=.55+3.6*step(.87,r); gl=22.; }
+  else if(id==SCALE){ a=mix(uC*.50,uC*1.40,noise(q*15.)); a=mix(a,uC.zyx*.9,smoothstep(.50,.74,n1)*.45); a=mix(a,vec3(.035,.030,.022),smoothstep(.56,.78,fbm(q*4.1+12.))*.6+cav*.3); sp=.95; gl=34.; }
+  else if(id==CARVE){ float g=noise(q*vec3(30,2.4,30)); a=mix(uA*1.05,uA*.40,g); a=mix(a,uB,smoothstep(.84,.98,ridge(q*vec3(9,.8,9)))*.60); a*=.52+.62*n2; a=mix(a,uA*.13,clamp(cav*.95,0.,1.)); a=mix(a,vec3(.045,.034,.026),smoothstep(.48,.74,n1)*.72); a=mix(a,vec3(.030,.020,.014),smoothstep(.62,.82,noise(vec3(q.x*9.,q.y*1.0,q.z*9.)))*.55); sp=.12; gl=14.; }
+  else if(id==ENAMEL){ float c=smoothstep(.52,.57,fbm(q*6.+21.)); a=mix(uB*(.70+.55*n2),mix(vec3(.21,.135,.080),vec3(.060,.040,.028),noise(q*vec3(28,3,28))),c); a=mix(a,vec3(.045,.032,.026),smoothstep(.52,.76,n1)*.62); a*=.8+.3*n3; sp=mix(.50,.08,c); gl=24.; }
+  else if(id==IRON){ a=mix(vec3(.075,.074,.078),vec3(.150,.146,.142),n2)*(.75+.4*n3); a=mix(a,vec3(.200,.072,.030),smoothstep(.56,.76,n1)*.72); a=mix(a,vec3(.020,.017,.016),cav*.6+smoothstep(.60,.80,fbm(q*2.3+50.))*.5); sp=1.15; gl=36.; }
+  else if(id==MUSCLE){ a=mix(vec3(.095,.012,.012),vec3(.31,.052,.036),noise(q*vec3(36,3.6,36))); a=mix(a,vec3(.46,.35,.25),smoothstep(.60,.78,fbm(q*vec3(4.4,1.5,4.4)+8.))*.66); a=mix(a,vec3(.075,.010,.014),smoothstep(.52,.74,n1)*.70+cav*.25); a=mix(a,vec3(.52,.33,.10),smoothstep(.72,.86,noise(q*8.+3.))*.45); sp=.95; gl=32.; }
+  else if(id==TRESS){ a=mix(uE*1.10,uE*.22,noise(q*vec3(34,2.6,34))); a*=.55+.70*n2; a=mix(a,uE*.16,smoothstep(.55,.8,n1)*.5); sp=.42; gl=20.; }
   else if(id==LEAF){ a=mix(vec3(.10,.15,.045),vec3(.055,.06,.03),n2); sp=.2; }
   else if(id==GLASS){ a=vec3(.02,.035,.035); sp=2.2; gl=90.; }
   else if(id==DARK){ a=vec3(.018,.013,.012); sp=.05; }
@@ -346,7 +387,7 @@ void surface(vec3 q, float id, float cav, out vec3 a, out float sp, out float gl
   }
 }
 
-float dyed(float id){ return id==FLESH||id==BRASS||id==SLIME||id==FUR||id==CLOTH||id==BAND||id==FUNGUS||id==PORCE||id==WOOD||id==COAT||id==PLUME||id==MARBLE||id==MANTLE?1.:id==RUST||id==LEATHER?.8:id==FLESH2||id==STRAW?.7:0.; }
+float dyed(float id){ return id==FLESH||id==IRON||id==BRASS||id==SLIME||id==FUR||id==CLOTH||id==BAND||id==FUNGUS||id==PORCE||id==WOOD||id==COAT||id==PLUME||id==MARBLE||id==MANTLE||id==SLICK||id==WOOL||id==SEQUIN||id==SCALE||id==CARVE||id==ENAMEL||id==RUBBER?1.:id==RUST||id==LEATHER||id==TRESS?.8:id==MUSCLE?.6:id==FLESH2||id==STRAW?.7:0.; }
 
 vec4 render(vec2 uv){
   // Marcha, normal, cavidade, oclusão e sombra dividem um laço e uma única chamada de map():

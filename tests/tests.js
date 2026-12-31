@@ -1,7 +1,10 @@
 import { emptyDocs, mergeDocs, diffDocs, isEmptyDiff } from '../js/core/state.js';
 import * as R from '../js/core/rules.js';
 import { Store, local } from '../js/core/store.js';
-import { spinView, spinUrls, starterLook, monsterHtml } from '../js/art/monster.js';
+import { spinView, spinUrls, starterLook, monsterHtml, lookUrls, inkReady, isInked, MONSTERS, PARTS, DYES, BASE } from '../js/art/monster.js';
+import { tinted } from '../js/art/tint.js';
+import { dealToday } from '../js/ui/shop.js';
+import { NECK } from '../js/art/rig.js';
 import { settle } from '../js/art/entrance.js';
 import { CATALOG, CAT, GOALS, GROUPS, suggest, toHabit, renamed } from '../js/core/catalog.js';
 import { setLang, t, missing } from '../js/core/i18n.js';
@@ -60,12 +63,12 @@ test('recompensa cresce com a sequência e para no teto', () => {
 test('desmarcar devolve exatamente o que foi ganho', () => {
   let d = world({ a: habit(), b: habit({ sci: 'mec', order: 1 }) }), res;
   [d, res] = mark(d, 'a', '2026-01-05');
-  eq(res.reward, { bio: 10 }); eq(res.perfect, false);
+  eq(res.reward, { c: 10 }); eq(res.perfect, false);
   [d, res] = mark(d, 'b', '2026-01-05');
   eq(res.perfect, true);
-  eq(R.wallet(d).balance, { bio: 15, mec: 15, alq: 5 });
+  eq(R.wallet(d).balance, 35);
   [d] = mark(d, 'b', '2026-01-05', 0);
-  eq(R.wallet(d).balance, { bio: 10, mec: 0, alq: 0 });
+  eq(R.wallet(d).balance, 10);
   [d] = mark(d, 'a', '2026-01-05', 0);
   eq(R.wallet(d).xp, 0);
 });
@@ -84,15 +87,81 @@ test('níveis seguem a tabela', () => {
   eq(R.levelOf(59).level, 1); eq(R.levelOf(60).level, 2); eq(R.levelOf(300).level, 4);
 });
 
-test('peças: preço, nível e saldo', () => {
-  const part = { id: 'p1', sci: 'bio', tier: 1 }, rare = { id: 'p3', sci: 'bio', tier: 3 };
-  const d = { ...emptyDocs(), 'log_2026-01': { x: { done: true, r: { bio: 50 }, t: 1 } } };
-  eq(R.partStatus(d, part).state, 'ready');
-  eq(R.partStatus(d, rare).state, 'level');
-  const bought = put(d, [{ doc: 'parts', key: 'p1', value: { cost: 40, sci: 'bio' } }]);
-  eq(R.partStatus(bought, part).state, 'owned');
-  eq(R.wallet(bought).balance.bio, 10); eq(R.wallet(bought).xp, 50, 'gastar não tira XP');
-  eq(R.experiment(d, [part, rare], 'bio'), { pool: [part], cost: 30 });
+const rich = (n, more = {}) => ({ ...emptyDocs(), 'log_2026-01': { x: { done: true, r: { c: n }, t: 1 } }, ...more });
+test('moeda única: o que foi ganho nas três antigas soma tudo na mesma', () => {
+  const d = { ...rich(0), 'log_2026-01': { x: { done: true, r: { bio: 50, mec: 5 }, t: 1 }, y: { done: true, r: { c: 20 }, t: 1 } }, parts: { velha: { cost: 40, sci: 'bio', t: 1 } } };
+  eq([R.wallet(d).balance, R.wallet(d).xp], [35, 75], 'gastar não tira experiência:');
+});
+
+test('peças: preço, saldo, oferta e o corpo do começo, que é de todos', () => {
+  const part = { id: 'p1', tier: 1, monster: 'x' }, rare = { id: 'p3', tier: 3, monster: 'y' }, d = rich(70);
+  eq([R.partStatus(d, part), R.partStatus(d, rare)], [{ state: 'ready', cost: 60 }, { state: 'poor', missing: 90, cost: 160 }]);
+  eq([R.partPrice(part, 'x'), R.partPrice(part, 'y')], [50, 60], 'oferta de 20%:');
+  const bought = put(d, [{ doc: 'parts', key: 'p1', value: { cost: 60 } }]);
+  eq([R.partStatus(bought, part).state, R.wallet(bought).balance], ['owned', 10]);
+  eq([R.owns(emptyDocs(), { id: 'b', tier: 0 }), R.owns(emptyDocs(), part)], [true, false]);
+  eq(R.owns({ ...emptyDocs(), profile: { pass: { v: true, t: 1 } } }, rare), true, 'com o passe tudo é seu:');
+});
+
+test('conjunto: sai mais barato junto, e a soma das partes é o preço cobrado', () => {
+  const set = ['a', 'b', 'c', 'd'].map((id) => ({ id, tier: 2, monster: 'x' })), d = rich(400);
+  const s = R.setStatus(d, set);
+  eq([s.state, s.cost, s.costs.reduce((x, y) => x + y), s.full, s.have], ['ready', 360, 360, 400, 0]);
+  const some = put(d, [{ doc: 'parts', key: 'a', value: { cost: 100 } }]), left = R.setStatus(some, set);
+  eq([left.state, left.cost, left.have, left.costs.length], ['ready', 270, 1, 3]);
+  eq(R.setStatus(some, set.slice(0, 2)).cost, 100, 'uma peça só não tem desconto:');
+  eq(R.setStatus(rich(100), set).short, 260);
+  eq(R.setStatus({ ...d, profile: { pass: { v: true } } }, set).state, 'owned');
+});
+
+test('peça surpresa: custa menos que a média e nunca traz a peça única', () => {
+  const parts = [{ id: 'a', tier: 1 }, { id: 'b', tier: 3 }, { id: 'c', tier: 5 }, { id: 'e', tier: 0 }], x = R.surprise(rich(0), parts);
+  eq([x.pool.map((p) => p.id), x.cost], [['a', 'b'], 85]);
+  eq(R.surprise({ ...rich(0), profile: { pass: { v: true } } }, parts), { pool: [], cost: 0 });
+});
+
+test('loja: a oferta muda todo dia, passa por todos os conjuntos e o Sutura é o mais caro', () => {
+  const n = Object.values(MONSTERS).filter((m) => m.tier > 0 && m.tier < 5).length, seen = Array.from({ length: n }, (_, i) => dealToday(R.addDays('2026-12-30', i)));
+  eq(new Set(seen).size, n); eq(dealToday('2027-03-01'), dealToday('2027-03-01'));
+  eq(Object.values(MONSTERS).filter((m) => R.TIERS[m.tier].cost >= 600).map((m) => m.id), ['sutura']);
+  eq([PARTS.length, Object.keys(MONSTERS).filter((id) => !NECK[id]), MONSTERS[BASE].tier], [Object.keys(MONSTERS).length * 4, [], 0]);
+});
+
+const WK = { days: EVERY, week: 3, created: '2026-01-04' }; // 4/1/2026 foi domingo
+test('vezes na semana: a semana vai de domingo a sábado e só cobra quando a folga acaba', () => {
+  let d = world({ a: habit(WK) });
+  const h = () => ({ id: 'a', ...d.habits.a }), due = (day) => R.isDue(d, h(), day);
+  eq(['2026-01-04', '2026-01-07', '2026-01-08'].map(due), [false, false, true], 'na quinta sobram 3 dias:');
+  [d] = mark(d, 'a', '2026-01-05');
+  eq([due('2026-01-05'), due('2026-01-08'), due('2026-01-09')], [true, false, true], 'feito conta no próprio dia:');
+  eq([R.weekCount(d, h(), '2026-01-04'), R.weekCount(d, h(), '2026-01-10'), R.weekCount(d, h(), '2026-01-11')], [0, 1, 0]);
+  eq(R.dayProgress(d, '2026-01-06').due, 0, 'dia de folga não pesa:');
+});
+
+test('vezes na semana: bater a meta paga o bônus uma vez, e a sequência conta semanas', () => {
+  let d = world({ a: habit(WK) }), res;
+  for (const day of ['2026-01-05', '2026-01-06']) [d, res] = mark(d, 'a', day);
+  eq([res.week, res.reward], [false, { c: 10 }]);
+  [d, res] = mark(d, 'a', '2026-01-08');
+  eq([res.week, res.reward], [true, { c: 20 }], 'primeira semana cumprida:');
+  [d, res] = mark(d, 'a', '2026-01-09');
+  eq([res.week, res.reward], [false, { c: 10 }], 'a mais não paga outro bônus:');
+  [d] = mark(d, 'a', '2026-01-05', 0); [d, res] = mark(d, 'a', '2026-01-05');
+  eq(res.week, false, 'desmarcar e marcar não paga de novo:');
+  for (const day of ['2026-01-11', '2026-01-13', '2026-01-17']) [d] = mark(d, 'a', day);
+  const h = { id: 'a', ...d.habits.a };
+  eq(['2026-01-10', '2026-01-17', '2026-01-19', '2026-01-26'].map((k) => R.streak(d, h, k)), [1, 2, 2, 0], 'a semana em aberto não quebra:');
+  eq(R.bestStreak(d, h, '2026-02-20'), 2);
+});
+
+test('vezes na semana: quem começa no meio da semana tem meta menor', () => {
+  let d = world({ a: habit({ ...WK, week: 5, created: '2026-01-08' }) }); // quinta: restam 3 dias
+  const h = { id: 'a', ...d.habits.a };
+  eq([R.weekGoal(h, '2026-01-10'), R.weekGoal(h, '2026-01-11')], [3, 5]);
+  eq(R.rate30(d, { id: 'a', ...habit(WK) }, '2026-01-04'), null, 'no primeiro dia ainda não dá para dizer:');
+  [d] = mark(world({ a: habit(WK) }), 'a', '2026-01-05');
+  eq(Math.round(R.rate30(d, { id: 'a', ...habit(WK) }, '2026-01-10') * 100), 33);
+  eq(toHabit(CAT.treino, 'pt', '2026-01-01', 1).week, 3); eq('week' in toHabit(CAT.agua, 'pt', '2026-01-01', 1), false);
 });
 
 test('foco: quanto mais longa a fase, mais cada minuto rende', () => {
@@ -106,9 +175,9 @@ test('tarefas: atrasada passa para hoje, feita fica no dia, e só cinco por dia 
   const day = '2026-01-05';
   eq(R.tasksOf(d, day, day).map((x) => x.id).join(''), 'abcdefg', 'a atrasada aparece hoje');
   for (const k of 'abcdefg') d = put(d, R.toggleTask(d, k, day).changes);
-  eq(R.wallet(d).balance.mec, 15); eq(R.wallet(d).tasks, 7);
+  eq(R.wallet(d).balance, 15); eq(R.wallet(d).tasks, 7);
   d = put(d, R.toggleTask(d, 'a', day).changes);
-  eq(R.wallet(d).balance.mec, 12, 'desmarcar devolve');
+  eq(R.wallet(d).balance, 12, 'desmarcar devolve');
   eq(R.tasksOf(d, '2026-01-03', day).map((x) => x.id), ['a']); eq(R.tasksOf(d, '2026-01-06', '2026-01-06').map((x) => x.id), ['a'], 'as feitas ficam para trás');
   d = put(d, [{ doc: 'tasks', key: 'z', value: { text: 'z', day: '2026-01-09', done: '' } }]);
   eq(R.tasksAhead(d, day).map((x) => x.id), ['z']);
@@ -146,7 +215,7 @@ test('idioma: toda frase do app tem tradução, e os hábitos do catálogo acomp
   const code = (await Promise.all(files.map(async (f) => (await fetch(`../${f}`)).text()))).join('\n'), used = new Set(), str = "'((?:[^'\\\\]|\\\\.)*)'";
   for (const rx of [`\\bt\\(\\s*${str}`, `\\btr\\(${str}`]) for (const m of code.matchAll(new RegExp(rx, 'g'))) used.add(m[1]);
   for (const rx of [`\\bt\\([^()']*\\?\\s*${str}\\s*:\\s*${str}`, `plural\\([^,]+,\\s*${str},\\s*${str}`]) for (const m of code.matchAll(new RegExp(rx, 'g'))) { used.add(m[1]); used.add(m[2]); }
-  for (const x of [...Object.values(R.SCIENCES).flatMap((s) => [s.name, s.essence, s.area]), ...Object.values(R.TIERS).map((s) => s.name), ...R.PHASES.map((s) => s.name), ...Object.values(GROUPS), ...Object.values(GOALS).map((g) => g[0]), ...Object.values(HABIT_ICONS).map((i) => i[0])]) used.add(x);
+  for (const x of [...Object.values(R.SCIENCES).flatMap((s) => [s.name, s.area]), ...Object.values(R.TIERS).map((s) => s.name), ...R.PHASES.map((s) => s.name), ...DYES.map((s) => s.name), ...Object.values(MONSTERS).flatMap((s) => [s.name, s.note]), ...Object.values(GROUPS), ...Object.values(GOALS).map((g) => g[0]), ...Object.values(HABIT_ICONS).map((i) => i[0])]) used.add(x);
   if (used.size < 300) throw new Error(`achei só ${used.size} frases`);
   eq([...used].filter((x) => en[x] === undefined), [], 'sem tradução:');
   const holes = (s) => [...s.matchAll(/\{\d\}/g)].map((m) => m[0]).sort().join();
@@ -264,17 +333,35 @@ test('giro: de frente não muda nada, de lado some um braço, de costas os lados
   eq(spinView(0), null);
   eq([1, 6, 12, 18, 23].map((f) => spinView(f).far), ['none', 'R', 'none', 'L', 'none']);
   eq([6, 12, 18].map((f) => Number(spinView(f).style.match(/--c:([-.\d]+)/)[1])), [0, -1, 0]);
-  for (let f = 1; f < 24; f++) { // a tinta do lado esquerdo usa a vista espelhada
-    const [col, row, mcol, mrow] = [...spinView(f).style.matchAll(/(?:col|row):(\d+)/g)].map((m) => +m[1]);
-    eq([row * 6 + col, mrow * 6 + mcol], [f, 24 - f]);
-  }
+  for (let f = 1; f < 24; f++) { const [col, row] = [...spinView(f).style.matchAll(/(?:col|row):(\d+)/g)].map((m) => +m[1]); eq(row * 6 + col, f); }
 });
 
-test('giro: cada peça tem sua folha, e a máscara só entra quando há tinta', () => {
+test('giro: cada peça tem sua folha, e de frente ela não é baixada', () => {
   const look = starterLook('lata');
   eq(spinUrls(look), ['head', 'torso', 'arm', 'arm', 'leg', 'leg'].map((k, i) => `art/lata-${k}-spin${i === 2 || i === 4 ? '-l' : ''}.webp`).concat('art/lata-torso-far.webp'));
-  look.armL = { v: 'volt-arm', dye: '#74753a' };
-  eq(spinUrls(look).filter((u) => u.includes('volt')), ['art/volt-arm-spin-l.webp', 'art/volt-arm-spin-m.webp']);
+  eq([lookUrls(look).some((u) => u.includes('spin')), lookUrls(look, { spin: true }).filter((u) => u.includes('spin')).length], [false, 6]);
+  eq([/spin/.test(monsterHtml(look)), /spin/.test(monsterHtml(look, { spin: true }))], [false, true]);
+});
+
+const pixels = async (url) => { const i = new Image(); i.src = url; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return { w: c.width, h: c.height, at: (px, py) => [...x.getImageData(px, py, 1, 1).data], x }; };
+const flat = (w, h, paint) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')); return c.toDataURL(); };
+test('tinta: pinta só onde a máscara manda, nunca fora da peça, e espelha o lado esquerdo', async () => {
+  const src = flat(40, 40, (x) => { x.fillStyle = '#808080'; x.fillRect(10, 0, 20, 40); }), mask = flat(10, 10, (x) => x.fillRect(0, 0, 5, 10));
+  for (const [flip, side] of [['', 0], ['x', 1]]) {
+    const job = { src, mask, color: `#ff000${side}`.slice(0, 6) + side, mode: 'color', flip };
+    eq(tinted(job), null, 'enquanto pinta não há bloco de cor:');
+    let url;
+    for (let i = 0; i < 100 && !(url = tinted(job)); i++) await sleep(20);
+    const p = await pixels(url), red = ([r, g]) => r > g + 40;
+    eq([p.w, p.h, p.at(4, 20)[3], p.at(36, 20)[3]], [40, 40, 0, 0], 'fora da peça continua transparente:');
+    eq([red(p.at(13, 20)), red(p.at(27, 20))], side ? [false, true] : [true, false]);
+  }
+});
+test('tinta: máscara que não chega avisa quem espera e não trava nada', async () => {
+  const look = starterLook('nao-existe');
+  look.head.dye = '#74753a';
+  eq(await inkReady(look).then(() => 'ok', () => 'falhou'), 'falhou'); eq(isInked(look), false);
+  eq(tinted({ src: 'art/nao-existe-head-turn.webp', mask: 'art/nao-existe-head-turn-m.webp', color: '#74753a', mode: 'color', flip: '' }), null);
 });
 
 test('entrada: o monstro espera as peças e aparece sozinho, mesmo se uma imagem falhar', async () => {

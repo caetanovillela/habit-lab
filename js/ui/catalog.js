@@ -1,17 +1,18 @@
 // Catálogo de hábitos: a lista completa, com busca, usada na conversa inicial e em "Novo hábito".
 import * as R from '../core/rules.js';
-import { t, lang, dow } from '../core/i18n.js';
+import { t, lang, dow, plural } from '../core/i18n.js';
 import { CATALOG, CAT, GROUPS, toHabit } from '../core/catalog.js';
 import { newId } from '../core/state.js';
 import { icon } from '../art/icons.js';
 import { esc, dialog, morph } from './dom.js';
 import { play } from './sound.js';
 
-export const daysText = (days) => days.length === 7 ? t('Todo dia') : days.length === 5 && !days.includes(0) && !days.includes(6) ? t('Dias úteis') : days.length === 2 && days.includes(0) && days.includes(6) ? t('Fim de semana') : days.map((d) => dow()[d]).join(', ');
+/** Quando o hábito acontece, em palavras. */
+export const daysText = ({ days, week }) => week ? plural(week, 'vez na semana', 'vezes na semana') : days.length === 7 ? t('Todo dia') : days.length === 5 && !days.includes(0) && !days.includes(6) ? t('Dias úteis') : days.length === 2 && days.includes(0) && days.includes(6) ? t('Fim de semana') : days.map((d) => dow()[d]).join(', ');
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const nameOf = (c) => c[lang] || c.pt;
 
-export const pickRow = (c, { on = false, have = false, act }) => `<button class="pick ${c.sci}" data-key="p-${c.id}" data-act="${act}" data-id="${c.id}" aria-pressed="${on}"${have ? ' disabled' : ''}><span class="badge">${icon(c.icon)}</span><span class="habit-text"><b>${esc(nameOf(c))}</b><small>${have ? t('Já está na sua lista') : `${daysText(c.days)}${c.target > 1 ? `<span class="dot"></span>${t('{0} vezes', c.target)}` : c.minutes >= 5 ? `<span class="dot"></span>${c.minutes} min` : ''}${c.log ? `<span class="dot"></span>${t('com registro')}` : ''}`}</small></span><i class="tick">${on || have ? icon('check') : icon('mais')}</i></button>`;
+export const pickRow = (c, { on = false, have = false, act }) => `<button class="pick ${c.sci}" data-key="p-${c.id}" data-act="${act}" data-id="${c.id}" aria-pressed="${on}"${have ? ' disabled' : ''}><span class="badge">${icon(c.icon)}</span><span class="habit-text"><b>${esc(nameOf(c))}</b><small>${have ? t('Já está na sua lista') : `${daysText(c)}${c.target > 1 ? `<span class="dot"></span>${t('{0} vezes', c.target)}` : c.minutes >= 5 ? `<span class="dot"></span>${c.minutes} min` : ''}${c.log ? `<span class="dot"></span>${t('com registro')}` : ''}`}</small></span><i class="tick">${on || have ? icon('check') : icon('mais')}</i></button>`;
 
 /** Lista inteira por assunto, filtrada por `q`. */
 export function catalogList({ q = '', picks = [], have = new Set(), act }) {

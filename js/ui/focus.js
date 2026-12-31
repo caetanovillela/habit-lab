@@ -8,6 +8,7 @@ import { t } from '../core/i18n.js';
 import { monsterHtml, lookOf, propHtml } from '../art/monster.js';
 import { esc, confirmBox, toast, buzz } from './dom.js';
 import { play } from './sound.js';
+import { coins } from './workshop.js';
 
 const key = (app) => `focus:${app.store.space}`;
 export const session = (app) => local.get(key(app));
@@ -17,14 +18,14 @@ export const running = (app) => { const s = app.store.space && session(app); ret
 
 const PRESETS = [25, 45, 60, 90], MAX = 180;
 const SAMPLE = { 1: 25, 2: 45, 3: 60, 4: 90 }; // o que cada fase marca ao ser tocada
-const prefs = () => { const p = { min: 25, target: 'mec', ...local.get('focusPrefs', {}) }; return { ...p, min: Math.max(5, Math.min(MAX, p.min)) }; };
+const prefs = () => { const p = { min: 25, target: '', ...local.get('focusPrefs', {}) }; return { ...p, min: Math.max(5, Math.min(MAX, p.min)) }; };
 
 function targetInfo(app, target) {
   const { docs } = app.store, id = target.slice(2);
   const h = target.startsWith('h:') && docs.habits[id], x = target.startsWith('t:') && docs.tasks[id];
-  if (h && !h.del && !h.archived) return { sci: h.sci, habit: id, task: null, name: h.name };
-  if (x && !x.del && !x.done) return { sci: 'mec', habit: null, task: id, name: x.text };
-  return { sci: R.SCIENCES[target] ? target : 'mec', habit: null, task: null };
+  if (h && !h.del && !h.archived) return { habit: id, task: null, name: h.name };
+  if (x && !x.del && !x.done) return { habit: null, task: id, name: x.text };
+  return { habit: null, task: null };
 }
 
 // ---------- a câmara ----------
@@ -51,27 +52,27 @@ function chamber(app, phase, s, brk) {
 export function focus(app) {
   const { store: { docs } } = app, s = running(app), p = prefs(), brk = s?.kind === 'break';
   const fill = s ? 1 - s.left / (s.min * 60000) : 0.72, min = s ? s.min : p.min, phase = brk ? R.PHASES[0] : R.phaseOf(min);
-  const info = s ? { sci: s.sci, habit: s.habit, task: s.task, name: docs.habits[s.habit]?.name || docs.tasks[s.task]?.text } : targetInfo(app, p.target);
+  const info = s ? { habit: s.habit, task: s.task, name: docs.habits[s.habit]?.name || docs.tasks[s.task]?.text } : targetInfo(app, p.target);
   const habits = R.habitList(docs), todo = R.tasksOf(docs, app.today, app.today).filter((x) => !x.done);
   const opt = (v, name) => `<option value="${v}"${p.target === v ? ' selected' : ''}>${esc(name)}</option>`;
   const next = R.PHASES[phase.id]; // a fase seguinte, para mostrar o que falta
-  return `<section class="reactor ${brk ? 'alq' : info.sci} ph${brk ? 0 : phase.id}${s && s.paused == null ? ' on' : ''}${s ? '' : ' idle'}" style="--fill:${fill.toFixed(4)}">
+  return `<section class="reactor ph${brk ? 0 : phase.id}${s && s.paused == null ? ' on' : ''}${s ? '' : ' idle'}" style="--fill:${fill.toFixed(4)}">
     ${chamber(app, phase, s, brk)}
     <div class="panel reactor-ctl">
       <h1${s ? '' : ' class="sr"'}>${s ? (brk ? t('Pausa') : s.paused != null ? t('Em espera') : t('Em foco')) : t('Câmara de foco')}</h1>
       <div class="digits" role="timer" aria-label="${t('Tempo restante')}">${[...(s ? s.text : clock(p.min * 60000))].map((c) => `<span${c === ':' ? ' class="sep"' : ''}>${c}</span>`).join('')}</div>
-      ${s ? `<p class="hint">${brk ? t('Levante e beba água. Ele espera.') : `${info.name ? `${t('Foco em')} <b>${esc(info.name)}</b>. ` : ''}${t('Ao terminar:')} ${reward(info.sci, s.min)}`}</p>
+      ${s ? `<p class="hint">${brk ? t('Levante e beba água. Ele espera.') : `${info.name ? `${t('Foco em')} <b>${esc(info.name)}</b>. ` : ''}${t('Ao terminar:')} ${reward(s.min)}`}</p>
       <div class="row center">${s.paused != null ? `<button class="btn" data-act="focus-resume">${icon('play')}${t('Retomar')}</button>` : `<button class="btn paper" data-act="focus-pause">${icon('pausa')}${t('Pausar')}</button>`}<button class="btn quiet" data-act="focus-stop">${brk ? t('Pular pausa') : t('Encerrar')}</button></div>`
       : `<div class="presets" role="group" aria-label="${t('Duração')}">${PRESETS.map((m) => `<button data-act="focus-min" data-min="${m}" aria-pressed="${p.min === m}">${m}<small>min</small></button>`).join('')}</div>
       <input type="range" min="5" max="${MAX}" step="5" value="${p.min}" style="--at:${(((p.min - 5) / (MAX - 5)) * 100).toFixed(1)}%" data-input="focus-range" aria-label="${t('Ajuste fino da duração, em minutos')}" aria-valuetext="${t('{0} minutos', p.min)}">
-      <label class="field feed">${t('Alimentar')}<select data-input="focus-target"><optgroup label="${t('Uma ciência')}">${R.SCI.map((k) => opt(k, `${t(R.SCIENCES[k].name)} (${t(R.SCIENCES[k].area).toLowerCase()})`)).join('')}</optgroup>${habits.length ? `<optgroup label="${t('Um hábito')}">${habits.map((h) => opt(`h:${h.id}`, h.name)).join('')}</optgroup>` : ''}${todo.length ? `<optgroup label="${t('Uma tarefa de hoje')}">${todo.map((x) => opt(`t:${x.id}`, x.text)).join('')}</optgroup>` : ''}</select></label>
+      <label class="field feed">${t('Focar em')}<select data-input="focus-target">${opt('', t('Nada específico'))}${habits.length ? `<optgroup label="${t('Um hábito')}">${habits.map((h) => opt(`h:${h.id}`, h.name)).join('')}</optgroup>` : ''}${todo.length ? `<optgroup label="${t('Uma tarefa de hoje')}">${todo.map((x) => opt(`t:${x.id}`, x.text)).join('')}</optgroup>` : ''}</select></label>
       <button class="btn big wide" data-act="focus-start">${t('Iniciar foco')}</button>
-      <p class="hint">${t('Rende')} ${reward(info.sci, p.min)}${info.habit ? ` ${t('e marca o hábito uma vez hoje')}` : info.task ? ` ${t('e conclui a tarefa')}` : ''}. ${next ? t('A partir de {0} min: {1}, +{2}%.', Math.ceil((phase.upTo + 1) / 5) * 5, t(next.name), Math.round(next.bonus * 100)) : t('Rendimento máximo.')}</p>
+      <p class="hint">${t('Rende')} ${reward(p.min)}${info.habit ? ` ${t('e marca o hábito uma vez hoje')}` : info.task ? ` ${t('e conclui a tarefa')}` : ''}. ${next ? t('A partir de {0} min: {1}, +{2}%.', Math.ceil((phase.upTo + 1) / 5) * 5, t(next.name), Math.round(next.bonus * 100)) : t('Rendimento máximo.')}</p>
       <div class="phases" role="group" aria-label="${t('Fases da câmara')}">${R.PHASES.map((x, i) => `<button data-act="focus-min" data-min="${SAMPLE[x.id]}" aria-pressed="${x.id === phase.id}"><img src="art/chamber-${x.id}-mini.webp" alt="" draggable="false"><b>${t(x.name)}</b><small>${i === 0 ? t('até 25 min') : i === 3 ? `${R.PHASES[2].upTo + 1}+` : `${R.PHASES[i - 1].upTo + 1}–${x.upTo}`}${x.bonus ? ` · +${Math.round(x.bonus * 100)}%` : ''}</small></button>`).join('')}</div>
       ${'Notification' in window && Notification.permission === 'default' ? `<button class="btn quiet slim" data-act="focus-notify">${t('Avisar quando acabar')}</button>` : ''}`}
     </div></section>`;
 }
-const reward = (sci, min) => `<span class="cost ${sci}">${icon(sci)}+${R.focusReward(min)}</span>`;
+const reward = (min) => coins(`+${R.focusReward(min)}`);
 
 // ---------- tela acesa durante o foco ----------
 let lock = null;
@@ -87,7 +88,7 @@ function begin(app, s) { local.set(key(app), { id: newId(), start: Date.now(), e
 /** Credita minutos de foco. `at` é quando o tempo acabou de verdade. */
 function credit(app, s, min, at) {
   const day = R.dayKey(new Date(at)), before = R.wallet(app.store.docs).level;
-  const changes = [{ doc: R.focusDoc(day), key: s.id, value: { min, sci: s.sci, habit: s.habit || null, day, r: { [s.sci]: R.focusReward(min) }, at } }];
+  const changes = [{ doc: R.focusDoc(day), key: s.id, value: { min, habit: s.habit || null, day, r: { c: R.focusReward(min) }, at } }];
   let marked = '';
   const h = s.habit && app.store.docs.habits[s.habit];
   if (h && !h.del && min >= s.min) {
@@ -111,10 +112,10 @@ export function tick(app) {
   wake(false);
   play('bell');
   buzz([200, 100, 200]);
-  if (document.hidden) notify(s.kind === 'break' ? t('Pausa encerrada') : t('Foco completo'), s.kind === 'break' ? t('A câmara está pronta para outra rodada.') : t('{0} minutos viraram essência.', s.min));
+  if (document.hidden) notify(s.kind === 'break' ? t('Pausa encerrada') : t('Foco completo'), s.kind === 'break' ? t('A câmara está pronta para outra rodada.') : t('{0} minutos viraram moedas.', s.min));
   if (s.kind === 'break') { toast(t('Pausa encerrada. A câmara está pronta.')); app.render(); return; }
   const r = credit(app, s, s.min, s.end);
-  app.celebrate({ type: 'focus', min: s.min, sci: s.sci, ...r }, 0);
+  app.celebrate({ type: 'focus', min: s.min, ...r }, 0);
 }
 
 async function notify(title, body) {
@@ -125,20 +126,20 @@ async function notify(title, body) {
 
 const setPrefs = (app, v) => { local.set('focusPrefs', { ...prefs(), ...v }); app.render(); };
 
-export const startBreak = (app, min = 5) => begin(app, { kind: 'break', min, sci: 'alq', habit: null });
+export const startBreak = (app, min = 5) => begin(app, { kind: 'break', min, habit: null });
 
 export const focusActions = {
   'focus-min': (app, d) => setPrefs(app, { min: Number(d.min) }),
   'focus-range': (app, d, el) => setPrefs(app, { min: Number(el.value) }),
   'focus-target': (app, d, el) => setPrefs(app, { target: el.value }),
-  'focus-start': (app) => { const p = prefs(), x = targetInfo(app, p.target); play('lever'); begin(app, { kind: 'focus', min: p.min, sci: x.sci, habit: x.habit, task: x.task }); },
+  'focus-start': (app) => { const p = prefs(), x = targetInfo(app, p.target); play('lever'); begin(app, { kind: 'focus', min: p.min, habit: x.habit, task: x.task }); },
   'focus-pause': (app) => { const s = session(app); if (s && s.paused == null) { local.set(key(app), { ...s, paused: left(s) }); wake(false); app.render(); } },
   'focus-resume': (app) => { const s = session(app); if (s?.paused != null) { local.set(key(app), { ...s, end: Date.now() + s.paused, paused: null }); wake(true); app.render(); } },
   'focus-stop': async (app) => {
     const s = session(app);
     if (!s) return;
     const done = Math.floor((s.min * 60000 - left(s)) / 60000), worth = s.kind === 'focus' && done >= 5;
-    if (s.kind === 'focus' && !(await confirmBox({ title: t('Encerrar o foco?'), text: worth ? t('Você fez {0} minutos. Eles ainda rendem {1} de {2}.', done, R.focusReward(done), t(R.SCIENCES[s.sci].essence)) : t('Com menos de 5 minutos a câmara não rende essência.'), ok: t('Encerrar'), cancel: t('Continuar focado') }))) return;
+    if (s.kind === 'focus' && !(await confirmBox({ title: t('Encerrar o foco?'), text: worth ? t('Você fez {0} minutos. Eles ainda rendem {1} moedas.', done, R.focusReward(done)) : t('Com menos de 5 minutos a câmara não rende moedas.'), ok: t('Encerrar'), cancel: t('Continuar focado') }))) return;
     if (session(app)?.id !== s.id) return; // acabou enquanto a pergunta estava aberta
     local.del(key(app));
     wake(false);
