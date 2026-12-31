@@ -1,5 +1,5 @@
 // Catálogo de peças e montagem do monstro. As imagens vêm da forja (tools/forge).
-import { BOX, HOLD, JAR, STAGE, JOINT, SEW, SIDE, SPIN, neckY, yawOf } from './rig.js';
+import { BOOK, BOX, HOLD, JAR, POSE, STAGE, JOINT, SEW, SIDE, SPIN, neckY, yawOf } from './rig.js';
 import { tinted, allTinted, isTinted } from './tint.js';
 import { t } from '../core/i18n.js';
 export { STAGE };
@@ -97,8 +97,10 @@ const GLASS = {
   hourglass: '<path d="M-42 -93C-52 -50 -50 -30 -6 -5C-50 20 -52 40 -42 83H42C52 40 50 20 6 -5C50 -30 52 -50 42 -93Z"/><path class="shine" d="M37 -80C41 -54 38 -40 27 -28M27 20C37 32 40 46 38 66"/>',
   flask: '<path d="M-15 -95V-27A58 58 0 1 0 15 -27V-95Z"/><path class="shine" d="M8 -88V-34M33 -8A48 48 0 0 1 46 36"/>',
 };
-/** O que o monstro segura na câmara (jar, honey, hourglass ou flask): conteúdo até `--fill`, vidro e a armação por cima. */
+const at = (x, y, w, h) => `left:${pct(x / STAGE.w)};top:${pct(y / STAGE.h)};width:${pct(w / STAGE.w)};aspect-ratio:${w}/${h}`;
+/** O que o monstro segura na câmara (jar, honey, hourglass, flask ou book): conteúdo até `--fill`, vidro e a armação por cima. */
 export const propHtml = (kind) => {
+  if (kind === 'book') return `<span class="prop book" style="${at(STAGE.w / 2 + BOOK[0], JOINT.torso[1] - 100 + BOOK[1], BOOK[2], BOOK[3])}"><i class="fill"></i><span class="leaves"><b></b></span><i class="rim"></i></span>`; // capas por fora, folhas por trás
   const [x, y, w, h] = JAR, k = 0.98, cx = STAGE.w / 2, cy = JOINT.torso[1] - 72;
   const glass = GLASS[kind] ? `<svg viewBox="${JAR.join(' ')}" aria-hidden="true"><defs><linearGradient id="vidro"><stop stop-color="#fff" stop-opacity=".42"/><stop offset=".22" stop-color="#fff" stop-opacity=".10"/><stop offset=".76" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".34"/></linearGradient></defs>${GLASS[kind]}</svg>` : '';
   return `<span class="prop ${kind}" style="left:${pct((cx + x * k) / STAGE.w)};top:${pct((cy + y * k) / STAGE.h)};width:${pct((w * k) / STAGE.w)};aspect-ratio:${w}/${h}"><i class="fill"></i>${kind === 'hourglass' ? '<i class="fill rest"></i><b></b>' : ''}${glass}<i class="rim"></i></span>`;
@@ -157,22 +159,33 @@ function spinLayer(s, flip, id, dye) {
   return `<span class="spin" style="left:${pct(left / bw)};width:${pct((half * 2) / bw)}"><img alt="" draggable="false" src="${(dye && tinted(spinJob(id, flip, dye))) || spinFile(id, flip)}"></span>`;
 }
 
-function piece(slot, look, shut, spin, hold, over) {
-  const s = SLOTS[slot], flip = !!s.flip, { v, dye } = look[slot], bent = hold && s.kind === 'arm', [bx, by, bw, bh] = bent ? HOLD : BOX[s.kind], [jx, jy = neckY(PART[look.torso.v].monster)] = JOINT[slot];
+// As poses da câmara que trocam a imagem de uma peça: [caixa, nome do arquivo].
+const BENT = {
+  hold: { arm: [HOLD, 'hold'] },
+  lotus: { arm: [POSE['arm-lotus'], 'lotus'], leg: [POSE['leg-lotus'], 'lotus'] },
+  read: { arm: [POSE['arm-read'], 'read'], head: [POSE['head-read'], 'read'] },
+};
+function piece(slot, look, shut, spin, pose, over) {
+  const s = SLOTS[slot], flip = !!s.flip, { v, dye } = look[slot], bent = BENT[pose]?.[s.kind], [bx, by, bw, bh] = bent ? bent[0] : BOX[s.kind], [jx, jy = neckY(PART[look.torso.v].monster)] = JOINT[slot];
   const [sx, sy] = s.kind === 'arm' ? SEW : [0, 0], x = flip ? jx - (bx + bw) : jx + bx, ox = (flip ? bx + bw - sx : sx - bx) / bw;
   const style = `left:${pct(x / STAGE.w)};top:${pct((jy + by) / STAGE.h)};width:${pct(bw / STAGE.w)};aspect-ratio:${bw}/${bh};transform-origin:${pct(ox)} ${pct((sy - by) / bh)}${SIDE[slot] ? `;--off:${pct(SIDE[slot] / bw)}` : ''}`;
-  if (over) return `<span class="piece ${slot} over" style="${style};--far:url(${new URL(farFile(look.torso.v), document.baseURI)})">${spinLayer(s, flip, v, dye)}</span>`; // só a costura, por cima do ombro
-  if (bent) return `<span class="piece ${slot}" style="${style}"><img alt="" draggable="false" src="${inked(`art/${v}-hold${flip ? '-l' : ''}.webp`, `${v}-hold${flip ? '-l' : ''}`, dye)}"></span>`; // cada mão pega numa altura, então cada lado tem a sua máscara
+  if (over === true) return `<span class="piece ${slot} over" style="${style};--far:url(${new URL(farFile(look.torso.v), document.baseURI)})">${spinLayer(s, flip, v, dye)}</span>`; // só a costura, por cima do ombro
+  if (bent) { // no pote cada mão pega numa altura, então cada lado tem a sua máscara; nas outras poses um lado é o espelho do outro
+    const file = `${v}-${bent[1]}`, own = pose === 'hold' && flip ? '-l' : '';
+    return `<span class="piece ${slot}${over ? ` ${over}` : ''}" style="${style}"><img alt="" draggable="false" src="${inked(`art/${file}${flip ? '-l' : ''}.webp`, file + own, dye, flip && !own ? 'x' : '')}"></span>`;
+  }
   const turns = s.kind === 'head' && !shut, img = `<img alt="" draggable="false" src="${turns ? '' : inked(partUrl(v, { flip, shut }), v, dye, flip ? 'x' : '')}">`;
   // O braço dobra no cotovelo; a cabeça de olhos abertos é uma tira de ângulos (ver idle.js).
-  const body = s.kind === 'arm' ? `<span class="up">${img}</span><span class="fore">${img}</span>`
+  const body = s.kind === 'arm' ? `<span class="up">${img}</span><span class="fore">${img}${pose === 'lift' ? '<i class="bell"></i>' : ''}</span>`
     : turns ? `<span class="film"><span class="strip"><img alt="" draggable="false" src="${inked(`art/${v}-turn.webp`, `${v}-turn`, dye)}"></span></span>` : img;
   return `<span class="piece ${slot}" style="${style}">${body}${spin ? spinLayer(s, flip, v, dye) : ''}</span>`;
 }
 
-/** HTML do monstro inteiro; o contêiner precisa da classe `monster`. `closed` fecha os olhos e apaga as brasas; `spin` inclui as vistas do giro; `hold` dobra os braços em volta do que vier em `prop`. */
-export function monsterHtml(look, { closed = false, spin = false, hold = false, prop = '' } = {}) {
-  const p = (slot, over) => piece(slot, look, closed && slot === 'head', spin, hold, over);
+/** HTML do monstro inteiro; o contêiner precisa da classe `monster`. `closed` fecha os olhos e apaga as brasas; `spin` inclui as vistas do giro; `pose` é a da câmara (hold, lotus, read ou lift), `prop` o que ele segura e `back` o que fica atrás dele. */
+export function monsterHtml(look, { closed = false, spin = false, pose = '', prop = '', back = '' } = {}) {
+  const p = (slot, over) => piece(slot, look, closed && slot === 'head', spin, pose, over);
+  // Sentado, as pernas vêm na frente do tronco. A perna direita passa por cima da esquerda, e o pé esquerdo (`sole`) aparece de novo sobre a coxa direita.
+  if (pose === 'lotus') return `${back}<div class="upper">${p('torso')}${p('legL')}${p('legR')}${p('legL', 'sole')}${p('armL')}${p('armR')}${p('head')}</div>`;
   return `<div class="legs">${p('legL')}${p('legR')}</div><div class="upper">${p('torso')}${prop}${p('armL')}${p('armR')}${spin ? p('armL', true) + p('armR', true) : ''}${p('head')}</div>`;
 }
 

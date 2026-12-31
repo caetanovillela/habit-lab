@@ -109,3 +109,16 @@ const flat = (code) => HEAD + RUST_FN + FLAT + code;
 
 /** Granulado que cobre a tela toda. */
 export const grain = { size: [180, 180], type: 'png', src: flat(`void main(){ float g=h31(vec3(gl_FragCoord.xy,3.)), l=step(1.,mod(gl_FragCoord.y,3.)); float a=mix(.13,.0,l)+.16*abs(g-.5); vec3 c=vec3(step(.5,g))*l; outColor=vec4(c*a,a); }`) };
+
+/** A aura de quem medita: dois desenhos da mesma chama fria, lado a lado, que se revezam na tela. Só o formato: a cor vem do CSS. O quadro tem 7,6 x 8 unidades e o quadril fica em (0, -1,3) a partir da base. */
+export const aura = { size: [1216, 640], src: flat(`
+float cap(vec2 p, vec2 a, vec2 b, float r){ vec2 e=p-a, k=b-a; return length(e-k*clamp(dot(e,k)/dot(k,k),0.,1.))-r; }
+float man(vec2 p){ p.x=abs(p.x); float d=smin(length((p-vec2(0,3.75))*vec2(1.15,.85))-.72,cap(p,vec2(0,.2),vec2(0,2.1),.62),.7); d=smin(d,cap(p,vec2(.85,2.0),vec2(1.40,1.05),.16),.4); d=smin(d,cap(p,vec2(1.40,1.05),vec2(1.25,.0),.14),.4); return smin(d,cap(p,vec2(0,-.30),vec2(1.55,-.42),.22),.4); }
+void main(){
+  vec2 f=gl_FragCoord.xy; float k=step(608.,f.x); f.x-=608.*k; vec2 p=(f/vec2(608.,640.)-vec2(.5,0.))*vec2(7.6,8.)-vec2(0,1.3);
+  vec2 o=(p+vec2(4.,1.5))/8.; float w=pf(vec2(o.x*1.1,o.y*.45),8.,3.+k*20.)-.5, u=pf(vec2(o.x*1.9+w*.28,o.y*.50),8.,7.+k*20.), h=pf(vec2(o.x*4.2+w*.38,o.y*.55),8.,11.+k*20.);
+  float c=max(man(p-vec2(w*.45,.18+.35*u)),0.), up=smoothstep(-1.2,3.6,p.y);
+  float reach=.30+(.7+1.5*up)*smoothstep(.36,.68,u), a=exp(-c*3.4)*.62+pow(clamp(1.-c/reach,0.,1.),1.35)*(.22+.85*smoothstep(.30,.66,h));
+  a*=smoothstep(3.75,2.5,abs(p.x))*smoothstep(-1.28,-.55,p.y)*smoothstep(6.65,4.9,p.y); a=clamp(a*.92,0.,1.); a+=(h31(vec3(f,k))-.5)*.02*step(.02,a);
+  outColor=vec4(vec3(clamp(a,0.,1.)),clamp(a,0.,1.));
+}`) };

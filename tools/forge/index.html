@@ -9,7 +9,7 @@ import { render, stats } from './forge.js';
 const q = new URLSearchParams(location.search), files = { ...(await import('./bio.js')) };
 for (const f of ['mec', 'alq', 'oficio', 'classicos', 'damas']) try { Object.assign(files, await import(`./${f}.js`)); } catch { /* ainda não existe */ }
 import { MONSTERS } from '/js/art/monster.js';
-import { BOX, GURU, HOLD, JAR, JOINT, NECK, neckY, SEW, STAGE, SIDE, SPIN, TURN, yawOf } from '/js/art/rig.js';
+import { BOOK, BOX, GURU, HOLD, JAR, JOINT, NECK, neckY, POSE, SEW, STAGE, SIDE, SPIN, TURN, yawOf } from '/js/art/rig.js';
 const seamOf = (m) => ['bio', 'mec', 'alq'].indexOf(MONSTERS[m].sci); // a costura é da ciência do monstro
 const cutOf = (m, k) => k === 'head' ? { cut: files[m].nape[0], nape: files[m].nape[1] } : k === 'torso' ? { cut: NECK[m] / 100 - .44 } : k === 'arm' ? { cut: SEW[1] / 100, nape: files[m].cap || 'FLESH' } : {}; // o tronco estica 0,44 abaixo do pescoço (ver pose)
 const from = (m, k) => m.split(/[ +]/)[['head', 'torso', 'arm', 'leg'].indexOf(k)] ?? m; // ?m=a+b+c+d mistura: cabeça, tronco, braços, pernas
@@ -72,6 +72,13 @@ if (q.has('bake')) for (const id of q.get('bake').split(',')) {
       await put(`zz-${id}`, strip, 'png');
     }
     else {
+      for (const [name, box] of Object.entries(POSE)) { // as poses do foco: ?bake=remendo-leg-lotus refaz só uma
+        const [kind, way] = name.split('-'), file = `${m}-${name}`, opt = { box, scale: 1.6, aa: 3, ...(kind === 'head' ? { pitch: .36 } : { pose: name }) };
+        if (kind !== k || (only && only !== way)) continue;
+        if (k !== 'head') await save(`${file}-l`, { ...opt, flip: true });
+        await save(`${file}-m`, { ...opt, mask: true, scale: .8, aa: 2 }, 'webp', .5); await save(file, opt);
+      }
+      if (only && only !== 'hold') continue;
       if (k === 'arm') { // segurando o objeto do foco; a mão esquerda pega mais em cima, por isso tem máscara própria
         const hold = { bend: 1, box: HOLD, scale: 1.4, aa: 3 }, dye = { ...hold, mask: true, scale: .8, aa: 2 }, name = `${m}-arm-hold`;
         await save(`${name}-l`, { ...hold, flip: true }); await save(`${name}-m`, dye, 'webp', .5); await save(`${name}-l-m`, { ...dye, flip: true }, 'webp', .5); await save(name, hold);
@@ -99,7 +106,7 @@ if (q.has('extra')) {
       // quadros da cabeça: parado, boca meio aberta, aberta, piscando, virando para um lado (3) e para o outro (3)
       await put(id, n === 'body' ? await render(base) : await row([{}, { bend: .5 }, { bend: 1 }, { shut: true }, ...[-.09, -.18, -.27, .09, .18, .27].map((yaw) => ({ yaw }))].map((o) => ({ ...base, ...o }))), .74);
     } else if (name === 'chamber') await put(id, await render({ src: C.chamber(Number(n)), colors: C.PHASES[n - 1].colors, on: 1, box: [-700, -738, 1400, 780], scale: draft ? .7 : 1, aa: draft ? 1 : 2, tile: 50 }), .84);
-    else if (C.props[name]) await put(id, await row([0, 1].map((bend) => ({ ...C.props[name], kind: 'jar', bend, box: JAR, scale: 2 * k, aa: 3 }))));
+    else if (C.props[name]) await put(id, await row([0, 1].map((bend) => ({ ...C.props[name], kind: 'jar', bend, box: name === 'book' ? BOOK : JAR, scale: 2 * k, aa: 3 }))));
     else await put(id, await render({ body: L[name].body, colors: L[name].colors, kind: name, box: L[name].box, scale: (name === 'icon' ? 4 : 1.4) * k, aa: draft ? 1 : 3 }), .92);
   } catch (e) { await fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: String(e.stack || e.message).slice(0, 1800) }); }
 }

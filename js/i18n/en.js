@@ -72,7 +72,7 @@ export default {
   // ícones
   'Água': 'Water', 'Treino': 'Workout', 'Corrida': 'Running', 'Alimentação': 'Food', 'Dentes': 'Teeth', 'Saúde': 'Health', 'Remédio': 'Medicine', 'Leitura': 'Reading', 'Escrita': 'Writing', 'Trabalho': 'Work', 'Computador': 'Computer', 'Casa': 'Home', 'Estudo': 'Study', 'Organização': 'Organization', 'Meditação': 'Meditation', 'Música': 'Music', 'Arte': 'Art', 'Natureza': 'Nature', 'Ar livre': 'Outdoors', 'Menos telas': 'Less screen time', 'Respiração': 'Breathing', 'Frio': 'Cold', 'Foto': 'Photo', 'Outro': 'Other',
   // progresso
-  'Hábitos cumpridos': 'Habits kept', 'Foco total': 'Total focus', 'Tarefas feitas': 'Tasks done', 'Peças': 'Parts', 'Energia por dia': 'Power by day', 'Últimas {0} semanas:': 'Last {0} weeks:', 'dia ativo': 'active day', 'dias ativos': 'active days', 'dia completo': 'full day', 'dias completos': 'full days', '{0} de {1} hábito': '{0} of {1} habit', '{0} de {1} hábitos': '{0} of {1} habits', 'sem hábitos': 'no habits', 'Nada': 'None', 'Tudo': 'All', 'Foco na semana': 'Focus this week', '{0} nos últimos 7 dias.': '{0} in the last 7 days.', 'Nenhum minuto de foco nos últimos 7 dias. Abra a câmara de foco para começar.': 'No focus minutes in the last 7 days. Open the focus chamber to start.', 'Por hábito': 'By habit', 'Hábito': 'Habit', 'Seguidos': 'Streak', 'Recorde': 'Best', '30 dias': '30 days', 'novo': 'new', 'Crie um hábito para ver as sequências aqui.': 'Create a habit to see your streaks here.',
+  'Hábitos cumpridos': 'Habits kept', 'Foco total': 'Total focus', 'Tarefas feitas': 'Tasks done', 'Peças': 'Parts', 'Energia por dia': 'Power by day', 'Últimas {0} semanas:': 'Last {0} weeks:', 'dia ativo': 'active day', 'dias ativos': 'active days', 'dia completo': 'full day', 'dias completos': 'full days', '{0} de {1} hábito': '{0} of {1} habit', '{0} de {1} hábitos': '{0} of {1} habits', 'sem hábitos': 'no habits', 'Nada': 'None', 'Tudo': 'All', 'Por hábito': 'By habit', 'Hábito': 'Habit', 'Seguidos': 'Streak', 'Recorde': 'Best', '30 dias': '30 days', 'novo': 'new', 'Crie um hábito para ver as sequências aqui.': 'Create a habit to see your streaks here.',
   // celebrações
   'Peça nova': 'New part', 'Usar agora': 'Use it now', 'Guardar': 'Keep for later', 'Hábitos': 'Habits', 'Bônus': 'Bonus', 'Minutos': 'Minutes', '"{0}" marcado.': '"{0}" checked off.', 'Dia completo': 'Full day', 'Nível novo': 'New level', '{0} está de pé.': '{0} is on its feet.', '{0} saiu da câmara mais forte.': '{0} left the chamber stronger.', '{0} ficou mais forte.': '{0} got stronger.', 'Pausa de 5 min': '5 min break',
 
@@ -192,4 +192,23 @@ export default {
   '1 na semana': '1 a week',
   'Meta alcançada': 'Goal achieved',
   '{0} viu você chegar lá.': '{0} saw you get there.',
+  // categorias do foco
+  'Categoria': 'Category',
+  'Livre': 'Open',
+  'Atividade física': 'Exercise',
+  'Tempo de foco': 'Focus time',
+  'Período': 'Period',
+  '7 dias': '7 days',
+  '12 meses': '12 months',
+  'nos últimos 7 dias': 'in the last 7 days',
+  'nos últimos 30 dias': 'in the last 30 days',
+  'nos últimos 12 meses': 'in the last 12 months',
+  'de {0}': 'of {0}',
+  'de foco': 'of focus',
+  '{0} em 7 dias': '{0} in 7 days',
+  'Nenhum minuto neste período': 'No minutes in this period',
+  '{0} desde o começo. Toque de novo para ver tudo.': '{0} since the start. Tap it again to see everything.',
+  '{0} desde o começo. Toque numa categoria para ver só ela.': '{0} since the start. Tap a category to see just that one.',
+  'Ainda não há minutos de foco. Escolha uma categoria na câmara e o tempo de cada uma se soma aqui.': 'No focus minutes yet. Pick a category in the chamber and the time for each one adds up here.',
+  'Abrir a câmara': 'Open the chamber',
 };

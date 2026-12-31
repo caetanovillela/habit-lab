@@ -2,6 +2,8 @@ import { emptyDocs, isDoc, mergeDocs, diffDocs, isEmptyDiff } from '../js/core/s
 import * as R from '../js/core/rules.js';
 import * as G from '../js/core/goals.js';
 import { Store, local } from '../js/core/store.js';
+import { KINDS, kindOf, kindOfHabit, sessions, focusChart } from '../js/core/kinds.js';
+import { focusActions } from '../js/ui/focus.js';
 import { spinView, spinUrls, starterLook, monsterHtml, lookUrls, inkReady, isInked, MONSTERS, PARTS, DYES, BASE } from '../js/art/monster.js';
 import { tinted } from '../js/art/tint.js';
 import { dealToday } from '../js/ui/shop.js';
@@ -361,6 +363,41 @@ test('giro: de frente não muda nada, de lado some um braço, de costas os lados
   eq([1, 6, 12, 18, 23].map((f) => spinView(f).far), ['none', 'R', 'none', 'L', 'none']);
   eq([6, 12, 18].map((f) => Number(spinView(f).style.match(/--c:([-.\d]+)/)[1])), [0, -1, 0]);
   for (let f = 1; f < 24; f++) { const [col, row] = [...spinView(f).style.matchAll(/(?:col|row):(\d+)/g)].map((m) => +m[1]); eq(row * 6 + col, f); }
+});
+
+test('categorias: a sessão guarda a sua, e as antigas valem pelo hábito a que estavam ligadas', () => {
+  const docs = { ...emptyDocs(), habits: { ler: habit({ cat: 'ler' }), meu: habit({ icon: 'haltere' }), agua: habit({ cat: 'agua', icon: 'lotus' }) },
+    'focus_2026-12': { a: { min: 25, day: '2026-12-31', cat: 'estudo', habit: 'ler' }, b: { min: 10, day: '2026-12-30', habit: 'ler' }, c: { min: 20, day: '2026-12-02', habit: 'meu' }, d: { min: 5, day: '2026-12-31', habit: 'agua' }, e: { min: 7, day: '2026-12-31', cat: 'inventada' }, f: { min: 0, day: '2026-12-31', cat: 'estudo' } },
+    'focus_2026-01': { g: { min: 60, day: '2026-01-15', cat: 'estudo' } }, 'focus_2025-12': { h: { min: 90, day: '2025-12-31', cat: 'estudo' } } };
+  eq(sessions(docs).map((s) => s.kind), ['estudo', 'leitura', 'movimento', 'livre', 'livre', 'estudo', 'estudo']);
+  const week = focusChart(docs, '2026-12-31', 'week'), month = focusChart(docs, '2026-12-31', 'month', 'movimento'), year = focusChart(docs, '2026-12-31', 'year', 'estudo');
+  eq([week.cols.length, week.total, week.cols.at(-1).min, week.cols.at(-2).min], [7, 47, 37, 10]);
+  eq(week.kinds, [{ id: 'estudo', min: 25 }, { id: 'livre', min: 12 }, { id: 'leitura', min: 10 }]);
+  eq([month.cols.length, month.cols[0].key, month.total], [30, '2026-12-02', 20]);
+  eq([year.cols[0].key, year.cols.at(-1).key, year.cols[0].min, year.total, year.ever], ['2026-01', '2026-12', 60, 85, 175]);
+  eq([kindOf('toString'), kindOf(undefined), kindOfHabit(null), kindOfHabit(CAT.meditar && { cat: 'meditar' })], ['livre', 'livre', null, 'meditacao']);
+  for (const k of Object.values(KINDS)) if (!HABIT_ICONS[k.icon] && k.icon !== 'tubo') throw new Error(`ícone ${k.icon}`);
+});
+
+test('categorias: o tempo de cada uma fica guardado, e um hábito de leitura já leva para Leitura', () => {
+  const docs = { ...emptyDocs(), habits: { ler: habit({ cat: 'ler' }) } }, app = { render() {}, store: { space: 'prova', docs } }, before = local.get('focusPrefs', null), now = () => { const { kind, min } = local.get('focusPrefs'); return [kind, min]; };
+  try {
+    local.set('focusPrefs', { min: 45, target: '' });
+    focusActions['focus-kind'](app, { kind: 'meditacao' }); eq(now(), ['meditacao', 10]);
+    focusActions['focus-min'](app, { min: 20 }); focusActions['focus-kind'](app, { kind: 'estudo' }); eq(now(), ['estudo', 25]);
+    focusActions['focus-kind'](app, { kind: 'meditacao' }); eq(now(), ['meditacao', 20]);
+    focusActions['focus-target'](app, {}, { value: 'h:ler' }); eq(now(), ['leitura', 25]);
+    focusActions['focus-target'](app, {}, { value: '' }); eq(now(), ['leitura', 25]);
+  } finally { if (before) local.set('focusPrefs', before); else local.del('focusPrefs'); }
+});
+
+test('poses: lótus, leitura e pesos têm imagem para todos os corpos', async () => {
+  for (const pose of ['lotus', 'read', 'lift']) {
+    const urls = Object.keys(MONSTERS).flatMap((m) => [...monsterHtml(starterLook(m), { pose, closed: pose === 'lotus' }).matchAll(/src="(art[^"]+)"/g)].map((x) => x[1]).concat(pose === 'lift' ? [] : [`art/${m}-arm-${pose}-m.webp`, `art/${m}-${pose === 'read' ? 'head-read' : 'leg-lotus'}-m.webp`]));
+    const bad = (await Promise.all([...new Set(urls)].map(async (u) => ((await fetch(`../${u}`, { method: 'HEAD' })).ok ? '' : u)))).filter(Boolean);
+    eq(bad, [], pose);
+  }
+  eq((monsterHtml(starterLook(BASE), { pose: 'lotus' }).match(/class="piece/g) || []).length, 7); // o pé esquerdo aparece de novo por cima
 });
 
 test('giro: cada peça tem sua folha, e de frente ela não é baixada', () => {

@@ -18,7 +18,8 @@ import { workshopActions, partName, partRank } from './ui/workshop.js';
 import { shop, shopActions, shopClass, startShop, dealToday } from './ui/shop.js';
 import { spinActions, startSpin, resetSpin } from './ui/spin.js';
 import { focus, focusActions, running, tick, startBreak } from './ui/focus.js';
-import { progressView, statBar } from './ui/progress.js';
+import { progressView, progressActions, statBar, hours } from './ui/progress.js';
+import { KINDS, focusChart } from './core/kinds.js';
 import { welcome, loading, account, accountActions, statusText, photosIn, ownerPass } from './ui/account.js';
 
 const root = document.getElementById('app');
@@ -107,7 +108,7 @@ const app = {
     } else {
       const day = f.type === 'day' && R.dayProgress(docs, f.day);
       const body = f.type === 'day' ? statBar(t('Hábitos'), `${day.done}/${day.due}`) + statBar(t('Bônus'), coin(R.PERFECT_BONUS))
-        : f.type === 'focus' ? statBar(t('Minutos'), f.min) + statBar(t('Moedas'), coin(R.focusReward(f.min))) + (f.marked ? `<p class="unlock">${esc(t('"{0}" marcado.', f.marked))}</p>` : '')  : f.type === 'goal' ? `<p class="unlock">${esc(f.text)}</p>` : '';
+        : f.type === 'focus' ? statBar(t('Minutos'), f.min) + statBar(t('Moedas'), coin(R.focusReward(f.min))) + (f.kind && f.kind !== 'livre' ? statBar(t('{0} em 7 dias', t(KINDS[f.kind].name)), hours(focusChart(docs, this.today, 'week', f.kind).total)) : '') + (f.marked ? `<p class="unlock">${esc(t('"{0}" marcado.', f.marked))}</p>` : '')  : f.type === 'goal' ? `<p class="unlock">${esc(f.text)}</p>` : '';
       html = `<div class="victory"><div class="monster" data-pose="rise">${monsterHtml(lookOf(docs))}</div><div class="v-side"><h2>${t({ day: 'Dia completo', focus: 'Foco completo', level: 'Nível novo', goal: 'Meta alcançada' }[f.type])}</h2><p>${t({ day: '{0} está de pé.', focus: '{0} saiu da câmara mais forte.', level: '{0} ficou mais forte.', goal: '{0} viu você chegar lá.' }[f.type], name)}</p>${body}${f.level ? levelUp(f.level) : ''}<div class="row">${f.type === 'focus' ? `<button class="btn" data-act="fx-break">${t('Pausa de 5 min')}</button>` : ''}${go()}</div></div></div>`;
     }
     morph(document.getElementById('fx'), html);
@@ -148,7 +149,7 @@ const app = {
 
 // ---------- eventos ----------
 const actions = {
-  ...homeActions, ...taskActions, ...goalActions, ...guruActions, ...workshopActions, ...shopActions, ...spinActions, ...focusActions, ...accountActions,
+  ...homeActions, ...taskActions, ...goalActions, ...guruActions, ...workshopActions, ...shopActions, ...spinActions, ...focusActions, ...progressActions, ...accountActions,
   go: (a, d) => { resetSpin(a); Object.assign(a.ui, { screen: d.to, view: d.view || 'loja', set: null, picked: null, busy: '', pose: '', say: '' }); if (d.to === 'home') a.ui.day = a.today; a.render(); scrollTo(0, 0); },
   'fx-close': (a) => a.closeCelebration(),
   'fx-break': (a) => { startBreak(a); a.ui.screen = 'focus'; a.closeCelebration(); },

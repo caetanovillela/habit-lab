@@ -34,15 +34,36 @@ function program(body, cut, nape, src = HEAD + body + lean(TAIL, body, nape)) {
 const LEN = [1.098, 1.177]; // da costura ao cotovelo e dele ao punho
 export const HAND = { y: [-1.42, -1.86], from: -.25, pole: [.6, -.2, -.75], jar: [-.72, .95, .55], palm: .055 };
 export function grip(flip, cut, h = HAND) {
-  const [jx, jz, r] = h.jar, R = r + h.palm, w = [jx + R * Math.cos(h.from), h.y[flip ? 0 : 1], jz + R * Math.sin(h.from)], c = [.03, -cut, 0];
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => a.map((x) => x / Math.hypot(...a));
+  const [jx, jz, r] = h.jar, R = r + h.palm, w = [jx + R * Math.cos(h.from), h.y[flip ? 0 : 1], jz + R * Math.sin(h.from)];
+  return { elbow: joint(w, h.pole, cut), wrist: w, jar: h.jar };
+}
+/** O cotovelo, pela conta de dois ossos. */
+function joint(w, pole, cut) {
+  const c = [.03, -cut, 0], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const d = w.map((x, i) => x - c[i]), n = Math.hypot(...d), u = unit(d), a = (LEN[0] ** 2 - LEN[1] ** 2 + n * n) / (2 * n), out = Math.sqrt(Math.max(0, LEN[0] ** 2 - a * a));
-  const k = dot(h.pole, u), side = unit(h.pole.map((x, i) => x - k * u[i]));
-  return { elbow: c.map((x, i) => x + a * u[i] + out * side[i]), wrist: w, jar: h.jar };
+  const k = dot(pole, u), side = unit(pole.map((x, i) => x - k * u[i]));
+  return c.map((x, i) => x + a * u[i] + out * side[i]);
+}
+
+/**
+ * As poses de três ossos, vistas da junta da peça do lado direito (x para fora, y para cima, z para quem olha; 1 = 100 px).
+ * No braço o cotovelo sai da conta, puxado para `pole`; na perna vale a direção da coxa e da canela. `end` é para onde a mão ou a sola aponta, `top` o dorso da mão ou os dedos do pé.
+ */
+const LEG = [1.553, 1.463]; // do quadril ao joelho e dele ao tornozelo
+export const POSES = {
+  'arm-lotus': { bend: 2, wrist: [.42, -2.06, 1.0], pole: [.8, .1, -.5], end: [.18, -.72, .67], top: [.1, .67, .74] },
+  'leg-lotus': { bend: 2, knee: [1.04, -.38, 1.12], ankle: [-.40, -.15, .95], end: [-.05, .72, .69], top: [-.97, .16, 0] },
+  'arm-read': { bend: 3, wrist: [.02, -1.56, .74], pole: [.7, -.6, -.5], end: [-.80, .42, .42], top: [-.05, .10, .98], jar: [-.72, -1.16, 1.05] },
+};
+const unit = (a) => a.map((x) => x / Math.hypot(...a)), toward = (a, b, n) => { const u = unit(b.map((x, i) => x - a[i])); return a.map((x, i) => x + u[i] * n); };
+function posed(name, cut) {
+  const h = POSES[name], end = unit(h.end), top = unit(h.top), rest = { end, top, jar: h.jar || [0, 0, 0] };
+  if (h.knee) { const elbow = toward([0, 0, 0], h.knee, LEG[0]); return { ...rest, elbow, wrist: toward(elbow, h.ankle, LEG[1]) }; }
+  return { ...rest, wrist: h.wrist, elbow: joint(h.wrist, h.pole, cut) };
 }
 
 /** `cut`: onde a peça encontra o tronco (altura do pescoço na cabeça e no tronco, distância abaixo do ombro no braço); `nape`: material da peça ali. */
-export async function render({ body, src, cut = 0, nape = 'FLESH', on = 0, kind = 'head', seam = -1, bend = 0, box, flip = false, shut = false, yaw = 0, mask = false, scale = 1.4, aa = 2, colors = {}, tile = 72, hand }) {
+export async function render({ body, src, cut = 0, nape = 'FLESH', on = 0, kind = 'head', seam = -1, bend = 0, box, flip = false, shut = false, yaw = 0, mask = false, scale = 1.4, aa = 2, colors = {}, tile = 72, hand, pose, pitch = 0 }) {
   const [bx, by, bw, bh] = box, w = Math.round(bw * scale), h = Math.round(bh * scale);
   canvas.width = w; canvas.height = h;
   let t = performance.now();
@@ -58,8 +79,9 @@ export async function render({ body, src, cut = 0, nape = 'FLESH', on = 0, kind 
   gl.uniform1f(u('uMask'), +mask);
   gl.uniform1f(u('uKind'), ['head', 'torso', 'arm', 'leg'].indexOf(kind));
   gl.uniform1f(u('uSeam'), seam);
-  gl.uniform1f(u('uBend'), bend);
-  if (kind === 'arm' && bend) { const g = grip(flip, cut, { ...HAND, ...hand }); gl.uniform3fv(u('uElbow'), g.elbow); gl.uniform3fv(u('uWrist'), g.wrist); gl.uniform3fv(u('uGrip'), g.jar); }
+  gl.uniform1f(u('uBend'), pose ? POSES[pose].bend : bend);
+  gl.uniform1f(u('uPitch'), pitch);
+  if (pose || (kind === 'arm' && bend)) { const g = pose ? posed(pose, cut) : grip(flip, cut, { ...HAND, ...hand }); if (pose) { gl.uniform3fv(u('uEnd'), g.end); gl.uniform3fv(u('uEndN'), g.top); } gl.uniform3fv(u('uElbow'), g.elbow); gl.uniform3fv(u('uWrist'), g.wrist); gl.uniform3fv(u('uGrip'), g.jar); }
   const c = { A: '#8a8f6a', B: '#8a5a50', C: '#5a4a3a', E: '#ff7a20', ...colors };
   for (const k of 'ABCE') gl.uniform3fv(u(`u${k}`), hex(c[k]));
   gl.uniform1f(u('uOn'), on);

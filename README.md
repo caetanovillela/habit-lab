@@ -7,9 +7,10 @@ Rastreador de hábitos dentro de uma sala de cirurgia abandonada. Cada hábito c
 - **Registros** dentro do hábito: fotos, anotações e medida (peso, por exemplo), com gráfico e comparação da primeira foto com a última
 - **Tarefas do dia**: o que não foi feito passa para hoje
 - **Câmara de foco** de 5 a 180 minutos, com quatro fases que mudam a sala e rendem mais: Pomodoro (até 25), Colmeia (26 a 59), Relojoaria (60 a 89) e Destilaria (90 ou mais)
+- **Categorias de foco**: Livre, Estudo, Leitura, Meditação, Atividade física e Trabalho. Cada uma lembra o seu tempo e muda a cena: o monstro medita em lótus com uma aura, lê um livro ou ergue pesos
 - **Loja** com 35 conjuntos e 140 peças: oferta do dia, peça surpresa e a página de cada conjunto, com giro de 360°. Todo mundo começa com o mesmo corpo, o Esboço; o Sutura é o mais caro
 - **Meu monstro**: cabeça, tronco, braços e pernas se misturam livremente. As tintas liberam com o nível
-- **Progresso**: calendário de energia, foco da semana, recordes por hábito
+- **Progresso**: calendário de energia, tempo de foco por categoria (7 dias, 30 dias ou 12 meses), recordes por hábito
 - **Contas** com e-mail e senha, sincronizadas entre aparelhos (Firebase)
 
 **Abrir o app:** <https://caetanovillela.github.io/habit-lab/>
@@ -88,3 +89,5 @@ python tools/forge/icon.py                 # ícones do app (precisa do Pillow)
 Um **monstro novo** precisa de `head`, `torso`, `arm` e `leg` num módulo de `tools/forge` (`bio`, `mec`, `alq`, `guru`, `oficio`, `classicos` ou `damas`), de uma linha em `js/art/monster.js`, da altura do pescoço em `NECK`, do nome na lista de `sw.js` e do retrato (`cards.py`). Se uma imagem de `art/` mudar, aumente o número em `ART` no `sw.js`, senão os aparelhos continuam com a antiga.
 
 Os monstros, a sala e as texturas são originais. O clima é uma homenagem ao Monster Lab (2008), sem usar nenhum material dele.
+
+As poses do foco (`lotus`, `read`) ficam em `POSES`, no `forge.js`, com as caixas em `POSE`, no `js/art/rig.js`. Para refazer uma: `python tools/forge/bake.py lata-leg-lotus lata-arm-read lata-head-read`. As categorias ficam em `js/core/kinds.js`.

@@ -4,6 +4,7 @@
   python tools/forge/bake.py                      todas as peças, versão final
   python tools/forge/bake.py lata bode-head       só algumas
   python tools/forge/bake.py lata-arm-hold        só os braços segurando o objeto do foco
+  python tools/forge/bake.py lata-leg-lotus       uma pose do foco (também lata-arm-lotus, lata-arm-read e lata-head-read)
   python tools/forge/bake.py --draft lata         rascunho rápido em art/zz-*.png (--f=0,6 escolhe as vistas)
   python tools/forge/bake.py --world              sala do monstro e granulado
   python tools/forge/bake.py --extra              guru, câmaras de foco, o que ele segura nelas e marca
@@ -23,8 +24,8 @@ draft = "--draft" in sys.argv and "--world" not in sys.argv  # o cenário só te
 views = next((a[4:] for a in sys.argv if a.startswith("--f=")), "0,3,6,12")  # rascunho: quais vistas do giro
 WINDOWS, LIMIT = 4, 55 if draft else 170  # janelas em paralelo; segundos por peça até reabrir a janela
 names = [a for a in sys.argv[1:] if not a.startswith("--")] or ALL
-WORLD = "room-on room-off grain".split()
-EXTRA = "guru-head guru-body jar honey hourglass flask wordmark icon chamber-1 chamber-2 chamber-3 chamber-4".split()
+WORLD = "room-on room-off grain aura".split()
+EXTRA = "guru-head guru-body jar book bell honey hourglass flask wordmark icon chamber-1 chamber-2 chamber-3 chamber-4".split()
 if "--world" in sys.argv:
     names = [a for a in sys.argv[1:] if not a.startswith("--")] or WORLD
 if "--extra" in sys.argv:

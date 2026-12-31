@@ -2,8 +2,12 @@
 export const BOX = { head: [-141, -232, 282, 290], torso: [-128, -342, 256, 402], arm: [-80, -90, 225, 495], leg: [-85, -60, 215, 420] };
 /** Braço dobrado, segurando algo na frente da barriga. */
 export const HOLD = [-125, -90, 240, 345];
+/** As poses de cada categoria do foco: sentado em lótus e lendo. O lado esquerdo é o espelho do direito. */
+export const POSE = { 'arm-lotus': [-60, -90, 215, 390], 'leg-lotus': [-120, -70, 320, 175], 'arm-read': [-125, -90, 260, 330], 'head-read': BOX.head };
 /** Jarro de tomates e busto do guru (a origem da cabeça é a base do pescoço). */
 export const JAR = [-75, -125, 150, 230];
+/** O livro aberto da pose de leitura, em volta do próprio centro. */
+export const BOOK = [-80, -70, 160, 130];
 export const GURU = { head: [-150, -240, 300, 440], body: [-215, -95, 430, 475] };
 export const STAGE = { w: 640, h: 896, ground: 860 }; // a folga em cima é para galhos, antenas e chaminé
 const CX = STAGE.w / 2, HIP = STAGE.ground - 340;

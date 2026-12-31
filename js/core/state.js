@@ -10,7 +10,7 @@
 //   parts          peça         -> { cost, at }
 //   profile        campo        -> { v } | peças montadas: slot_head -> { v, dye } | pass -> { v: true } todas as peças liberadas
 //   log_AAAA-MM    dia_habito   -> { n, done, r: { c: moedas }, g }              r antigo: { bio, mec, alq }, que hoje soma tudo
-//   focus_AAAA-MM  id           -> { min, habit, day, r }
+//   focus_AAAA-MM  id           -> { min, cat, habit, day, r }
 //   notes_AAAA-MM  id           -> { habit, day, text, num, photos: [id], at, del }   registros do hábito
 //   tasks          id           -> { text, day, done, r, order, del }                 tarefas do dia
 

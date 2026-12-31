@@ -12,6 +12,8 @@ uniform float uKind;     // 0 cabeça, 1 tronco, 2 braço, 3 perna
 uniform float uSeam;     // costura de braços e pernas: 0 fio (Biologia), 1 cinta parafusada (Mecânica), 2 arame e lacre (Alquimia), -1 sem
 uniform float uBend;     // 1: braço dobrado para a frente, segurando algo
 uniform vec3 uElbow, uWrist, uGrip; // desse braço: cotovelo, punho e o pote (x e z do eixo, raio), a partir da junta do ombro
+uniform vec3 uEnd, uEndN; // nas poses de três ossos (uBend 2 e 3): para onde a mão ou a sola aponta e a direção do dorso ou dos dedos do pé
+uniform float uPitch;    // cabeça inclinada para a frente, em radianos
 uniform float uMask;     // 1: só a máscara da área que recebe tinta; 2: onde a costura do braço de trás aparece, sem o que o peito esconde
 uniform vec3 uA, uB, uC, uE; // cores: principal, segunda, tecido, brilho
 out vec4 outColor;
@@ -227,17 +229,29 @@ vec3 bend(vec3 p){
   float r=length(c), th=atan(c.y,c.x)-atan(o.y,o.x); // a mão, desenrolada do cilindro: ângulo vira comprimento, altura vira largura
   return vec3(WRIST.x+r-length(o),WRIST.y-th*length(o),WRIST.z+w.y);
 }
+// Pose de três ossos (sentado, lendo): coxa ou braço, canela ou antebraço, pé ou mão. Cada trecho gira inteiro em volta da própria junta.
+const vec3 KNEE=vec3(.07,-1.55,.065), ANKLE=vec3(.07,-3.01,-.02);
+vec3 limb(vec3 p){
+  bool leg=uKind==3.; vec3 s0=leg?vec3(0):SEAM, e0=leg?KNEE:ELBOW, w0=leg?ANKLE:WRIST;
+  vec3 a=normalize(uElbow-s0), b=normalize(uWrist-uElbow), e=p-uElbow, w=p-uWrist, z=vec3(0,0,1);
+  float i=dot(e,normalize(a+b)), j=dot(w,normalize(b+uEnd)); cutAt(i); if(i>0.) cutAt(j);
+  if(i<=0.) return leg?frame(normalize(e0),z)*(p*frame(a,-b)):(p-s0)*swing(normalize(e0-s0),a)+s0;
+  if(j<=0.) return frame(normalize(w0-e0),z)*(e*frame(b,leg?a:cross(uEnd,uEndN)))+e0;
+  return frame(vec3(0,-1,0),leg?vec3(.45,0,.893):vec3(1,0,0))*(w*frame(uEnd,uEndN))+w0;
+}
+/** O livro aberto, visto de fora: duas capas em V com o topo inclinado para quem olha. */
+float tome(vec3 p){ p-=vec3(uGrip.xy,uGrip.z); float c=cos(.55), s=sin(.55); p.yz=vec2(c*p.y+s*p.z,-s*p.y+c*p.z); p.x=abs(p.x); p.z+=.22*p.x; return box(p-vec3(.33,0,0),vec3(.33,.46,.03),.01); }
 vec3 pose(vec3 p){
   float c=cos(uYaw), s=sin(uYaw); p.xz=vec2(c*p.x-s*p.z,s*p.x+c*p.z);
   p.x*=uFlip;
-  if(uKind==0.){ p/=.94; p.y+=CUT; p.z-=.08; }
+  if(uKind==0.){ if(uPitch!=0.){ p.z+=.12; c=cos(uPitch); s=sin(uPitch); p.yz=vec2(c*p.y+s*p.z,c*p.z-s*p.y); p.z-=.12; } p/=.94; p.y+=CUT; p.z-=.08; }
   else if(uKind==1.){ p.xz/=.90; p.y=-grow(-p.y,1.96,2.40); }
   else if(uKind==2.){
-    if(uBend>.5) p=bend(p);
+    if(uBend>1.5) p=limb(p); else if(uBend>.5) p=bend(p);
     p.xz/=.88; p.y=grow(p.y,2.00,2.62);
     float a=1.25*smoothstep(-.95,-1.95,p.y); c=cos(a); s=sin(a); vec2 q=p.xz-vec2(.18,.05); q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);
     float y=p.y+2.06; gHand=mix(1.,PALM,smoothstep(.16,-.10,y)); q=(q-vec2(.02,.08))/gHand+vec2(.02,.08); if(y<0.) p.y=-2.06+y/PALM; p.xz=q+vec2(.18,.05); // o punho fica em (.20,-2.06,.13)
-  } else if(uKind==3.){ p.xz/=.88; p.y=grow(p.y,2.20,3.10); }
+  } else if(uKind==3.){ if(uBend>1.5) p=limb(p); p.xz/=.88; p.y=grow(p.y,2.20,3.10); }
   return p;
 }
 // O fator devolve a distância ao tamanho real depois de afinar e torcer o espaço.
@@ -279,7 +293,8 @@ vec2 joint(vec2 m, vec3 p, vec3 q){
 }
 vec2 map(vec3 p){ gN=0; gPlane=9.; gFade=1.; gHand=1.; vec3 q=pose(p); gSide=q.x<0.?-1.:1.; vec2 m=joint(body(q),p,q);
   if(uMask>1.5&&gSide*sin(uYaw)>0.) m=U(m,vec2(max(length(vec2(abs(q.x)-.834,q.z+.01))-.30,abs(q.y-1.42)-.19),RING));
-  if(uKind==2.&&uBend>.5) m=U(m,vec2(max(length(p.xz*vec2(uFlip,1.)-uGrip.xy)-uGrip.z,abs(p.y+1.44)-1.05)/.72,RING)); // o pote esconde o que passa por trás dele
+  if(uKind==2.&&uBend>2.5) m=U(m,vec2(tome(p*vec3(uFlip,1,1))*.8/.72,RING)); // o livro também
+  else if(uKind==2.&&uBend>.5&&uBend<1.5) m=U(m,vec2(max(length(p.xz*vec2(uFlip,1.)-uGrip.xy)-uGrip.z,abs(p.y+1.44)-1.05)/.72,RING)); // o pote esconde o que passa por trás dele
   if(gMarch) m.x=min(m.x,abs(gPlane)+.05); m.x*=uKind==0.?.94:uKind==1.?.90:uKind==2.?.72*(uBend>.5||gHand<1.?PALM:1.):uKind==3.?.88:1.; return m; }
 
 float bump(vec3 p, float id){

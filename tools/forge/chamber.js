@@ -113,6 +113,40 @@ const EYE = (y, look) => `vec3 e=vec3(.13,${y},.44); eyeAt(p,e,.165,vec3(${look}
 
 /** O que o monstro abraça em cada fase. uBend 0: armação; 1: o que vai dentro e aparece com o tempo. */
 export const props = {
+  // o grimório, aberto e visto de fora; as medidas das capas são as de tome(), em common.glsl.js
+  book: {
+    colors: { A: '#8a5a44', B: '#a07a38', C: '#4a2a22' },
+    body: `
+vec2 body(vec3 p){
+  float c=cos(.55), s_=sin(.55); p.yz=vec2(c*p.y+s_*p.z,-s_*p.y+c*p.z); float sd=p.x<0.?-1.:1.; vec3 q=vec3(abs(p.x),p.y,p.z+.22*abs(p.x)); vec2 s=vec2(9.,DARK);
+  if(uBend>.5){
+    float w=.004*sin(q.z*260.)+.010*(noise(vec3(q.z*46.,p.y*2.,sd))-.5); s=U(s,vec2((box(q-vec3(.315,0,-.090-.02*sin(q.x*4.)),vec3(.305,.425,.055),.012)+w)*.7,BONE));
+  } else {
+    float cover=box(q-vec3(.345,0,0),vec3(.325,.46,.026),.014)-.006*noise(p*7.); s=U(s,vec2(cover*.85,FLESH)); float sp=max(length(vec2(p.x*.9,p.z+.055))-.105,abs(p.y)-.46); s=U(s,vec2(sp*.8,LEATHER));
+    for(float i=-2.;i<=2.;i++) s=U(s,vec2(max(length(vec2(length(vec2(p.x*.9,p.z+.055))-.108,p.y-i*.17))-.020,-p.z-.04),LEATHER));
+    vec2 k=vec2(.67,.46)-vec2(q.x,abs(p.y)); float cr=max(max(k.x+k.y-.19,-min(k.x,k.y)-.012),abs(q.z)-.042); s=U(s,vec2(cr*.6-.004,BRASS)); s=U(s,vec2(sph(vec3(k-.055,q.z-.040),.022),BRASS));
+    // a pele da capa foi costurada de vários pedaços
+    float y0=.10+.20*(q.x-.3)+.03*sin(q.x*13.); if(sd<0.){ if(q.z>0.){ float l=abs(p.y-y0); s.x+=.010*smoothstep(.022,.0,l); if(l<.006) s.y=GORE; } for(float i=0.;i<8.;i++){ float x=.15+.062*i, y=.10+.20*(x-.3)+.03*sin(x*13.), t=h11(i*3.1)-.5; s=U(s,vec2(cone(q,vec3(x-.014*t,y-.042,.030),vec3(x+.02*t,y+.045,.030),.0095,.0095)*.8,THREAD)); } }
+    // e na frente ficou um olho, com a pálpebra
+    if(sd>0.){ vec3 e=vec3(.345,.13,-.020), o=q-e; float r=length(o.xy*vec2(1.,1.5)); s=SU(s,vec2(max(abs(r-.150)-.026,abs(q.z-.022)-.026),FLESH2),.035); for(float i=0.;i<10.;i++){ float a=(i+.5)*.6283; vec3 A=vec3(e.xy+vec2(cos(a),sin(a)*.67)*.165,.045), B=vec3(e.xy+vec2(cos(a),sin(a)*.67)*.225,.030); s=U(s,vec2(cone(q,A,B,.010,.008)*.8,THREAD)); }
+      vec3 g=vec3(p.x,p.y,q.z), G=vec3(e.xy,-.045); eyeAt(g,G,.118,vec3(-.12,.10,1),vec3(.42,.34,.10),0.); if(r<.150) s=U(s,vec2(sph(g-G,.118),EYE)); }
+  }
+  return s;
+}`,
+  },
+  // o peso de ferro da atividade física: a alça passa pelos dedos e a bola tem cara
+  bell: {
+    colors: { A: '#87856a', B: '#7d5f2c', C: '#5a4a3a' },
+    body: `
+vec2 body(vec3 p){
+  vec2 s=vec2(9.,DARK); if(uBend>.5) return s; vec3 q=vec3(abs(p.x),p.y,p.z), b=p-vec3(0,-.22,0);
+  float d=ell(b,vec3(.60,.56,.56)); d=smax(d,-(b.y+.50),.04); d=smin(d,ell(q-vec3(.27,-.52,.34),vec3(.16,.10,.18)),.10); d=smin(d,cone(q,vec3(.08,-.045,.54),vec3(.42,-.075,.40),.060,.050),.08); d=smin(d,cone(p,vec3(0,-.10,.55),vec3(0,-.24,.60),.035,.050),.04);
+  d=smax(d,-ell(q-vec3(.225,-.195,.56),vec3(.150,.125,.30)),.04); d=smax(d,-cone(p,vec3(0,-.30,.62),vec3(0,-.38,.60),.030,.055),.03); d+=.05*smoothstep(.030,.004,abs(p.y+.535-.05*cos(p.x*5.)))*smoothstep(.36,.28,q.x)*step(0.,p.z); if(p.z>0.) d+=.035*smoothstep(.016,.002,abs(q.x-.075*floor(q.x/.075+.5)))*smoothstep(.075,.05,abs(p.y+.535))*smoothstep(.33,.28,q.x);
+  s=U(s,vec2(d*.8,IRON));
+  float h=min(cone(q,vec3(.34,.20,0),vec3(.40,.62,0),.105,.080),cone(q,vec3(.40,.62,0),vec3(.27,.80,0),.080,.074)); h=smin(h,cone(q,vec3(.27,.80,0),vec3(0,.82,0),.074,.074),.05); s=SU(s,vec2(h*.9,IRON),.05);
+  return s;
+}`,
+  },
   jar: {
   colors: { A: '#87856a', B: '#8a6a34', C: '#5a4a3a' },
   body: `

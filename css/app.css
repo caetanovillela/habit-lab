@@ -325,7 +325,7 @@ nav [aria-current] .ico { color: var(--accent-text); }
 
 /* ---------- foco ---------- */
 .reactor { display: grid; min-height: 100%; align-content: start; }
-.lab.chamber { --charge: 1; height: clamp(270px, 41svh, 600px); transition: height .4s; }
+.lab.chamber { --charge: 1; height: clamp(260px, 37svh, 600px); transition: height .4s; }
 .reactor:not(.idle) .chamber { height: clamp(340px, 60svh, 700px); }
 .chamber .room img { animation: fade .8s; }
 .chamber .monster { filter: none; }
@@ -355,6 +355,58 @@ nav [aria-current] .ico { color: var(--accent-text); }
 .steam i { position: absolute; bottom: -20%; width: 24cqh; height: 24cqh; border-radius: 50%; background: radial-gradient(closest-side, #c9c2b41f, #0000); animation: steam var(--d) var(--w) linear infinite; }
 @keyframes steam { 0% { opacity: 0 } 30% { opacity: 1 } 100% { transform: translate(10cqh, -90cqh) scale(2); opacity: 0 } }
 
+/* Meditação: sentado em lótus, pairando. Tudo sobe e desce junto, e a respiração parte do quadril. A chama fica atrás dele. */
+[data-pose=lotus] { --breath: 6.6s; --aura: #86cbb6; scale: 1.27; translate: -50% 25.5%; transform-origin: 50% 64.7%; animation: hover 7.8s ease-in-out infinite; }
+.ph2 [data-pose=lotus] { --aura: #eaa33a; } .ph3 [data-pose=lotus] { --aura: #a9d6de; } .ph4 [data-pose=lotus] { --aura: #a878e6; }
+.on [data-pose=lotus] { translate: -50% calc(25.5% - 3.5% * var(--fill)); } /* sobe um pouco conforme o tempo passa */
+[data-pose=lotus] .upper { animation: calm var(--breath) ease-in-out infinite; }
+[data-pose=lotus] .head { animation: calm-head var(--breath) ease-in-out infinite; }
+[data-pose=lotus] :is(.armL, .armR), [data-pose=read] :is(.armL, .armR) { animation: none; rotate: 0deg; }
+[data-pose=lotus] .torso { clip-path: inset(0 0 11% 0); } /* a barra do casaco não aparece por baixo das pernas */
+.sole { clip-path: polygon(72.5% 0, 100% 0, 100% 46%, 94% 44%, 80% 40%, 72.5% 36%); }
+.lab.chamber:has([data-pose=lotus])::before { width: 74cqh; height: 7cqh; opacity: .8; }
+@keyframes hover { 0%, 100% { transform: translateY(.7%) } 50% { transform: translateY(-1.1%) } }
+@keyframes calm { 0%, 100% { scale: 1 } 44%, 54% { scale: 1.024 } }
+@keyframes calm-head { 0%, 100% { transform: scale(1) rotate(.5deg) } 44%, 54% { transform: scale(.9766) rotate(-.5deg) } }
+.aura { position: absolute; left: -9.375%; top: -16.74%; width: 118.75%; height: 89.286%; opacity: .38; transition: opacity 2.5s; }
+.on .aura { opacity: .8; }
+.aura i { position: absolute; inset: 0; transform-origin: 50% 84%; background: linear-gradient(#0000 4%, var(--aura) 46%); -webkit-mask: url(../art/aura.webp) 0 0 / 200% 100% no-repeat; mask: url(../art/aura.webp) 0 0 / 200% 100% no-repeat; animation: flame 6.2s ease-in-out infinite; }
+.aura i + i { -webkit-mask-position: 100% 0; mask-position: 100% 0; animation-delay: -3.1s; }
+@keyframes flame { 0%, 100% { opacity: .08; transform: scale(.95, .93) } 50% { opacity: 1; transform: scale(1.03, 1.05) } }
+/* O mostrador: 60 traços em volta dele, que acendem com o tempo */
+.seal { position: absolute; left: 7.03%; top: 2.4%; width: 85.94%; aspect-ratio: 1; }
+.seal i { --ring: radial-gradient(closest-side, #0000 91.5%, #000 92% 99.500%, #0000); position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(from -.4deg, var(--aura) 0 .8deg, #0000 .8deg 6deg); opacity: .2; -webkit-mask: var(--ring); mask: var(--ring); }
+.seal i + i { --ring: radial-gradient(closest-side, #0000 87.5%, #000 88% 99.500%, #0000); opacity: .85; -webkit-mask: var(--ring), conic-gradient(#000 calc(var(--fill) * 360deg), #0000 0); -webkit-mask-composite: source-in; mask: var(--ring), conic-gradient(#000 calc(var(--fill) * 360deg), #0000 0); mask-composite: intersect; }
+
+/* Leitura e estudo: a cabeça corre as linhas e, no fim da página, a folha vira por trás das capas */
+.prop.book { --art: url(../art/book.webp); }
+.prop.book .fill { clip-path: none; }
+.prop.book::before { content: ""; position: absolute; inset: -62% -12% 20%; background: radial-gradient(closest-side, #ffdf9e38, #0000); animation: glow 5s ease-in-out infinite alternate; } /* a página ilumina o peito */
+.leaves { position: absolute; left: 50%; top: 17.5%; width: 37%; height: 65.4%; transform-style: preserve-3d; transform-origin: 0 50%; transform: rotateX(-31.5deg); }
+.leaves b { position: absolute; inset: 0; transform-origin: 0 50%; transform: rotateY(168deg); background: repeating-linear-gradient(#0000 0 6%, #3a2a1a66 6% 7.5%) 0 0 / 100% 100%, linear-gradient(90deg, #6f5f40, #b7a57b 30%, #a08c62); }
+.on .leaves b { animation: leaf 15s linear infinite; }
+@keyframes leaf { 0%, 90% { transform: rotateY(168deg); animation-timing-function: cubic-bezier(.45, 0, .4, 1) } 98%, 100% { transform: rotateY(12deg) } }
+.on [data-pose=read] .head { animation: lift var(--breath) ease-in-out infinite, lines 15s ease-in-out infinite; }
+@keyframes lines { 0%, 25%, 50%, 100% { translate: 1.1% 0; rotate: -1.5deg } 21%, 46%, 71% { translate: -1.1% .5%; rotate: 1.7deg } 75%, 88% { translate: 0 .9%; rotate: 0deg } 94% { translate: .6% -.6%; rotate: -.6deg } }
+
+/* Atividade física: ergue os dois pesos para os lados. Os joelhos cedem no começo de cada subida e o ferro pende sempre para baixo. */
+.bell { position: absolute; left: 30%; top: 72.8%; width: 36%; aspect-ratio: 150 / 230; background: url(../art/bell.webp) 0 0 / 200% 100% no-repeat; transform-origin: 50% 19%; }
+.armL .bell { left: 34%; }
+.on [data-pose=lift] { --beat: 4.6s; animation: none; }
+.on [data-pose=lift] .upper { animation: heave var(--beat) ease-in-out infinite; }
+.on [data-pose=lift] .legs { transform-origin: 50% 96%; animation: knees var(--beat) ease-in-out infinite; }
+.on [data-pose=lift] .head { animation: strain var(--beat) ease-in-out infinite; }
+.on [data-pose=lift] :is(.armR, .armL) { animation: raise var(--beat) ease-in-out infinite; }
+.on [data-pose=lift] .fore { animation: follow var(--beat) ease-in-out infinite; }
+.on [data-pose=lift] .bell { animation: hang var(--beat) ease-in-out infinite; }
+[data-pose=lift] .armL { --side: -1; }
+@keyframes heave { 0%, 78%, 100% { scale: 1; translate: 0 0 } 9% { scale: 1.012; translate: 0 1.3% } 36%, 46% { scale: 1.03; translate: 0 0 } }
+@keyframes knees { 0%, 26%, 78%, 100% { scale: 1 1 } 9% { scale: 1 .9655 } }
+@keyframes strain { 0%, 78%, 100% { transform: rotate(0deg) } 9% { transform: rotate(-1.6deg) } 36%, 46% { transform: scale(.971) rotate(1.8deg) } }
+@keyframes raise { 0%, 6%, 84%, 100% { transform: rotate(0deg) } 36%, 46% { transform: scale(.971) rotate(calc(-46deg * var(--side, 1))) } }
+@keyframes follow { 0%, 6%, 86%, 100% { transform: rotate(0deg) } 20% { transform: rotate(calc(9deg * var(--side, 1))) } 38%, 46% { transform: rotate(calc(-13deg * var(--side, 1))) } 66% { transform: rotate(calc(-4deg * var(--side, 1))) } }
+@keyframes hang { 0%, 6%, 84%, 100% { transform: rotate(0deg) } 22% { transform: rotate(calc(10deg * var(--side, 1))) } 38% { transform: rotate(calc(62deg * var(--side, 1))) } 46% { transform: rotate(calc(55deg * var(--side, 1))) } 66% { transform: rotate(calc(16deg * var(--side, 1))) } }
+
 /* Colmeia: abelhas soltas */
 .bees { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
 .bees i { position: absolute; width: calc(3.6cqh * var(--s)); animation: bee-x var(--d) var(--w) ease-in-out infinite alternate; }
@@ -381,9 +433,14 @@ nav [aria-current] .ico { color: var(--accent-text); }
 .on .embers i { animation: ember var(--d) var(--w) linear infinite; }
 @keyframes ember { 12% { opacity: 1 } 70% { opacity: .7 } 100% { transform: translate(var(--x), -82cqh); opacity: 0 } }
 
-.reactor-ctl { width: 100%; max-width: 460px; margin: 0 auto; display: grid; gap: 14px; text-align: center; align-content: start; }
+.reactor-ctl { width: 100%; max-width: 460px; margin: 0 auto; display: grid; gap: 12px; text-align: center; align-content: start; padding-top: 10px; }
 .reactor-ctl > * { min-width: 0; }
-.digits { font-weight: 550; font-size: clamp(4rem, 20vw, 5.75rem); line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; display: flex; justify-content: center; }
+.digits { font-weight: 550; font-size: clamp(3.75rem, 17vw, 5.75rem); line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; display: flex; justify-content: center; }
+.kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kinds button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 50px; padding: 4px; border-radius: 12px; font-size: .8125rem; font-weight: 550; line-height: 1.2; color: var(--soft); background: var(--card); transition: background .15s, color .15s; }
+.kinds button:hover { background: #26262a; }
+.kinds .ico { width: 20px; height: 20px; }
+.kinds [aria-pressed=true] { background: #35353b; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent-text); }
 .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; border-radius: 13px; background: var(--card); }
 .presets button { min-height: 46px; font-weight: 600; border-radius: 10px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .presets small { font-weight: 400; margin-left: 3px; }
@@ -421,10 +478,21 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bord
 .qx { background: #1f1f22; }
 .legend { display: flex; align-items: center; gap: 4px; font-size: .8125rem; color: var(--soft); }
 .legend i { width: 12px; }
-.bars { display: grid; grid-template-columns: repeat(7, 1fr); height: 160px; max-width: 460px; }
+.bars { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); height: 160px; }
+.bars.month i { width: 62%; border-radius: 2px 2px 0 0; } .bars.month small { display: flex; justify-content: center; white-space: nowrap; }
+.focus-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
+.focus-sum b { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.focus-sum span { color: var(--soft); }
+.kind-rows { display: grid; gap: 2px; margin: 4px -8px 0; }
+.kind-rows button { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-height: 52px; padding: 8px; border-radius: 10px; text-align: left; }
+.kind-rows button:hover { background: #ffffff0a; }
+.kind-rows [aria-pressed=true] { background: #35353b; }
+.kind-rows .ico { width: 20px; height: 20px; grid-row: 1 / 3; }
+.kind-rows b { font-weight: 550; } .kind-rows span { font-variant-numeric: tabular-nums; }
+.kind-rows i { grid-column: 2 / 4; height: 4px; border-radius: 4px; background: linear-gradient(var(--accent-text) 0 0) 0 / var(--at) 100% no-repeat #ffffff14; }
 .bars div { display: grid; grid-template-rows: 24px 1fr 26px; justify-items: center; align-items: end; height: 100%; }
-.bars span { font-size: .8125rem; white-space: nowrap; }
-.bars i { align-self: end; width: 22px; background: var(--accent-text); border-radius: 4px 4px 0 0; }
+.bars span { display: flex; justify-content: center; width: 0; font-size: .8125rem; white-space: nowrap; } /* o rótulo não alarga a coluna */
+.bars i { align-self: end; width: min(22px, 76%); background: var(--accent-text); border-radius: 4px 4px 0 0; }
 .bars small { color: var(--soft); border-top: 1px solid var(--line); width: 100%; text-align: center; padding-top: 5px; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
 th, td { padding: 9px 6px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
