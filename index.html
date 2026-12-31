@@ -53,12 +53,32 @@
 <div id="tip" hidden></div>
 <noscript><p style="padding:2rem;color:#fff">O Habit Lab precisa de JavaScript ligado.</p></noscript>
 <script>
-// Se um arquivo não chegar (sinal ruim), tenta de novo uma vez e depois oferece o botão.
-function falhou() {
-  try { if (!sessionStorage.retry) { sessionStorage.retry = 1; return setTimeout(() => location.reload(), 900); } } catch { /* sem sessionStorage */ }
-  document.getElementById('app').innerHTML = '<div class="wait"><p class="lead">A sala não abriu. Verifique a conexão.</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>';
+// Se o app não abrir, a página se conserta sozinha. Arquivo que não chegou (sinal ruim): tenta de novo. Arquivos de duas versões misturados: larga a
+// cópia guardada e baixa tudo outra vez. Hábitos, fotos e conta ficam em outro lugar e não são tocados. Depois de três tentativas, mostra o botão.
+const vazio = () => !document.getElementById('app').children.length;
+let tentando = false;
+async function falhou(misturou, erro) {
+  if (tentando || !vazio()) return;
+  tentando = true;
+  let n = 9;
+  try { n = Number(sessionStorage.retry) || 0; sessionStorage.retry = n + 1; } catch { /* sem sessionStorage */ }
+  if (n < 3) try {
+    if (misturou) {
+      await fetch('index.html', { method: 'HEAD', cache: 'no-store' }); // sem rede, a cópia guardada é a única: não mexe nela
+      for (const reg of (await navigator.serviceWorker?.getRegistrations()) || []) await reg.unregister();
+      if (window.caches) for (const k of await caches.keys()) if (k.startsWith('habit-lab-app-')) await caches.delete(k);
+      if (n) await Promise.all([...document.querySelectorAll('link[rel=modulepreload], link[href^=css]')].map((l) => fetch(l.href, { cache: 'reload' })));
+    } else await new Promise((ok) => setTimeout(ok, 900));
+    return location.reload();
+  } catch { /* sem rede: vai para o aviso */ }
+  const pt = !/^en/.test(document.documentElement.lang === 'en' ? 'en' : navigator.language || ''), app = document.getElementById('app');
+  app.innerHTML = `<div class="wait"><p class="lead">${pt ? 'A sala não abriu. Verifique a conexão.' : 'The room did not open. Check your connection.'}</p><button class="btn">${pt ? 'Tentar de novo' : 'Try again'}</button><small></small></div>`;
+  app.querySelector('small').textContent = erro || '';
+  app.querySelector('button').onclick = () => { try { sessionStorage.removeItem('retry'); } catch { /* sem sessionStorage */ } location.reload(); };
 }
+addEventListener('error', (e) => { if (e.message && !/-extension:/.test(e.filename)) falhou(true, e.message); });
+addEventListener('unhandledrejection', (e) => falhou(true, String(e.reason?.message || e.reason)));
 </script>
-<script type="module" src="js/app.js" onerror="falhou()" onload="try { sessionStorage.removeItem('retry') } catch {}"></script>
+<script type="module" src="js/app.js" onerror="falhou(false)" onload="setTimeout(falhou, 8000, true)"></script>
 </body>
 </html>

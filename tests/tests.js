@@ -226,6 +226,13 @@ test('idioma: toda frase do app tem tradução, e os hábitos do catálogo acomp
   await setLang('pt', false); eq(t('Nível {0}', 3), 'Nível 3');
 });
 
+test('versão: o carimbo do sw.js confere com os arquivos (se falhar, rode tools/versao.py)', async () => {
+  const sw = await (await fetch('../sw.js')).text(), { FILES, CARIMBO } = new Function(`${sw.slice(0, sw.indexOf('/** Guarda aos poucos'))}; return { FILES, CARIMBO };`)();
+  const hex = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const sums = await Promise.all(FILES.map(async (f) => `${f} ${await hex(await (await fetch(`../${f}`, { cache: 'reload' })).arrayBuffer())}\n`));
+  eq((await hex(new TextEncoder().encode(sums.join('')))).slice(0, 12), CARIMBO);
+});
+
 test('sem internet: tudo o que o app usa está na lista do sw.js e existe', async () => {
   const sw = await (await fetch('../sw.js')).text(), { FILES, REST } = new Function(`${sw.slice(0, sw.indexOf('/** Guarda aos poucos'))}; return { FILES, REST };`)();
   const preload = [...(await (await fetch('../index.html')).text()).matchAll(/modulepreload" href="([^"]+)"/g)].map((m) => m[1]);

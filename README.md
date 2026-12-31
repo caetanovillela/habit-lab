@@ -60,6 +60,8 @@ Os testes rodam no navegador, em `http://localhost:5173/tests/`. A galeria com t
 
 **Preços e recompensas** ficam em `js/core/rules.js`. A moeda é uma só: cada entrada guarda o que rendeu em `r`, e o saldo é a soma menos o que foi gasto. **Um arquivo `.js` novo** precisa entrar nas listas de `sw.js` e `index.html`; os testes avisam se faltar.
 
+**Antes de publicar qualquer mudança no código**, rode `python tools/versao.py`. Ele carimba a versão no `sw.js`, e os aparelhos só trocam de versão quando recebem o conjunto inteiro. Sem o carimbo novo, eles continuam na versão anterior. Um teste avisa se faltar.
+
 **Textos**: no código a frase fica em português, dentro de `t('...')`, e a tradução em `js/i18n/en.js`. **Um hábito novo no catálogo** é uma linha em `js/core/catalog.js`.
 
 **Código de acesso**: em Conta, "Tenho um código" libera todas as peças naquela conta. Em `js/config.js` fica só o resumo SHA-256 do código, em maiúsculas e sem traços; troque `passHash` para usar outro.
@@ -79,6 +81,6 @@ python tools/forge/bake.py --extra         # guru, câmaras de foco e seus objet
 python tools/forge/icon.py                 # ícones do app (precisa do Pillow)
 ```
 
-Um **monstro novo** precisa de `head`, `torso`, `arm` e `leg` num módulo de `tools/forge` (`bio`, `mec`, `alq`, `guru`, `oficio`, `classicos` ou `damas`), de uma linha em `js/art/monster.js`, da altura do pescoço em `NECK`, do nome na lista de `sw.js` e do retrato (`cards.py`). Se uma imagem de `art/` mudar, aumente o número em `APP` no `sw.js`, senão os aparelhos continuam com a antiga.
+Um **monstro novo** precisa de `head`, `torso`, `arm` e `leg` num módulo de `tools/forge` (`bio`, `mec`, `alq`, `guru`, `oficio`, `classicos` ou `damas`), de uma linha em `js/art/monster.js`, da altura do pescoço em `NECK`, do nome na lista de `sw.js` e do retrato (`cards.py`). Se uma imagem de `art/` mudar, aumente o número em `ART` no `sw.js`, senão os aparelhos continuam com a antiga.
 
 Os monstros, a sala e as texturas são originais. O clima é uma homenagem ao Monster Lab (2008), sem usar nenhum material dele.

@@ -204,11 +204,15 @@ if (session?.space) app.store.open(session.space);
 if (session?.space && session.space !== GUEST && !firebaseConfig) app.store.close();
 app.paint();
 
+try { sessionStorage.removeItem('retry'); } catch { /* sem sessionStorage */ } // abriu: zera as tentativas do index.html
+
 if (firebaseConfig) {
   app.cloudReady = import('./core/cloud.js').then(async ({ Cloud }) => { const c = new Cloud(firebaseConfig); app.cloud = c; await c.init((u) => app.onUser(u)); })
     .catch((e) => { console.warn('Firebase indisponível', e); if (app.store.space && app.store.space !== GUEST) app.store.setStatus(navigator.onLine ? 'error' : 'offline'); });
 }
 if ('serviceWorker' in navigator && !/^(localhost|127\.)/.test(location.hostname)) {
+  // Versão nova pronta logo depois de abrir, antes de qualquer toque: recarrega já nela. Senão, fica para a próxima abertura.
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (performance.now() < 20000 && !navigator.userActivation?.hasBeenActive) location.reload(); });
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Modo sem internet indisponível', e));
   if (!navigator.connection?.saveData) navigator.serviceWorker.ready.then((reg) => setTimeout(() => reg.active.postMessage({ resto: [...new Set([...Object.keys(app.store.docs?.parts || {}).map((id) => PART[id]?.monster), ...(app.store.docs ? Object.values(lookOf(app.store.docs)).map((x) => PART[x.v].monster) : [])])].filter(Boolean) }), 4000)); // guarda o que a pessoa usa sem disputar com a abertura
 }
