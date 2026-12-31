@@ -254,7 +254,7 @@ nav [aria-current] .ico { color: var(--accent-text); }
 .part:is(.poor, .ready) .crop { filter: saturate(.5) brightness(.66); }
 .part[aria-pressed=true] { box-shadow: 0 0 0 2px var(--text); }
 .part.on small { color: var(--text); }
-.craft { position: sticky; bottom: calc(var(--nav) + 10px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; margin-top: 12px; border-radius: var(--r); background: #27272bf5; box-shadow: 0 12px 34px #000b; animation: rise .22s; }
+.craft { position: sticky; bottom: calc(var(--nav) + 10px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; margin-top: 12px; border-radius: var(--r); background: #27272b; box-shadow: 0 12px 34px #000b; animation: rise .22s; }
 @keyframes rise { from { opacity: 0; translate: 0 14px } }
 .craft div { flex: 1 1 100%; }
 .craft div b { display: block; line-height: 1.25; }
