@@ -8,14 +8,17 @@ export const MONSTERS = Object.fromEntries([
   ['planta', 'bio', 2, 'Enxerto', '#5f4a34', 'Enterrado no quintal. Voltou na primavera.'],
   ['brejo', 'bio', 3, 'Afogado', '#66757a', 'Onze semanas no fundo do reservatório.'],
   ['fungo', 'bio', 4, 'Hospedeiro', '#8d6b48', 'O corpo anda. Quem decide é o fungo.'],
+  ['harpia', 'bio', 3, 'Harpia', '#8f877c', 'Pousou no poste da esquina. Sabe a que horas você dorme.'],
   ['lata', 'mec', 1, 'Fornalha', '#7a4a30', 'Caldeira do porão. Há ossos na grelha.'],
   ['corda', 'mec', 2, 'Autômata', '#a39a86', 'Deram corda em 1911. Ainda não parou.'],
   ['mergulho', 'mec', 3, 'Escafandro', '#7d5a2c', 'O mergulhador não voltou. O traje, sim.'],
   ['volt', 'mec', 4, 'Transmissor', '#6d6a5c', 'Recebe um canal que saiu do ar.'],
+  ['idolo', 'mec', 1, 'Ídolo', '#b3aaa0', 'Foi verme, foi anjo. Acabou no altar errado.'],
   ['gosma', 'alq', 1, 'Dissolvido', '#5e6338', 'Resto do tacho nº 4. Ainda enxerga.'],
   ['abobora', 'alq', 2, 'Espantalho', '#5d4d33', 'Nem os corvos chegam perto da plantação.'],
   ['mumia', 'alq', 3, 'Embalsamado', '#857758', 'Selaram a boca duas vezes. Não adiantou.'],
   ['diabrete', 'alq', 4, 'Bode', '#66493f', 'Veio quando chamaram.'],
+  ['dolorosa', 'alq', 2, 'Dolorosa', '#a5a29a', 'Mármore por fora. Chora às quintas-feiras.'],
 ].map(([id, sci, tier, name, main, note]) => [id, { id, sci, tier, name, main, note }]));
 
 export const SLOT_KINDS = ['head', 'torso', 'arm', 'leg'];

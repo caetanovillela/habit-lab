@@ -246,3 +246,71 @@ vec2 body(vec3 p){
   return s;
 }`,
 };
+
+/** Dolorosa: santa de cemitério. O mármore rachou e o que estava dentro continua vivo. */
+export const dolorosa = {
+  nape: [.30, 'MARBLE'], cap: 'MANTLE',
+  colors: { A: '#a7a49b', B: '#8c7443', C: '#2f3c4c', E: '#ff5030' },
+  head: `
+vec2 body(vec3 p){
+  p.yz*=rot(.10); p.xy*=rot(.09); vec3 q=ab(p);
+  float d=ell(p-vec3(0,1.03,-.07),vec3(.36,.45,.42)); d=smin(d,ell(p-vec3(0,.72,.12),vec3(.235,.31,.24)),.16); d=smin(d,ell(p-vec3(0,.485,.23),vec3(.085,.065,.085)),.07); d=smin(d,cone(p,vec3(0,1.04,.325),vec3(0,.805,.425),.028,.042),.045);
+  d=smin(d,ell(p-vec3(0,.675,.345),vec3(.072,.022,.034)),.02); d=smin(d,ell(p-vec3(0,.628,.340),vec3(.058,.022,.034)),.02); if(p.z>0.) d+=carve(q.xy,vec2(0,.652),vec2(.075,.645),.010,.022);
+  d=smax(d,-ell(q-vec3(.150,.960,.415),vec3(.092,.058,.11)),.06); d=smin(d,ell(q-vec3(.150,.925,.285),vec3(.078,.048,.058)),.03); if(p.z>0.) d+=carve(q.xy,vec2(.078,.905),vec2(.225,.915),.009,.024)-carve(q.xy,vec2(.06,1.055),vec2(.25,1.045),.028,.016);
+  vec2 s=vec2(d,MARBLE);
+  // lágrimas que mancharam a pedra
+  if(p.z>.12){ float n=.020*(noise(p*14.)-.5), t=min(seg2(p.xy,vec2(.155,.900),vec2(.170,.520)),min(seg2(p.xy,vec2(.105,.900),vec2(.098,.715)),seg2(p.xy,vec2(.200,.905),vec2(.232,.760)))); float e=smoothstep(.020,.006,t+n); s.x-=e*.010; if(e>.35) s.y=WAX; }
+  // metade do rosto caiu: carne e um olho que ainda olha
+  float br=ell(p-vec3(-.235,1.02,.34),vec3(.205,.265,.24))+.085*(noise(p*9.+3.)-.5); float o=s.x; s.x=max(s.x,-br); s=U(s,vec2(max(o+.042+.016*noise(p*20.),br-.05),GORE)); vec3 e=vec3(-.150,.950,.262); eyeAt(p,e,.088,vec3(.12,-.02,1),vec3(.20,.27,.30),0.); s=U(s,vec2(sph(p-e,.088),EYE));
+  // rachaduras que saem da quebra
+  if(p.z>0.&&s.y==MARBLE){ float c=min(seg2(p.xy,vec2(-.08,1.20),vec2(.10,1.36)),min(seg2(p.xy,vec2(.10,1.36),vec2(.24,1.33)),seg2(p.xy,vec2(-.12,.80),vec2(-.02,.70))))+.010*noise(p*22.); s.x+=.028*smoothstep(.014,.004,c); if(c<.010) s.y=DARK; }
+  // véu de pedra, aberto no pescoço
+  float v=ell(p-vec3(0,1.06,-.11),vec3(.475,.555,.525)); v=smin(v,cone(p,vec3(0,.92,-.16),vec3(0,.10,-.12),.43,.50),.22); v-=.030*pow(.5+.5*sin(atan(p.x,p.z+.1)*13.+p.y*1.7),2.)*smoothstep(1.35,.65,p.y); v=max(v,-(v+.050)); v=smax(v,-ell(p-vec3(0,.82,.56),vec3(.315,.56,.58)),.045);
+  vec2 ax=vec2(p.x,p.z+.08); v=max(v,min(min(.36-p.y,.27-abs(cos(uYaw)*ax.x+sin(uYaw)*ax.y)),.02-nearer(ax))); // a cabeça é desenhada por cima do tronco: o véu que ficaria atrás do pescoço some
+  v=max(v,.06+.11*noise(p*vec3(7.,1.,7.))-p.y); v=max(v,-(ell(p-vec3(.40,1.42,.10),vec3(.17,.15,.22))+.06*(noise(p*11.)-.5))); s=U(s,vec2(v*.85,MANTLE));
+  // resplendor de latão com lâminas no lugar dos raios
+  vec3 g=p-vec3(0,1.14,-.40); float a=atan(g.y,g.x), r=length(g.xy), k=6.28318/16., i=floor(a/k+.5), b=a-i*k; s=U(s,vec2(min(length(vec2(r-.655,g.z))-.024,length(vec2(r-.60,g.z))-.012),BRASS)); if(h11(i+41.)>.16){ float l=.80+.15*mod(i,2.); vec2 u=vec2(r*cos(b),r*sin(b)); float ry=max(abs(u.y)-.030*clamp((l-u.x)/(l-.68),0.,1.)-.003,abs(g.z)-.012); ry=max(ry,max(.655-u.x,u.x-l)); s=U(s,vec2(ry*.8,RUST)); }
+  return s;
+}`,
+  torso: `
+vec2 body(vec3 p){
+  vec3 q=ab(p); float d=ell(p-vec3(0,1.42,-.04),vec3(.55,.56,.37)); d=smin(d,cone(q,vec3(.10,1.95,-.11),vec3(.67,1.80,-.05),.16,.14),.14); d=shoulder(d,q,1.0,.165); d=smin(d,ell(q-vec3(.21,1.46,.20),vec3(.20,.18,.15)),.12); d=smin(d,ell(p-vec3(0,.66,-.03),vec3(.35,.54,.26)),.2); d=smin(d,ell(p-vec3(0,.04,-.02),vec3(.47,.32,.34)),.18); d=smin(d,throat(p,CUT,.92),.13);
+  vec2 s=vec2(d,MARBLE);
+  // manto de pedra em pregas, cruzado no peito
+  float an=atan(p.x,p.z), fo=.5+.5*sin(an*11.+p.y*3.2+2.2*noise(p*1.5)), dr=d-.022-.050*pow(fo,1.6)*(1.-.6*smoothstep(1.7,1.95,p.y)); float nk=p.z>0.?p.y-1.52-1.05*q.x:p.y-2.12; dr=smax(dr,nk,.03); s=U(s,vec2(dr*.8,MANTLE));
+  float sk=cone(p*vec3(1.,1.,1.12),vec3(0,.62,-.02),vec3(0,-.60,-.02),.34,.60)-.060*pow(.5+.5*sin(an*12.+1.6*noise(p*1.4)),1.5); sk=max(max(sk,p.y-.62),-(p.y+.40+.20*noise(vec3(p.x*5.,1.,p.z*5.)))); s=U(s,vec2(sk*.75,MANTLE));
+  // coração à mostra, atravessado por cinco adagas
+  float ho=ell(p-vec3(0,1.33,.38),vec3(.205,.235,.24))+.08*(noise(p*9.)-.5); s=dig(s,ho,.02,GORE); vec3 H=vec3(.0,1.32,.305); float hr=ell(p-H,vec3(.135,.155,.110)); hr=smin(hr,cone(p,H+vec3(.01,.08,0),H+vec3(-.04,.23,-.02),.050,.034),.04); hr=smin(hr,cone(p,H+vec3(.04,.08,0),H+vec3(.10,.20,-.03),.040,.028),.04); s=U(s,vec2(hr-.010*ridge(p*13.),WAX));
+  for(float i=0.;i<5.;i++){ float a=(i-2.)*.60+.06, z=.42+.10*mod(i,2.); s=U(s,dagger(p,H+vec3(sin(a)*.05,cos(a)*.05,.05),normalize(vec3(sin(a),cos(a)*.92,z)),.33+.05*mod(i,2.))); }
+  // rosário na cintura
+  float ro=9.; float ar=an*22./6.28318; vec3 w=p; float R=length(p.xz*vec2(1.,1.18)); ro=length(vec3((fract(ar)-.5)*R*6.28318/22.,p.y-.64+.05*cos(an),d-.075))-.028; s=U(s,vec2(ro*.75,THREAD)); for(float i=0.;i<9.;i++){ vec3 c=vec3(.20+.012*i,.58-.085*i,.36+.010*i); s=U(s,vec2(sph(p-c,.026),THREAD)); } s=U(s,vec2(min(cone(p,vec3(.312,-.17,.455),vec3(.320,-.47,.455),.026,.008),cone(p,vec3(.245,-.245,.455),vec3(.385,-.245,.455),.022,.022)),RUST));
+  // rachaduras no colo
+  if(p.z>0.&&s.y==MARBLE){ float c=min(seg2(p.xy,vec2(.05,1.60),vec2(.16,1.80)),seg2(p.xy,vec2(.16,1.80),vec2(.12,1.98)))+.010*noise(p*20.); s.x+=.026*smoothstep(.014,.004,c); if(c<.010) s.y=DARK; }
+  return s;
+}`,
+  arm: `
+vec2 body(vec3 p){
+  vec3 el=vec3(.17,-1.10,-.05), wr=vec3(.20,-2.06,.13); float d=armBase(p,el,wr,.138,.112); vec2 s=vec2(d,MARBLE);
+  // a pedra soltou no antebraço
+  float br=ell(p-vec3(.22,-1.66,.14),vec3(.12,.25,.16))+.08*(noise(p*9.)-.5); s.x=max(s.x,-br); s=U(s,vec2(max(d+.034+.014*noise(p*20.),br-.04),GORE)); s=U(s,vec2(max(cone(p,el,wr,.040,.034),br-.02),BONE));
+  // mão de estátua, sem dois dedos
+  vec2 h=hand(p-wr-vec3(0,-.03,.02),1.02,.052,.02,MARBLE,9.); h.y=MARBLE; vec3 g=p-wr; h.x=max(h.x,-box(g-vec3(-.140,-.985,.10),vec3(.158,.44+.03*noise(p*16.),.5),.0)); s=SU(s,h,.04);
+  s=U(s,vec2(min(cone(p,wr+vec3(-.155,-.50,.05),wr+vec3(-.180,-.71,.11),.013,.010),cone(p,wr+vec3(-.045,-.50,.05),wr+vec3(-.040,-.66,.11),.013,.010)),RUST));
+  // manga em pregas até abaixo do cotovelo
+  float an=atan(p.x-.13,p.z+.02), sl=min(cone(p,vec3(-.02,.05,0),el,.20,.185),cone(p,el,mix(el,wr,.34)+vec3(.03,0,-.02),.185,.235)); sl-=.034*pow(.5+.5*sin(an*9.+p.y*4.+2.*noise(p*1.8)),1.6); sl=max(sl,-(p.y+1.36-.10*sin(an)+.07*noise(vec3(p.x*6.,1.,p.z*6.)))); s=U(s,vec2(sl*.78,MANTLE));
+  // contas enroladas no punho e a adaga-crucifixo pendurada
+  float a2=atan(p.x-wr.x,p.z-wr.z+.02), y2=p.y-wr.y-.10-.05*sin(a2); float hh=fract(y2/.062-a2/6.28318+.5)-.5; float on=length(vec3((fract(a2*13./6.28318)-.5)*.055,hh*.062,length((p-wr).xz+vec2(0,.02))-.088))-.023; on=max(on,abs(y2)-.085); s=U(s,vec2(on*.7,THREAD));
+  vec3 cr=wr+vec3(.13,.03,.05); s=U(s,vec2(min(cone(p,cr,cr+vec3(.03,-.17,.03),.009,.009),min(cone(p,cr+vec3(.03,-.17,.03),cr+vec3(.045,-.56,.02),.027,.006),cone(p,cr+vec3(-.045,-.26,.03),cr+vec3(.112,-.25,.03),.021,.021))),BRASS));
+  return s;
+}`,
+  leg: `
+vec2 body(vec3 p){
+  vec3 kn=vec3(.08,-1.10,.07), an=vec3(.08,-2.16,-.02); float an0=atan(p.x-.05,p.z);
+  vec2 s=vec2(cone(p,kn,an,.120,.085),MARBLE); s=SU(s,foot(p-an-vec3(0,-.02,.02),.092,.015,MARBLE,4.),.05); if(s.y==CLAW) s.y=MARBLE;
+  // saia de pedra, partida na barra; é larga para dentro, então as duas pernas juntas formam uma saia só
+  float f=pow(.5+.5*sin(an0*9.+1.8*noise(p*1.5)+p.y*.5),1.5), r=cone(p,vec3(-.02,.05,0),vec3(-.01,-1.10,.03),.285,.270); r=smin(r,cone(p,vec3(-.01,-1.10,.03),vec3(.0,-2.20,.0),.270,.340),.10); r-=.050*f*smoothstep(.0,-.5,p.y); r=max(r,-(p.y+2.08-.16*noise(vec3(p.x*5.+3.,2.,p.z*5.)))); r=max(r,-(r+.075));
+  float br=ell(p-vec3(.15,-2.02,.32),vec3(.15,.34,.24))+.09*(noise(p*8.+4.)-.5); s=U(s,vec2(max(r,-br)*.8,MANTLE));
+  if(p.z>0.&&s.y==MANTLE){ float c=min(seg2(p.xy,vec2(.10,-1.68),vec2(.02,-1.36)),min(seg2(p.xy,vec2(.02,-1.36),vec2(.15,-1.12)),seg2(p.xy,vec2(.15,-1.12),vec2(.10,-.86))))+.012*noise(p*18.); s.x+=.028*smoothstep(.014,.004,c); if(c<.010) s.y=DARK; }
+  s.x=max(s.x,-(p.y+2.50)); return s;
+}`,
+};

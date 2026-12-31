@@ -14,7 +14,7 @@ const HEIGHT = { torso: HIP, armL: HIP - 216, armR: HIP - 216, legL: HIP, legR: 
 export const JOINT = Object.fromEntries(Object.keys(SIDE).map((k) => [k, [CX + SIDE[k], HEIGHT[k]]]));
 
 /** O pescoço é do tronco. Aqui, a que altura acima do quadril ele encontra a cabeça. Ali não há costura: a nuca se dissolve na pele do tronco. */
-export const NECK = { remendo: 294, planta: 288, brejo: 284, fungo: 290, lata: 282, corda: 296, mergulho: 286, volt: 290, gosma: 285, abobora: 290, mumia: 293, diabrete: 300 };
+export const NECK = { remendo: 294, planta: 288, brejo: 284, fungo: 290, lata: 282, corda: 296, mergulho: 286, volt: 290, gosma: 285, abobora: 290, mumia: 293, diabrete: 300, idolo: 296, harpia: 292, dolorosa: 288 };
 export const neckY = (torso) => HIP - NECK[torso];
 
 /** O ombro também é do tronco. O braço se costura abaixo dele, neste ponto (para fora e para baixo da junta), e é em volta dele que gira. */

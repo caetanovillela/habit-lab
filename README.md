@@ -7,7 +7,7 @@ Rastreador de hábitos dentro de uma sala de cirurgia abandonada. Cada hábito c
 - **Registros** dentro do hábito: fotos, anotações e medida (peso, por exemplo), com gráfico e comparação da primeira foto com a última
 - **Tarefas do dia**: o que não foi feito passa para hoje
 - **Câmara de foco** de 5 a 180 minutos, com quatro fases que mudam a sala e rendem mais: Pomodoro (até 25), Colmeia (26 a 59), Relojoaria (60 a 89) e Destilaria (90 ou mais)
-- **12 monstros, 48 peças**: cabeça, tronco, braços e pernas se misturam livremente, com tintas e giro de 360°
+- **15 monstros, 60 peças**: cabeça, tronco, braços e pernas se misturam livremente, com tintas e giro de 360°
 - **Progresso**: calendário de energia, foco da semana, recordes por hábito
 - **Contas** com e-mail e senha, sincronizadas entre aparelhos (Firebase)
 

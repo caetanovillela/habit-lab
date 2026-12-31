@@ -10,7 +10,7 @@ import { spinControls, whenReady } from './spin.js';
 
 export const partName = (p) => `${t(KIND_NAME[p.kind])} · ${t(MONSTERS[p.monster].name)}`;
 export const partRank = (p) => `${t(R.TIERS[p.tier].name)} · ${t(R.SCIENCES[p.sci].name)}`;
-const partsFor = (kind) => PARTS.filter((p) => p.kind === kind);
+const partsFor = (kind) => PARTS.filter((p) => p.kind === kind).sort((a, b) => a.tier - b.tier); // primeiro as que liberam antes
 const cost = (sci, n) => `<span class="cost ${sci}">${icon(sci)}${n}</span>`;
 
 export function workshop(app) {

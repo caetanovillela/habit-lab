@@ -16,7 +16,7 @@ uniform float uMask;     // 1: só a máscara da área que recebe tinta; 2: onde
 uniform vec3 uA, uB, uC, uE; // cores: principal, segunda, tecido, brilho
 out vec4 outColor;
 
-const float FLESH=1., FLESH2=2., GORE=3., BONE=4., EYE=5., THREAD=6., RUST=7., BRASS=8., CLOTH=9., WOOD=10., CLAW=11., GLOW=12., BAND=13., GLASS=14., STRAW=15., SLIME=16., FUR=17., PORCE=18., DARK=19., FUNGUS=20., SCREEN=21., COAT=22., WAX=23., TOMATO=24., LEAF=25., HAIR=26., RING=27.;
+const float FLESH=1., FLESH2=2., GORE=3., BONE=4., EYE=5., THREAD=6., RUST=7., BRASS=8., CLOTH=9., WOOD=10., CLAW=11., GLOW=12., BAND=13., GLASS=14., STRAW=15., SLIME=16., FUR=17., PORCE=18., DARK=19., FUNGUS=20., SCREEN=21., COAT=22., WAX=23., TOMATO=24., LEAF=25., HAIR=26., RING=27., LEATHER=28., PLUME=29., MARBLE=30., MANTLE=31., RAVEN=32.;
 
 vec4 gEye[4];   // centro e raio de cada olho
 vec3 gLook[4];  // para onde olha
@@ -167,6 +167,10 @@ vec2 dig(vec2 s, float hole, float k, float m){ float o=s.x; s.x=smax(s.x,-hole,
 float wraps(vec3 p, float f){ float a=atan(p.x,p.z+.02); float t=p.y*f+.40*sin(a+p.y*1.7)+.5*noise(p*2.5); float k=fract(t); return .030*k*smoothstep(1.,.88,k)+.006*noise(vec3(a*3.,t*8.,1.)); }
 /** Corrente de elos alternados. */
 float chain(vec3 p, vec3 a, vec3 b, float n, float r){ vec3 ba=b-a; float L=length(ba); vec3 u=ba/L; vec3 w=normalize(cross(u,vec3(.01,.02,1.))), v=cross(w,u); vec3 q=p-a; float t=dot(q,u), i=clamp(floor(t/L*n),0.,n-1.); float d=9.; for(float k=-1.;k<=1.;k++){ float j=clamp(i+k,0.,n-1.); float y=t-(j+.5)*L/n; float x=dot(q,w), z=dot(q,v); if(mod(j,2.)>.5){ float s=x; x=z; z=s; } float hh=L/n*.34; y-=clamp(y,-hh,hh); d=min(d,length(vec2(length(vec2(x,y))-r,z))-r*.36); } return d; }
+/** Fileiras de penas sobrepostas em volta de um eixo vertical: quanto a superfície sobe. n penas por volta (inteiro), h de altura cada fileira. */
+float plumes(vec3 p, float n, float h, float amp){ float j=floor(p.y/h), t=fract(p.y/h), u=fract(atan(p.x,p.z)*n/6.28318+.5*mod(j,2.)+.3*h11(j+9.))-.5; return amp*smoothstep(0.,.14,t-2.4*u*u)*(1.12-t)*(1.-.4*smoothstep(.07,.0,abs(u))); }
+/** Adaga cravada: t é a ponta, u a direção do cabo. */
+vec2 dagger(vec3 p, vec3 t, vec3 u, float len){ vec3 g=t+u*len, w=normalize(cross(u,vec3(0,0,1))); vec2 s=vec2(cone(p,t,g,.010,.034),RUST); s=U(s,vec2(min(cone(p,g-w*.095,g+w*.095,.020,.020),sph(p-g-u*.21,.034)),BRASS)); return U(s,vec2(cone(p,g,g+u*.19,.022,.026)-.004*sin(dot(p-g,u)*150.),THREAD)); }
 /** Engrenagem no plano XY. */
 float gear(vec3 p, float R, float th, float n){ float a=atan(p.y,p.x), l=length(p.xy); float tooth=smoothstep(-.25,.25,cos(a*n)); float d=max(l-R*(.86+.16*tooth),abs(p.z)-th); d=max(d,-(l-R*.22)); float sp=abs(mod(a+.4,1.2566)-.6283)*l; return max(d,-max(max(l-R*.66,R*.34-l),.045*R/.2-sp)); }
 /** Cabo curvo em três trechos. */
@@ -270,6 +274,10 @@ float bump(vec3 p, float id){
   if(id==FUNGUS) return .014*fbm(p*12.)+.006*noise(p*50.);
   if(id==SLIME) return .022*fbm(p*vec3(7,3.5,7))+.010*ridge(p*vec3(9,5,9));
   if(id==CLAW) return .004*noise(p*vec3(40,10,40));
+  if(id==LEATHER) return .007*ridge(p*vec3(8,13,8))+.003*ridge(p*vec3(24,30,24))+.0015*noise(p*80.);
+  if(id==PLUME) return .018*noise(p*vec3(44,6,44))+.007*noise(p*vec3(96,16,96));
+  if(id==RAVEN) return .012*noise(p*vec3(34,2.6,34))+.005*noise(p*vec3(84,8,84));
+  if(id==MARBLE||id==MANTLE) return .007*fbm(p*9.)-.010*smoothstep(.974,.996,ridge(p*2.3+5.+.3*noise(p*7.)))*smoothstep(.50,.62,noise(p*1.7+9.))+.0025*noise(p*52.);
   if(id==PORCE) return -.010*smoothstep(.972,.996,ridge(p*3.1+2.+.25*noise(p*9.)))+.002*noise(p*30.);
   return 0.;
 }
@@ -309,6 +317,13 @@ void surface(vec3 q, float id, float cav, out vec3 a, out float sp, out float gl
   else if(id==WAX){ a=mix(vec3(.150,.017,.013),vec3(.060,.008,.008),n2); a=mix(a,vec3(.26,.07,.04),smoothstep(.62,.8,n3)*.3); sp=1.1; gl=40.; }
   else if(id==TOMATO){ a=mix(vec3(.56,.050,.022),vec3(.36,.018,.012),n1); a=mix(a,vec3(.50,.20,.05),smoothstep(.55,.75,fbm(q*2.3+17.))*.55); a=mix(a,vec3(.07,.05,.03),smoothstep(.66,.80,fbm(q*4.+31.))*.8); sp=1.5; gl=60.; }
   else if(id==HAIR){ a=mix(vec3(.52,.48,.40),vec3(.13,.11,.09),noise(q*vec3(34,2.8,34))); a*=.50+.75*n2; a=mix(a,vec3(.20,.15,.08),smoothstep(.55,.8,n1)*.6); sp=.12; gl=14.; }
+  else if(id==LEATHER){ a=mix(vec3(.034,.030,.031),vec3(.012,.011,.012),n2); a=mix(a,vec3(.115,.085,.062),smoothstep(.66,.84,n3*.55+n2*.55)*.55); sp=1.35; gl=44.; }
+  else if(id==PLUME){ a=mix(vec3(.040,.043,.052),vec3(.150,.138,.124),noise(q*vec3(46,5,46))); a*=.50+.85*n2; a=mix(a,vec3(.10,.055,.035),smoothstep(.55,.75,n1)*.5); sp=.34; gl=16.; }
+  else if(id==RAVEN){ a=mix(vec3(.007,.006,.008),vec3(.044,.037,.036),noise(q*vec3(38,2.6,38))); a*=.6+.7*n2; sp=.42; gl=24.; }
+  else if(id==MARBLE||id==MANTLE){ // mármore de cemitério; no manto sobra um resto de tinta
+    a=mix(uA*1.55,uA*1.05,n2); if(id==MANTLE) a=mix(uC*(1.05+.95*n2),uA*.95,.16+.34*smoothstep(.56,.76,fbm(q*11.+50.)));
+    a=mix(a,vec3(.17,.18,.19),smoothstep(.90,.985,ridge(q*vec3(1.7,1.1,1.7)+n1*1.3))*.55); a=mix(a,vec3(.045,.035,.028),smoothstep(.974,.996,ridge(q*2.3+5.+.3*noise(q*7.)))*smoothstep(.50,.62,noise(q*1.7+9.)));
+    a=mix(a,vec3(.085,.070,.048),smoothstep(.46,.72,n1+cav*.35)*.72); a=mix(a,vec3(.040,.040,.032),smoothstep(.58,.82,noise(vec3(q.x*12.,q.y*1.1,q.z*12.)))*.62); a=mix(a,vec3(.13,.14,.07),smoothstep(.70,.82,noise(q*7.+20.))*.35); sp=.38; gl=38.; }
   else if(id==LEAF){ a=mix(vec3(.10,.15,.045),vec3(.055,.06,.03),n2); sp=.2; }
   else if(id==GLASS){ a=vec3(.02,.035,.035); sp=2.2; gl=90.; }
   else if(id==DARK){ a=vec3(.018,.013,.012); sp=.05; }
@@ -331,7 +346,7 @@ void surface(vec3 q, float id, float cav, out vec3 a, out float sp, out float gl
   }
 }
 
-float dyed(float id){ return id==FLESH||id==BRASS||id==SLIME||id==FUR||id==CLOTH||id==BAND||id==FUNGUS||id==PORCE||id==WOOD||id==COAT?1.:id==RUST?.8:id==FLESH2||id==STRAW?.7:0.; }
+float dyed(float id){ return id==FLESH||id==BRASS||id==SLIME||id==FUR||id==CLOTH||id==BAND||id==FUNGUS||id==PORCE||id==WOOD||id==COAT||id==PLUME||id==MARBLE||id==MANTLE?1.:id==RUST||id==LEATHER?.8:id==FLESH2||id==STRAW?.7:0.; }
 
 vec4 render(vec2 uv){
   // Marcha, normal, cavidade, oclusão e sombra dividem um laço e uma única chamada de map():

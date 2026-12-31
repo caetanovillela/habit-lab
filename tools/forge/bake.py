@@ -16,7 +16,7 @@ import pathlib, shutil, subprocess, sys, tempfile, time
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 ART = pathlib.Path(__file__).resolve().parents[2] / "art"
 KINDS = ["head", "torso", "arm", "leg"]
-ALL = "remendo planta brejo fungo lata corda mergulho volt gosma abobora mumia diabrete".split()
+ALL = "remendo planta brejo fungo lata corda mergulho volt gosma abobora mumia diabrete idolo harpia dolorosa".split()
 draft = "--draft" in sys.argv and "--world" not in sys.argv  # o cenário só tem versão final
 WINDOWS, LIMIT = 4, 55 if draft else 170  # janelas em paralelo; segundos por peça até reabrir a janela
 names = [a for a in sys.argv[1:] if not a.startswith("--")] or ALL

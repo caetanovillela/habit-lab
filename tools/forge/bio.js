@@ -300,3 +300,71 @@ vec2 body(vec3 p){
   return s;
 }`,
 };
+
+/** Harpia: rosto de gente num corpo de ave de rapina, o cabelo sempre no vento. */
+export const harpia = {
+  nape: [.34, 'FLESH'], cap: 'PLUME',
+  colors: { A: '#a59c90', B: '#7d6a48', C: '#2b2a2e', E: '#ffb040' },
+  head: `
+vec2 body(vec3 p){
+  p.xz*=rot(.20); p.xy*=rot(-.05); vec3 q=ab(p);
+  float d=ell(p-vec3(0,1.05,-.07),vec3(.37,.46,.43)); d=smin(d,ell(p-vec3(0,.74,.12),vec3(.225,.32,.24)),.15); d=smin(d,ell(q-vec3(.195,.86,.24),vec3(.09,.055,.10)),.07); d=smin(d,ell(p-vec3(0,.475,.23),vec3(.085,.07,.09)),.07); d=smax(d,-ell(q-vec3(.235,.67,.32),vec3(.075,.14,.11)),.08);
+  d=smin(d,ell(q-vec3(.15,1.085,.32),vec3(.12,.034,.06)),.05); d=smax(d,-ell(q-vec3(.160,.965,.42),vec3(.112,.092,.13)),.05); d=smin(d,cone(p,vec3(0,1.07,.33),vec3(0,.86,.49),.040,.050),.05);
+  vec2 s=vec2(d,FLESH);
+  // o nariz endurece e vira bico
+  float bk=min(cone(p,vec3(0,.90,.45),vec3(0,.765,.560),.052,.038),cone(p,vec3(0,.765,.560),vec3(0,.655,.525),.038,.005)); s=SU(s,vec2(bk,CLAW),.02);
+  // boca fina, dentes de agulha
+  s=dig(s,ell(p-vec3(0,.600,.40),vec3(.110,.026,.16)),.012,GORE); s=U(s,vec2(teeth(p,vec3(0,.622,.335),.09,.022,1.1,.034,.009,-1.,6.),BONE)); s=U(s,vec2(teeth(p,vec3(0,.580,.332),.08,.022,1.1,.030,.009,1.,2.),BONE));
+  // olheira escura e olho de ave
+  if(p.z>.05&&(s.y==FLESH||s.y==FLESH2)&&length((q.xy-vec2(.160,.955))*vec2(1.,1.15))+.05*(noise(p*16.)-.5)<.118) s.y=DARK;
+  for(float k=-1.;k<=1.;k+=2.){ vec3 e=vec3(.157*k,.960,.285); eyeAt(p,e,.094,vec3(.04*k,-.02,1),vec3(.62,.30,.045),0.); s=U(s,vec2(sph(p-e,.094),EYE)); }
+  // penas nas têmporas e em volta do queixo
+  for(float i=0.;i<9.;i++){ float r=h11(i*3.3+4.), t=i/8.; vec3 A=mix(vec3(.335,1.14,.10),vec3(.14,.47,.12),t)+vec3(.02*r,0,-.10*r), B=A+vec3(.115-.05*t,-.24-.07*r,-.05); s=U(s,vec2(cone(q,A,B,.050,.006)*.85,PLUME)); }
+  // cabelo preto puxado pelo vento
+  float hc=ell(p-vec3(0,1.09,-.11),vec3(.405,.475,.455)); hc=max(hc,dot(p-vec3(0,1.36,.17),vec3(0,-.48,.88))); hc=max(hc,.44+.14*noise(p*vec3(18.,1.,18.))-p.y); s=U(s,vec2(hc*.85,RAVEN));
+  for(float i=0.;i<17.;i++){ float r=h11(i*2.7+1.), h=h11(i*5.3+3.), t=i/16.; vec3 A=vec3(-.26+.50*h,1.55-.24*t-.50*h*h,.10-.42*r), B=A+vec3(.36+.10*r,.05-.26*t,-.10), C=B+vec3(.30+.12*h,-.06-.20*t+.10*r,-.06), D=C+vec3(.18+.16*r,.10-.34*t*h,.02); s=U(s,vec2(min(cone(p,A,B,.066,.050),min(cone(p,B,C,.050,.030),cone(p,C,D,.030,.004)))*.85,RAVEN)); }
+  for(float i=0.;i<4.;i++){ float r=h11(i*3.1+8.); s=U(s,vec2(min(cone(p,vec3(-.10-.08*i,1.50-.05*i,.12-.12*i),vec3(-.37-.03*i,1.02,.14-.15*i),.046,.036),cone(p,vec3(-.37-.03*i,1.02,.14-.15*i),vec3(-.26-.05*i,.46+.14*r,.16-.14*i),.036,.005))*.85,RAVEN)); }
+  return s;
+}`,
+  torso: `
+vec2 body(vec3 p){
+  vec3 q=ab(p); float d=ell(p-vec3(0,1.36,-.03),vec3(.60,.62,.42)); d=smin(d,cone(q,vec3(.10,1.95,-.11),vec3(.68,1.80,-.05),.17,.14),.14); d=shoulder(d,q,1.03,.175); d=smin(d,ell(p-vec3(0,1.38,.20),vec3(.17,.46,.24)),.12); d=smin(d,ell(p-vec3(0,.62,-.04),vec3(.34,.52,.25)),.18); d=smin(d,ell(p-vec3(0,.06,-.03),vec3(.48,.34,.36)),.16); d=smin(d,throat(p,CUT,.90),.13);
+  // peito e barriga nus, costelas marcadas; o resto é pena
+  float ry=p.y+.42*q.x*q.x, rm=smoothstep(.72,.86,p.y)*smoothstep(1.46,1.30,p.y)*smoothstep(.04,.13,q.x)*smoothstep(-.1,.1,p.z), bare=ell(p-vec3(.02,1.02,.42),vec3(.30,.66,.36))+.15*(noise(p*vec3(8.,5.,8.))-.5);
+  float sk=d-.034*rm*pow(.5+.5*cos(ry*41.),1.6); if(p.z>0.) sk+=carve(p.xy,vec2(0,1.66),vec2(0,.40),.026,.022); vec2 s=vec2(sk,FLESH);
+  float up=smoothstep(2.02,1.80,p.y+.07*noise(p*12.)), f=d-(.012+plumes(p,20.,.150,.074))*up; if(bare>0.&&up>.05) s=U(s,vec2(f*.72,PLUME));
+  // gola e ombreiras de penas compridas
+  for(float i=0.;i<9.;i++){ float a=-.15+i*.41, r=h11(i*2.9+6.); vec3 A=vec3(sin(a)*.26,1.98-.03*cos(a),cos(a)*.22-.07), B=A+vec3(sin(a)*(.24+.06*r),.10-.20*step(0.,cos(a)),cos(a)*.17); s=U(s,vec2(cone(q,A,B,.058,.007)*.85,PLUME)); }
+  for(float i=0.;i<5.;i++){ float r=h11(i*4.1+2.); vec3 A=vec3(.62+.05*i,1.90-.05*i,.12-.10*i), B=A+vec3(.24+.03*i,.17-.07*i+.05*r,-.05); s=U(s,vec2(cone(q,A,B,.070,.008)*.85,PLUME)); }
+  // asas recolhidas nas costas
+  float wg=ell(q-vec3(.40,1.30,-.36),vec3(.25,.52,.13)); s=SU(s,vec2((wg-plumes((q-vec3(.40,0,-.36)),14.,.17,.05))*.75,PLUME),.06);
+  for(float i=0.;i<6.;i++){ float r=h11(i*3.9+5.); vec3 A=vec3(.22+.085*i,1.16+.05*i,-.44), B=vec3(.10+.105*i,-.30+.13*i+.08*r,-.45-.03*i); s=U(s,vec2(cone(q,A,B,.074,.014)*.85,PLUME)); }
+  // anca de penas caídas
+  for(float i=0.;i<9.;i++){ float a=i*.393, r=h11(i*2.3+9.); vec3 A=vec3(sin(a)*.44,.16,cos(a)*.31-.03), B=vec3(sin(a)*.54,-.36-.16*r,cos(a)*.37-.03); s=U(s,vec2(cone(q,A,B,.100,.014)*.85,PLUME)); }
+  // anilha de criador, com o número raspado
+  s=U(s,vec2(chain(p,vec3(-.20,1.92,.20),vec3(.0,1.60,.42),6.,.026),RUST)); s=U(s,vec2(chain(p,vec3(.20,1.92,.20),vec3(.0,1.60,.42),6.,.026),RUST)); s=U(s,vec2(max(length(p.xy-vec2(0,1.53))-.070,abs(p.z-.445)-.012)*.9,BRASS));
+  return s;
+}`,
+  arm: `
+vec2 body(vec3 p){
+  vec3 el=vec3(.19,-1.08,-.06), wr=vec3(.20,-2.06,.14); float d=armBase(p,el,wr,.132,.114); vec2 s=vec2(d,FLESH2);
+  // antebraço de escama, como canela de ave
+  float ft=smoothstep(-1.28,-1.46,p.y); if(p.y<-1.1){ float k=fract(p.y*8.+.25*sin(atan(p.x-.2,p.z)*3.)); s.x-=ft*.020*smoothstep(0.,.25,k)*smoothstep(1.,.6,k); }
+  vec3 c=mix(vec3(0),el,clamp(p.y/el.y,0.,1.)); float up=smoothstep(-1.52,-1.30,p.y+.10*noise(p*11.)); s=U(s,vec2((d-(.010+plumes(p-vec3(c.x,0,c.z),13.,.150,.066))*up-.03*up)*.75,up>.1?PLUME:FLESH2));
+  // o que restou da asa: penas longas para fora
+  for(float i=0.;i<8.;i++){ float r=h11(i*3.7+3.), t=i/7.; vec3 A=(t<.55?mix(vec3(.06,-.36,-.08),el+vec3(.08,0,-.06),t/.55):mix(el+vec3(.08,0,-.06),mix(el,wr,.62)+vec3(.06,0,-.06),(t-.55)/.45)), B=A+vec3(.20+.13*sin(t*3.1)+.05*r,-.34-.34*sin(t*2.6)-.10*r,-.12); s=U(s,vec2(min(cone(p,A,mix(A,B,.6),.052,.046),cone(p,mix(A,B,.6),B,.046,.006))*.85,PLUME)); }
+  s=SU(s,hand(p-wr-vec3(0,-.03,.02),1.12,.054,.27,FLESH2,5.),.05);
+  s=U(s,vec2(max(abs(length((p-wr).xz-vec2(.0,-.02))-.098)-.016,abs(p.y-wr.y-.14)-.058),RUST));
+  return s;
+}`,
+  leg: `
+vec2 body(vec3 p){
+  // coxa de penas, canela fina de ave, quatro dedos com garras
+  vec3 kn=vec3(.10,-1.00,.16), an=vec3(.09,-2.30,-.02); float th=cone(p,vec3(0,.04,0),kn,.262,.128); th=smin(th,ell(p-vec3(.05,-.40,.04),vec3(.25,.46,.26)),.12); vec3 c=mix(vec3(0),kn,clamp(p.y/kn.y,0.,1.)); vec2 s=vec2((th-plumes(p-vec3(c.x,0,c.z),15.,.160,.070))*.75,PLUME);
+  for(float i=0.;i<8.;i++){ float a=i*.785, r=h11(i*2.1+7.); vec3 A=kn+vec3(sin(a)*.10,.16,cos(a)*.10), B=kn+vec3(sin(a)*.19,-.30-.16*r,cos(a)*.19-.03); s=U(s,vec2(cone(p,A,B,.070,.010)*.85,PLUME)); }
+  float sh=cone(p,kn,an,.090,.062); sh=smin(sh,ell(p-kn,vec3(.115,.13,.115)),.06); float k=fract(p.y*9.+.2*sin(atan(p.x-.09,p.z)*2.)); sh-=.016*smoothstep(0.,.25,k)*smoothstep(1.,.6,k);
+  for(float i=0.;i<4.;i++){ float a=i<3.?-.42+.62*i:3.35, l=i<3.?.27-.03*abs(i-1.):.17; vec3 D=vec3(sin(a),0,cos(a)), A=an+vec3(0,-.02,0), B=an+D*l+vec3(0,-.045,0), C=an+D*l*1.85+vec3(0,-.135,0); sh=smin(sh,cone(p,A,B,.066,.054),.05); sh=smin(sh,sph(p-B,.062),.03); sh=smin(sh,cone(p,B,C,.052,.038),.03); s=U(s,vec2(min(cone(p,C,C+D*.09+vec3(0,.030,0),.036,.026),cone(p,C+D*.09+vec3(0,.030,0),C+D*.19+vec3(0,-.045,0),.026,.004)),CLAW)); }
+  s=U(s,vec2(sh*.9,FLESH2)); s=U(s,vec2(max(abs(length(p.xz-vec2(.092,.02))-.100)-.015,abs(p.y+1.94)-.060),BRASS));
+  s.x=max(s.x,-(p.y+2.50)); return s;
+}`,
+};

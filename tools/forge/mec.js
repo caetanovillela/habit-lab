@@ -289,3 +289,79 @@ vec2 body(vec3 p){
   return s;
 }`,
 };
+
+/** Ídolo: rock industrial de 1996. Espartilho ortopédico, luvas compridas, aparelho nas pernas e a asa que não abriu. */
+export const idolo = {
+  nape: [.30, 'FLESH'], cap: 'FLESH',
+  colors: { A: '#b3aaa0', B: '#857e76', C: '#2c2529', E: '#ff5040' },
+  head: `
+vec2 body(vec3 p){
+  p.xz*=rot(-.16); p.xy*=rot(.07); vec3 q=ab(p);
+  // rosto comprido, encovado, sem sobrancelhas
+  float d=ell(p-vec3(0,1.06,-.08),vec3(.39,.47,.45)); d=smin(d,ell(p-vec3(0,.70,.12),vec3(.25,.36,.27)),.16); d=smin(d,ell(q-vec3(.205,.85,.23),vec3(.10,.055,.11)),.07); d=smin(d,ell(p-vec3(0,.42,.25),vec3(.10,.085,.10)),.08);
+  d=smax(d,-ell(q-vec3(.250,.65,.33),vec3(.085,.16,.13)),.08); d=smin(d,ell(q-vec3(.15,1.105,.32),vec3(.13,.040,.07)),.05); d=smax(d,-ell(q-vec3(.158,.985,.43),vec3(.108,.080,.13)),.05);
+  d=smin(d,cone(p,vec3(0,1.05,.34),vec3(0,.81,.455),.034,.052),.05); d=smin(d,ell(q-vec3(.045,.795,.42),vec3(.032,.028,.035)),.03);
+  d=smin(d,ell(q-vec3(.40,.93,-.05),vec3(.045,.13,.085)),.04);
+  vec2 s=vec2(d,FLESH); if(noise(p*2.6+vec3(1,4,2))>.66) s.y=FLESH2;
+  // boca aberta pelo afastador de metal, dentes lixados
+  s=dig(s,ell(p-vec3(0,.575,.43),vec3(.122,.074,.20)),.02,GORE); s=U(s,vec2(teeth(p,vec3(0,.640,.355),.10,.031,1.1,.050,.0165,-1.,4.),BONE)); s=U(s,vec2(teeth(p,vec3(0,.508,.350),.09,.031,1.1,.046,.0155,1.,8.),RUST));
+  // tinta preta borrada em volta dos olhos e da boca
+  if(p.z>.05&&s.y!=GORE&&s.y!=BONE&&s.y!=RUST){ float e=length((q.xy-vec2(.158,.975))*vec2(1.,1.25)); e=min(e,seg2(p.xy,vec2(-.17,.95),vec2(-.20,.66))+.105); e=min(e,seg2(p.xy,vec2(.15,.95),vec2(.13,.74))+.110); float m=length((p.xy-vec2(0,.575))*vec2(.66,1.))+.035; m=min(m,seg2(p.xy,vec2(.09,.58),vec2(.25,.68))+.095); if(min(e,m)+.055*(noise(p*17.)-.5)<.135) s.y=DARK; }
+  vec3 g=p-vec3(0,.575,.395+.10*-abs(p.x)); s=U(s,vec2((length(vec2(length(g.xy*vec2(.62,1.))-.080,g.z))-.0105)*.8,BRASS)); s=U(s,vec2(min(cone(q,vec3(.125,.575,.385),vec3(.34,.66,.10),.010,.010),sph(q-vec3(.128,.575,.385),.021)),BRASS));
+  // um olho escuro, um leitoso
+  for(float k=-1.;k<=1.;k+=2.){ vec3 e=vec3(.155*k,.980,.290); eyeAt(p,e,.092,vec3(.05*k,.03,1),vec3(.10,.065,.045),k<0.?0.:1.); s=U(s,vec2(sph(p-e,.092),EYE)); }
+  // cabelo preto escorrido, repartido ao meio
+  float hc=ell(p-vec3(0,1.09,-.12),vec3(.425,.480,.470)); hc=max(hc,dot(p-vec3(0,1.40,.13),vec3(0,-.50,.87))); hc=max(hc,.40+.16*noise(p*vec3(20.,1.,20.))-p.y); s=U(s,vec2(hc*.85,RAVEN));
+  for(float i=0.;i<14.;i++){ float r=h11(i*2.3+5.), h=h11(i*4.7+1.), k=mod(i,2.)<.5?-1.:1., t=floor(i*.5)/6.; vec3 A=vec3(k*(.07+.30*t),1.555-.30*t*t,.14-.36*t), B=vec3(k*(.335+.12*t+.04*r),1.00+.05*r,.17-.38*t), C=vec3(k*(.285+.17*t+.09*(h-.3)),-.02+.36*h,.18-.34*t); s=U(s,vec2(min(cone(p,A,B,.062,.050),cone(p,B,C,.050,.007))*.85,RAVEN)); }
+  return s;
+}`,
+  torso: `
+vec2 body(vec3 p){
+  vec3 q=ab(p); float d=ell(p-vec3(0,1.42,-.04),vec3(.56,.57,.37)); d=smin(d,cone(q,vec3(.10,1.96,-.11),vec3(.66,1.82,-.05),.15,.12),.13); d=shoulder(d,q,.98,.165);
+  d=smin(d,ell(q-vec3(.25,1.56,.22),vec3(.22,.12,.11)),.09); d=smin(d,ell(p-vec3(0,.66,-.04),vec3(.30,.52,.22)),.18); d=smin(d,ell(p-vec3(0,.04,-.02),vec3(.47,.30,.33)),.16); d=smin(d,throat(p,CUT,.92),.13);
+  float ry=p.y+.42*q.x*q.x, rm=smoothstep(1.02,1.12,p.y)*smoothstep(1.54,1.40,p.y)*smoothstep(.05,.14,q.x)*smoothstep(-.25,.05,p.z); d-=.036*rm*pow(.5+.5*cos(ry*41.),1.6); if(p.z>0.) d+=carve(p.xy,vec2(0,1.72),vec2(0,1.15),.03,.026)-carve(q.xy,vec2(.07,1.86),vec2(.56,1.93),.034,.030);
+  vec2 s=vec2(d,FLESH); if(noise(p*2.1+vec3(6,2,3))>.63) s.y=FLESH2;
+  s=sutured(s,p,vec2(-.30,1.70),vec2(-.10,1.46),.012,5.,.0);
+  // espartilho ortopédico: couro, barbatanas, cordão na frente, cintas com fivela
+  float an=atan(p.x,p.z), top=1.10+.30*q.x*step(0.,p.z)+.12*step(p.z,0.), c=d-.040-.013*pow(.5+.5*cos(an*18.),7.); c=max(max(c,p.y-top),max(.20-.26*q.x*q.x-p.y,q.x-.56)); if(p.z>0.) c=max(c,.040-q.x-.03*(p.y-.6)); s=U(s,vec2(c*.9,LEATHER));
+  float ed=min(abs(p.y-top+.018),abs(p.y-.225+.26*q.x*q.x)); s=U(s,vec2(max(max(ed-.020,abs(d-.052)-.014),.05*step(0.,p.z)-q.x)+max(0.,q.x-.50),BAND));
+  if(p.z>0.){ float ly=mod(p.y,.13)-.065, l=min(abs(ly-p.x*.62),abs(ly+p.x*.62))-.011; s=U(s,vec2(max(max(l,q.x-.095),max(abs(d-.066)-.013,max(p.y-1.06,.27-p.y)))*.8,BAND)); s=U(s,vec2(max(max(length(vec2(q.x-.098,abs(ly)-.060))-.021,abs(d-.064)-.014),max(p.y-1.10,.24-p.y))*.8,BRASS)); }
+  for(float i=0.;i<3.;i++){ float y=.40+.28*i, h=abs(p.y-y-.05*q.x); s=U(s,vec2(max(max(h-.030,abs(d-.074)-.013),.13-q.x)*.9,CLOTH)); if(p.z>0.){ vec2 b=vec2(abs(q.x-.245),h); s=U(s,vec2(max(max(max(b.x-.050,b.y-.052),-max(b.x-.030,b.y-.032)),abs(d-.094)-.014)*.8,BRASS)); } }
+  s=U(s,vec2(max(max(abs(abs(an)-1.12)*.32-.018,abs(d-.066)-.017),max(p.y-1.14,.26-p.y))*.8,RUST));
+  // correias até a coleira de ferro
+  float st=min(seg2(q.xy,vec2(.29,1.12),vec2(.40,1.62)),seg2(q.xy,vec2(.40,1.62),vec2(.15,2.02))); s=U(s,vec2(max(st-.032,abs(d-.016)-.018)*.85,LEATHER)); s=U(s,vec2(max(abs(length(q.xy-vec2(.40,1.62))-.052)-.014,abs(d-.034)-.016)*.8,BRASS));
+  vec2 cr=vec2(length(p.xz-vec2(0,-.055))-.212,p.y-2.16); s=U(s,vec2(max(abs(cr.x)-.020,abs(cr.y)-.056)-.006,RUST)); s=U(s,vec2(torus(p-vec3(0,2.07,.185),.050,.012),BRASS)); for(float i=0.;i<5.;i++){ float a=-1.2+.6*i; s=U(s,vec2(sph(p-vec3(sin(a)*.236,2.16,cos(a)*.236-.055),.022),BRASS)); }
+  // calção de couro
+  float hp=smin(ell(p-vec3(0,.02,-.02),vec3(.56,.36,.38)),ell(q-vec3(.27,-.16,-.01),vec3(.30,.27,.36)),.16); hp=max(hp,-(p.y+.47-.32*max(q.x-.06,0.))); s=U(s,vec2(max(hp-.007*ridge(vec3(p.x*4.,p.y*7.,p.z*4.)),p.y-.20),LEATHER));
+  // asas de ferro nas costas: uma inteira, a outra quebrada
+  float w=min(cone(q,vec3(.20,1.42,-.34),vec3(.27,1.72,-.47),.040,.034),min(cone(q,vec3(.27,1.72,-.47),vec3(.78,2.34,-.54),.038,.031),cone(q,vec3(.78,2.34,-.54),vec3(1.17,2.57,-.47),.031,.012)));
+  for(float i=0.;i<7.;i++){ float t=i/6., r=h11(i*3.7+2.); vec3 A=t<.5?mix(vec3(.36,1.83,-.48),vec3(.78,2.34,-.54),t*2.):mix(vec3(.78,2.34,-.54),vec3(1.13,2.55,-.48),t*2.-1.), B=A+vec3(.03+.09*t,-.80+.10*t-.16*r,-.02); w=min(w,cone(q,A,B,.030,.007)); }
+  if(p.x<0.) w=max(w,-(p.x+.70+.10*noise(p*9.))); s=U(s,vec2(w,RUST)); s=U(s,vec2(min(cyl(q,vec3(.20,1.42,-.26),vec3(.20,1.42,-.40),.085),sph(q-vec3(.27,1.72,-.47),.055)),BRASS)); if(p.z<0.){ float gd=length(p.xy-vec2(sign(p.x)*.20,1.42)); if(s.y==FLESH||s.y==FLESH2) if(gd+.05*noise(p*14.)<.145) s.y=GORE; }
+  return s;
+}`,
+  arm: `
+vec2 body(vec3 p){
+  vec3 el=vec3(.17,-1.10,-.06), wr=vec3(.20,-2.08,.14); float d=armBase(p,el,wr,.128,.114); vec2 s=vec2(d,FLESH); if(noise(p*2.3+vec3(4,1,2))>.62) s.y=FLESH2;
+  float w=d-.018-wraps(p,8.); s=U(s,vec2(max(w,abs(p.y+.80+.10*p.x)-.13-.03*noise(p*12.)),BAND));
+  // luva comprida, com os dedos cortados
+  float g=d-.018-.012*ridge(vec3(p.x*3.,p.y*7.+p.x*3.,p.z*3.)); g=max(g,p.y+1.17+.03*sin(atan(p.x-.17,p.z)*5.)); vec2 h=hand(p-wr-vec3(0,-.03,.02),1.15,.047,.15,LEATHER,3.); if(h.y==LEATHER&&p.y<wr.y-.60+.05*noise(p*18.)){ h.y=FLESH; h.x+=.007; } s=SU(s,h,.05); s=U(s,vec2(g,LEATHER));
+  s=U(s,vec2(max(abs(p.y+1.185+.03*sin(atan(p.x-.17,p.z)*5.))-.028,abs(d-.034)-.014),LEATHER));
+  // aparelho: hastes, argolas e dobradiça no cotovelo
+  float r=9.; for(float k=-1.;k<=1.;k+=2.){ vec3 o=vec3(.175*k,0,.0); r=min(r,min(cone(p,vec3(.10,-.74,-.03)+o,el+o*.92,.017,.017),cone(p,el+o*.92,wr+vec3(0,.16,-.02)+o*.62,.017,.015))); s=U(s,vec2(cyl(p,el+o*.80,el+o*1.08,.052),BRASS)); }
+  for(float i=0.;i<2.;i++){ vec3 c=mix(el,wr,.36+.42*i); r=min(r,length(vec2(length((p-c).xz-vec2(.02,.0))-.150+.030*i,p.y-c.y))-.019); } s=U(s,vec2(r,RUST));
+  return s;
+}`,
+  leg: `
+vec2 body(vec3 p){
+  vec3 kn=vec3(.08,-1.10,.08), an=vec3(.08,-2.12,-.02); float d=legBase(p,kn,an,.222,.150); vec2 s=vec2(d,FLESH); if(noise(p*2.2+vec3(2,5,1))>.60) s.y=FLESH2;
+  // bota de plataforma, cadarço e fivelas
+  float b=cone(p,vec3(.10,-1.42,-.04),an,.178,.130); b=max(b,p.y+1.46+.03*sin(atan(p.x-.09,p.z)*3.)); b=smin(b,cone(p,an+vec3(0,-.10,.0),vec3(.20,-2.26,.33),.135,.112),.12); b=smin(b,ell(p-an-vec3(-.02,-.14,-.07),vec3(.125,.14,.15)),.06); s=U(s,vec2(b-.006*ridge(vec3(p.x*4.,p.y*9.,p.z*4.)),LEATHER));
+  vec3 u=p-vec3(.13,-2.41,.13); u.xz*=rot(.32); float so=box(u,vec3(.150-.03*smoothstep(.1,.4,abs(u.z)),.090,.345),.035); so=max(so,-box(u-vec3(0,-.09,-.06),vec3(.3,.045,.09),.02)); s=U(s,vec2(so,DARK)); s=U(s,vec2(max(box(u,vec3(.156,.092,.351),.035),abs(u.y+.0)-.012),RUST));
+  if(p.z>.0){ float ly=mod(p.y,.11)-.055, x=p.x-mix(.10,.09,.5), l=min(abs(ly-x*.8),abs(ly+x*.8))-.010; s=U(s,vec2(max(max(l,abs(x)-.068),max(abs(b-.010)-.012,max(p.y+1.54,-2.10-p.y)))*.8,BAND)); }
+  for(float i=0.;i<2.;i++){ float h=abs(p.y+1.66+.27*i); s=U(s,vec2(max(h-.027,abs(b-.018)-.012),CLOTH)); s=U(s,vec2(max(max(max(abs(p.x-.215)-.040,h-.046),-max(abs(p.x-.215)-.022,h-.028)),abs(p.z-.08)-.09)*.8,BRASS)); }
+  // aparelho ortopédico
+  float r=9.; for(float k=-1.;k<=1.;k+=2.){ r=min(r,min(cone(p,vec3(.05+.250*k,-.34,.02),kn+vec3(.178*k,0,-.03),.021,.019),cone(p,kn+vec3(.178*k,0,-.03),an+vec3(.165*k,-.04,.0),.019,.017))); s=U(s,vec2(cyl(p,kn+vec3(.150*k,0,-.03),kn+vec3(.212*k,0,-.03),.062),BRASS)); } s=U(s,vec2(r,RUST));
+  s=U(s,vec2(max(min(abs(p.y+.46),abs(p.y+.84))-.052,abs(d-.018)-.018),LEATHER)); s=U(s,vec2(max(max(max(abs(p.x-.12)-.042,min(abs(p.y+.46),abs(p.y+.84))-.060),abs(d-.042)-.012),-p.z),BRASS));
+  s.x=max(s.x,-(p.y+2.50)); return s;
+}`,
+};
