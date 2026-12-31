@@ -1,0 +1,143 @@
+// Tela "Hoje": monstro, energia do dia e lista de hábitos.
+import * as R from '../core/rules.js';
+import { icon, HABIT_ICONS } from '../art/icons.js';
+import { t, plural, dow, dowFull } from '../core/i18n.js';
+import { esc, dialog, confirmBox, flyReward, toast, buzz } from './dom.js';
+import { play } from './sound.js';
+import { newId } from '../core/state.js';
+import { lab, line } from './lab.js';
+import { daysText, openCatalog } from './catalog.js';
+import { mountJournal } from './journal.js';
+import { tasksCard } from './tasks.js';
+import { openTalk } from './guru.js';
+
+export function gauge(ratio, label, value) {
+  return `<div class="gauge${ratio >= 1 ? ' max' : ''}" role="img" aria-label="${esc(`${label}: ${value}`)}"><div class="gauge-text"><span>${esc(label)}</span><b>${esc(value)}</b></div><div class="gauge-bar"><i style="width:${Math.round(ratio * 100)}%"></i></div></div>`;
+}
+
+function row(app, h, day) {
+  const { docs } = app.store, e = R.logEntry(docs, day, h.id), n = e?.n || 0, done = !!e?.done, s = R.streak(docs, h, day);
+  const meta = [h.target > 1 ? t('{0} de {1}', n, h.target) : '', s > 0 ? `<span class="flame">${icon('fogo')}${plural(s, 'dia', 'dias')}</span>` : daysText(h.days)].filter(Boolean).join('<span class="dot"></span>');
+  return `<li class="habit ${h.sci}${done ? ' done' : ''}" data-key="${h.id}">
+    <button class="habit-main" data-act="habit-edit" data-id="${h.id}" aria-label="${esc(t(h.log ? 'Registros de {0}' : 'Editar {0}', h.name))}"><span class="badge">${icon(h.icon)}</span><span class="habit-text"><b>${esc(h.name)}</b><small>${meta}</small></span></button>
+    ${h.log ? `<button class="step" data-act="habit-edit" data-id="${h.id}" aria-label="${esc(t('Registros de {0}', h.name))}" title="${t('Registros')}">${icon('retrato')}</button>` : ''}${h.target > 1 && n > 0 ? `<button class="step" data-act="habit-less" data-id="${h.id}" aria-label="${esc(t('Tirar um de {0}', h.name))}">${icon('menos')}</button>` : ''}
+    <button class="check" data-act="habit-check" data-id="${h.id}" aria-pressed="${done}" aria-label="${esc(done ? t('Desmarcar {0}', h.name) : h.target > 1 ? t('Somar um em {0}, {1} de {2}', h.name, n, h.target) : t('Marcar {0}', h.name))}" style="--fill:${done ? 1 : n / h.target}">${done ? icon('check') : h.target > 1 ? `<b>${n}</b>` : ''}</button>
+  </li>`;
+}
+
+export function home(app) {
+  const { store: { docs }, ui, today } = app, day = ui.day, all = R.habitList(docs);
+  const due = all.filter((h) => R.isScheduled(h, day)), off = all.filter((h) => !R.isScheduled(h, day));
+  const p = R.dayProgress(docs, day), now = R.dayProgress(docs, today);
+  const seed = Number(today.slice(-2)) + now.done;
+  const mood = !all.length ? 'empty' : now.perfect ? 'full' : now.ratio > 0 ? 'some' : 'zero';
+  const days = Array.from({ length: 7 }, (_, i) => R.addDays(today, i - 6));
+  const label = day === today ? t('Hoje') : day === R.addDays(today, -1) ? t('Ontem') : `${dowFull()[R.parseDay(day).getDay()]}, ${R.parseDay(day).getDate()}`;
+
+  return lab(app, { pose: ui.pose, charge: now.ratio, caption: ui.say || line(mood, seed), guru: true, name: app.monsterName() }) + `<section class="panel tasks">
+    <div class="days" role="group" aria-label="${t('Escolher o dia')}">${days.map((k) => {
+      const q = R.dayProgress(docs, k), d = R.parseDay(k);
+      return `<button data-act="day" data-day="${k}" aria-pressed="${k === day}" class="${q.perfect ? 'perfect' : ''}" style="--fill:${q.ratio}" aria-label="${esc(t('{0}, dia {1}: {2} de {3}', dowFull()[d.getDay()], d.getDate(), q.done, q.due))}"><small>${dow()[d.getDay()]}</small><b>${d.getDate()}</b></button>`;
+    }).join('')}</div>
+    <div class="head"><h1>${label[0].toUpperCase() + label.slice(1)}</h1><button class="btn slim soft" data-act="habit-new">${icon('mais')}${t('Novo hábito')}</button></div>
+    ${due.length ? gauge(p.ratio, t('Energia da sala'), p.perfect ? t('Máxima') : t('{0} de {1}', p.done, p.due)) : ''}
+    ${due.length ? `<ul class="habits">${due.map((h) => row(app, h, day)).join('')}</ul>` : `<div class="empty">${all.length ? `<p>${t('Nenhum hábito previsto para este dia.')}</p>` : `<p>${t('Cada hábito cumprido vira essência. Com essência você fabrica as partes do monstro.')}</p><button class="btn" data-act="habit-new">${t('Escolher o primeiro hábito')}</button>`}</div>`}
+    ${off.length ? `<details class="off" data-key="off"><summary>${t(day === today ? 'Fora da agenda de hoje ({0})' : 'Fora da agenda deste dia ({0})', off.length)}</summary><ul>${off.map((h) => `<li><button data-act="habit-edit" data-id="${h.id}"><span class="badge ${h.sci}">${icon(h.icon)}</span>${esc(h.name)}<small>${daysText(h.days)}</small></button></li>`).join('')}</ul></details>` : ''}
+    ${tasksCard(app)}
+  </section>`;
+}
+
+// ---------- janela de hábito ----------
+function habitForm(app, habit, { name = '' } = {}) {
+  const h = habit || { name, icon: 'estrela', sci: 'bio', days: [0, 1, 2, 3, 4, 5, 6], target: 1 };
+  const settings = `<form method="dialog" class="form" data-pane="ajustes">
+    <label class="field">${t('Nome')}<input name="name" required maxlength="60" value="${esc(h.name)}" placeholder="${t('Ex.: ler 10 páginas')}" autocomplete="off"></label>
+    <fieldset><legend>${t('Ciência que ele alimenta')}</legend><div class="sci-pick">${R.SCI.map((s) => `<label class="${s}"><input type="radio" name="sci" value="${s}"${h.sci === s ? ' checked' : ''}><span>${icon(s)}<b>${t(R.SCIENCES[s].name)}</b><small>${t(R.SCIENCES[s].area)}</small></span></label>`).join('')}</div></fieldset>
+    <fieldset><legend>${t('Dias')}</legend><div class="dow">${dow().map((n, i) => `<label><input type="checkbox" name="day" value="${i}"${h.days.includes(i) ? ' checked' : ''} aria-label="${dowFull()[i]}"><span>${n}</span></label>`).join('')}</div></fieldset>
+    <fieldset class="inline"><legend>${t('Vezes por dia')}</legend><div class="stepper"><button type="button" data-step="-1" aria-label="${t('Menos')}">${icon('menos')}</button><input name="target" type="number" inputmode="numeric" min="1" max="99" value="${h.target}" aria-label="${t('Vezes por dia')}"><button type="button" data-step="1" aria-label="${t('Mais')}">${icon('mais')}</button></div></fieldset>
+    <fieldset class="log-pick"><label class="switch"><input type="checkbox" name="log"${h.log ? ' checked' : ''}><span></span><b>${t('Registros com fotos e anotações')}<small>${t('Para acompanhar a evolução, como peso, treino ou desenho.')}</small></b></label>
+      <label class="field unit-pick"${h.log ? '' : ' hidden'}>${t('Medida (opcional)')}<input name="unit" maxlength="10" value="${esc(h.log?.unit || '')}" placeholder="${t('kg, km, páginas…')}" autocomplete="off"></label></fieldset>
+    <fieldset><legend>${t('Ícone')}</legend><div class="icon-pick">${Object.entries(HABIT_ICONS).map(([k, [name]]) => `<label title="${t(name)}"><input type="radio" name="icon" value="${k}"${h.icon === k ? ' checked' : ''} aria-label="${t(name)}"><span>${icon(k)}</span></label>`).join('')}</div></fieldset>
+    ${habit && R.habitList(app.store.docs).length > 1 ? `<fieldset class="inline"><legend>${t('Posição na lista')}</legend><div class="stepper"><button type="button" data-move="-1" aria-label="${t('Subir')}">${icon('sobe')}</button><button type="button" data-move="1" aria-label="${t('Descer')}">${icon('desce')}</button></div></fieldset>` : ''}
+    <p class="error" role="alert" hidden></p>
+    <div class="row end">${habit ? `<button type="button" class="btn danger" data-del>${t('Apagar')}</button><span class="grow"></span>` : ''}<button type="button" class="btn quiet" data-close="">${t('Cancelar')}</button><button class="btn">${habit ? t('Salvar') : t('Criar hábito')}</button></div>
+  </form>`;
+  let clean = () => {};
+  const d = dialog(`<div class="dlg-head"><h2>${habit ? esc(habit.name) : t('Criar hábito')}</h2><button class="x" data-close="" aria-label="${t('Fechar')}">${icon('fechar')}</button></div>
+    ${habit?.log ? `<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="registros">${t('Registros')}</button><button role="tab" aria-selected="false" data-tab="ajustes">${t('Ajustes')}</button></div><div class="journal" data-pane="registros"></div>` : ''}${settings}`, { cls: 'tall', onClose: () => clean() });
+  const f = d.querySelector('form[data-pane=ajustes]'), err = f.querySelector('.error'), journal = d.querySelector('.journal');
+  if (journal) {
+    f.hidden = true;
+    clean = mountJournal(journal, app, habit.id);
+    d.querySelector('.tabs').addEventListener('click', (e) => {
+      const { tab } = e.target.dataset;
+      if (!tab) return;
+      d.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
+      d.querySelectorAll('[data-pane]').forEach((x) => { x.hidden = x.dataset.pane !== tab; });
+      d.scrollTop = 0;
+    });
+  }
+  // `form.target` é um atributo do próprio formulário: use sempre `elements`.
+  f.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { const i = f.elements.target; i.value = Math.max(1, Math.min(99, (Number(i.value) || 1) + Number(b.dataset.step))); }));
+  f.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => { const c = moveHabit(app.store.docs, habit.id, Number(b.dataset.move)); if (c.length) { app.store.apply(c); play('pulse'); } }));
+  f.elements.log.addEventListener('change', (e) => { f.querySelector('.unit-pick').hidden = !e.target.checked; });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(f), days = data.getAll('day').map(Number);
+    if (!days.length) { err.textContent = t('Escolha pelo menos um dia da semana.'); err.hidden = false; return; }
+    const { id, t: _, log, ...old } = habit ? find(app, habit.id) : {};
+    const value = { ...old, name: data.get('name').trim(), icon: data.get('icon'), sci: data.get('sci'), days, target: Math.max(1, Math.min(99, Math.round(Number(data.get('target')) || 1))), created: habit?.created || app.today, order: old.order ?? Date.now(), ...(data.get('log') && { log: { unit: data.get('unit').trim() } }) };
+    if (!value.name) { err.textContent = t('Dê um nome ao hábito.'); err.hidden = false; return; }
+    app.store.apply([{ doc: 'habits', key: id || newId(), value }]);
+    d.close();
+    if (value.log && !log) toast(t('Toque no hábito para guardar fotos e anotações.'));
+  });
+  f.querySelector('[data-del]')?.addEventListener('click', async () => {
+    d.close();
+    if (await confirmBox({ title: t('Apagar "{0}"?', habit.name), text: t('Ele sai da lista e do histórico por hábito. A essência que você já ganhou com ele continua sua.'), ok: t('Apagar hábito'), danger: true })) {
+      const { id, t: _, ...rest } = habit;
+      app.store.apply([{ doc: 'habits', key: id, value: { ...rest, del: true } }]);
+      toast(t('Hábito apagado.'));
+    }
+  });
+}
+
+/** Troca o hábito de lugar com o vizinho, regravando só as posições que mudam. */
+function moveHabit(docs, id, by) {
+  const list = R.habitList(docs), i = list.findIndex((h) => h.id === id), j = i + by;
+  if (i < 0 || j < 0 || j >= list.length) return [];
+  const orders = list.map((h, k) => (h.order ?? 0) + k / 1000); // desempata posições iguais
+  [list[i], list[j]] = [list[j], list[i]];
+  return list.map((h, k) => ({ h, order: orders[k] })).filter(({ h, order }) => h.order !== order).map(({ h: { id: key, t: _, ...h }, order }) => ({ doc: 'habits', key, value: { ...h, order } }));
+}
+const find = (app, id) => ({ id, ...app.store.docs.habits[id] });
+
+export function progress(app, id, delta, el) {
+  const { docs } = app.store, h = find(app, id), day = app.ui.day, e = R.logEntry(docs, day, id), n = e?.n || 0;
+  const next = e?.done && delta > 0 ? (h.target > 1 ? h.target - 1 : 0) : n + delta;
+  const before = R.wallet(docs), res = R.setProgress(docs, h, day, next);
+  app.store.apply(res.changes);
+  if (res.finished) {
+    play('pulse'); buzz(30);
+    flyReward(el, res.reward);
+    app.react('jolt', line('done', Math.floor(Math.random() * 99)), 1500);
+    const after = R.wallet(app.store.docs);
+    if (res.perfect) app.celebrate({ type: 'day', day, level: after.level > before.level ? after.level : 0 }, 900);
+    else if (after.level > before.level) app.celebrate({ type: 'level', level: after.level }, 900);
+  } else if (next > n) play('pulse');
+  else { play('undo'); if (e?.done) app.react('', line('undo', n)); }
+}
+
+export const homeActions = {
+  day: (app, d) => { app.ui.day = d.day; app.render(); },
+  'habit-new': (app) => openCatalog(app, { create: (name) => habitForm(app, null, { name }), ask: () => openTalk(app) }),
+  'habit-edit': (app, d) => habitForm(app, find(app, d.id)),
+  'habit-check': (app, d, el) => progress(app, d.id, 1, el),
+  'habit-less': (app, d, el) => progress(app, d.id, -1, el),
+  rename: (app) => {
+    const d = dialog(`<form method="dialog" class="form"><h2>${t('Nome do monstro')}</h2><label class="field">${t('Nome')}<input name="n" required maxlength="24" value="${esc(app.monsterName())}" autocomplete="off"></label><div class="row end"><button type="button" class="btn quiet" data-close="">${t('Cancelar')}</button><button class="btn">${t('Salvar')}</button></div></form>`, { cls: 'small' });
+    const f = d.querySelector('form');
+    f.elements.n.select();
+    f.addEventListener('submit', (e) => { e.preventDefault(); const v = f.elements.n.value.trim(); if (v) { app.store.apply([{ doc: 'profile', key: 'name', value: { v } }]); d.close(); } });
+  },
+};

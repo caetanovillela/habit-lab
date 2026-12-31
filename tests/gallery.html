@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Galeria de peças</title>
+<link rel="stylesheet" href="../css/app.css">
+<style>#g{display:flex;flex-wrap:wrap;gap:4px;padding:8px}.m{position:relative;height:var(--h,420px);aspect-ratio:640/864;background:radial-gradient(#39352b,#0a0908 70%)}.m .monster{left:0;translate:none}.m p{position:absolute;left:8px;bottom:4px;z-index:2}</style>
+<base href="../"><div id="g"></div>
+<!-- ?m=lata,volt filtra · ?mix embaralha as peças · ?dye=%23a8502a tinge · ?shut fecha os olhos · ?h=600 altura · ?hold braços dobrados -->
+<script type="module">
+import { MONSTERS, SLOTS, monsterHtml } from '../js/art/monster.js';
+const q = new URLSearchParams(location.search), ids = Object.keys(MONSTERS), only = q.get('m')?.split(',') || ids;
+document.body.style.setProperty('--h', `${q.get('h') || 420}px`);
+document.getElementById('g').innerHTML = only.map((m) => {
+  const look = Object.fromEntries(Object.entries(SLOTS).map(([s, x], i) => [s, { v: `${q.has('mix') ? ids[(ids.indexOf(m) + i * 5) % ids.length] : m}-${x.kind}`, dye: q.get('dye') }]));
+  return `<div class="m"><div class="monster" data-pose="${q.get('pose') || ''}">${monsterHtml(look, { closed: q.has('shut'), hold: q.has('hold') })}</div><p>${q.has('mix') ? '' : MONSTERS[m].name}</p></div>`;
+}).join('');
+</script>

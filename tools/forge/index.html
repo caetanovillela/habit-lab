@@ -1,0 +1,108 @@
+<!doctype html><meta charset="utf-8"><title>Forja</title>
+<style>body{margin:0;background:radial-gradient(#2c302b,#0b0c0b);color:#bbb;font:13px system-ui;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}canvas{height:var(--h,360px)}pre{color:#f88;white-space:pre-wrap;width:100%}</style>
+<script type="module">
+import { render, stats } from './forge.js';
+const q = new URLSearchParams(location.search), files = { ...(await import('./bio.js')) };
+for (const f of ['mec', 'alq']) try { Object.assign(files, await import(`./${f}.js`)); } catch { /* ainda não existe */ }
+import { MONSTERS } from '/js/art/monster.js';
+import { BOX, GURU, HOLD, JAR, JOINT, STAGE, SIDE, SPIN, TURN, yawOf } from '/js/art/rig.js';
+const seamOf = (m) => ['bio', 'mec', 'alq'].indexOf(MONSTERS[m].sci); // a costura é da ciência do monstro
+const from = (m, k) => m.split(/[ +]/)[['head', 'torso', 'arm', 'leg'].indexOf(k)] ?? m; // ?m=a+b+c+d mistura: cabeça, tronco, braços, pernas
+const spinBox = (k) => [-SPIN.half[k], BOX[k][1], SPIN.half[k] * 2, BOX[k][3]];
+document.body.style.setProperty('--h', (q.get('h') || 360) + 'px');
+window.done = false; const t0 = performance.now();
+// ?m=a,b monta o corpo inteiro de cada monstro; &f=6,12 mostra essas vistas do giro
+for (const m of (q.get('m') || '').split(',').filter(Boolean)) for (const f of (q.get('f') || '0').split(',').map(Number)) {
+  const S = Number(q.get('s') || 1), o = document.createElement('canvas'), g = o.getContext('2d'); o.width = STAGE.w * S * .8; o.height = STAGE.h * S; document.body.append(o);
+  const yaw = yawOf(f), far = Math.sin(yaw) > .3 ? 'R' : Math.sin(yaw) < -.3 ? 'L' : '', legs = [['legL', 'leg', 1], ['legR', 'leg']], arms = [['armL', 'arm', 1], ['armR', 'arm']];
+  if (far !== 'L') legs.reverse(); // a de trás primeiro
+  const back = arms.filter(([s]) => s.at(-1) === far), order = [...legs, ...back, ['torso', 'torso'], ...arms.filter((a) => !back.includes(a)), ['head', 'head']];
+  for (const [slot, k, flip] of order) {
+    const [bx, by, bw] = spinBox(k), jy = JOINT[slot][1], jx = STAGE.w / 2 + SIDE[slot] * Math.cos(yaw);
+    try { const M = from(m, k), c = await render({ body: files[M][k], kind: k, seam: seamOf(M), box: spinBox(k), yaw, colors: files[M].colors, scale: S, aa: 2, flip: !!flip, shut: q.has('shut') }); g.drawImage(c, (flip ? jx - bx - bw : jx + bx) * S - STAGE.w * S * .1, (jy + by) * S); }
+    catch (e) { const p = document.createElement('pre'); p.textContent = m + '-' + slot + '\n' + e.message.slice(0, 900); document.body.append(p); }
+  }
+}
+for (const id of (q.get('p') || '').split(',').filter(Boolean)) {
+  const [m, k] = id.split('-');
+  try { const c = await render({ body: files[m][k], kind: k, seam: seamOf(m), box: q.has('hold') ? HOLD : BOX[k], bend: +q.has('hold'), colors: files[m].colors, scale: Number(q.get('s') || 1.4), aa: Number(q.get('aa') || 2), flip: q.has('flip'), shut: q.has('shut'), mask: q.has('mask') }); document.body.append(c); }
+  catch (e) { console.error(e); const p = document.createElement('pre'); p.textContent = id + '\n' + e.message.slice(0, 1500); document.body.append(p); }
+}
+// ?bake=remendo-arm,... grava as imagens finais; &draft=1 grava só um rascunho em art/zz-*.png
+if (q.has('bake')) for (const id of q.get('bake').split(',')) {
+  const [m, k] = id.split('-'), draft = q.has('draft'), base = { body: files[m][k], kind: k, seam: seamOf(m), box: BOX[k], colors: files[m].colors };
+  const put = async (name, c, type = 'webp', quality = .86) => {
+    const b = await new Promise((r) => c.toBlob(r, `image/${type}`, quality));
+    await fetch(`/art/${name}.${type}`, { method: 'PUT', body: b });
+  };
+  const save = async (name, opts, type, quality) => put(name, await render({ ...base, ...opts }), type, quality);
+  // Tira com a cabeça em vários ângulos, da esquerda para a direita; o quadro do meio é de frente.
+  const film = async (name, opts, quality) => {
+    const strip = document.createElement('canvas'), g = strip.getContext('2d');
+    for (let i = 0; i < TURN.frames; i++) { const c = await render({ ...base, ...opts, yaw: (i - (TURN.frames - 1) / 2) * TURN.step }); if (!i) { strip.width = c.width * TURN.frames; strip.height = c.height; } g.drawImage(c, i * c.width, 0); }
+    await put(name, strip, 'webp', quality);
+  };
+  // Folha do giro: 24 vistas da peça inteira, em grade.
+  const spin = async (name, opts, quality) => {
+    const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
+    for (let i = 0; i < SPIN.frames; i++) { const c = await render({ ...base, ...opts, box: spinBox(k), yaw: yawOf(i) }); if (!i) { sheet.width = c.width * SPIN.cols; sheet.height = c.height * SPIN.rows; } g.drawImage(c, (i % SPIN.cols) * c.width, Math.floor(i / SPIN.cols) * c.height); }
+    await put(name, sheet, 'webp', quality);
+  };
+  try {
+    if (draft) await save(`zz-${id}`, { scale: 1, aa: Number(q.get('aa') || 1) }, 'png');
+    else {
+      if (k === 'arm' || k === 'leg') await save(`${id}-l`, { flip: true, scale: 1.6, aa: 3 });
+      if (k === 'arm') { const hold = { bend: 1, box: HOLD, scale: 1.4, aa: 3 }; await save(`${id}-hold`, hold); await save(`${id}-hold-l`, { ...hold, flip: true }); await save(`${id}-hold-m`, { ...hold, mask: true, scale: .8, aa: 2 }, 'webp', .5); }
+      if (k === 'head') { await save(`${id}-shut`, { shut: true, scale: 1.6, aa: 3 }); await film(`${id}-turn`, { scale: 1.2, aa: 2 }, .74); await film(`${id}-turn-m`, { mask: true, scale: .5, aa: 2 }, .5); }
+      await save(`${id}-m`, { mask: true, scale: .8, aa: 2 }, 'webp', .5);
+      await spin(`${id}-spin`, { scale: 1.1, aa: 2 }, .76); await spin(`${id}-spin-m`, { mask: true, scale: .4, aa: 2 }, .4);
+      if (k === 'arm' || k === 'leg') await spin(`${id}-spin-l`, { flip: true, scale: 1.1, aa: 2 }, .76);
+      await save(id, { scale: 1.6, aa: 3 });
+    }
+  } catch (e) { await fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: e.message.slice(0, 1500) }); }
+}
+// ?extra=guru-head,guru-body,chamber-1,jar,wordmark,icon grava guru, câmara de foco e marca; &draft=1 vai para art/zz-*.png
+if (q.has('extra')) {
+  const G = await import('./guru.js'), C = await import('./chamber.js'), L = await import('./logo.js'), draft = q.has('draft'), k = draft ? .6 : 1;
+  const put = async (name, c, quality = .88) => { const b = await new Promise((r) => c.toBlob(r, draft ? 'image/png' : 'image/webp', quality)); await fetch(`/art/${draft ? 'zz-' : ''}${name}.${draft ? 'png' : 'webp'}`, { method: 'PUT', body: b }); };
+  const row = async (list) => { const o = document.createElement('canvas'), g = o.getContext('2d'); for (const [i, opts] of list.entries()) { const c = await render(opts); if (!i) { o.width = c.width * list.length; o.height = c.height; } g.drawImage(c, i * c.width, 0); } return o; };
+  for (const id of q.get('extra').split(',')) try {
+    const [name, n] = id.split('-');
+    if (name === 'guru') {
+      const base = { body: G.guru[n], colors: G.guru.colors, kind: 'guru', box: GURU[n], scale: 1.35 * k, aa: draft ? 1 : 3 };
+      // quadros da cabeça: parado, boca meio aberta, aberta, piscando, virando para um lado (3) e para o outro (3)
+      await put(id, n === 'body' ? await render(base) : await row([{}, { bend: .5 }, { bend: 1 }, { shut: true }, ...[-.09, -.18, -.27, .09, .18, .27].map((yaw) => ({ yaw }))].map((o) => ({ ...base, ...o }))), .74);
+    } else if (name === 'chamber') await put(id, await render({ src: C.chamber(Number(n)), on: 1, box: [-700, -738, 1400, 780], scale: draft ? .7 : 1, aa: draft ? 1 : 2, tile: 50 }), .84);
+    else if (name === 'jar') await put(id, await row([0, 1].map((bend) => ({ body: C.jar.body, colors: C.jar.colors, kind: 'jar', bend, box: JAR, scale: 2 * k, aa: 3 }))));
+    else await put(id, await render({ body: L[name].body, colors: L[name].colors, kind: name, box: L[name].box, scale: (name === 'icon' ? 4 : 1.4) * k, aa: draft ? 1 : 3 }), .92);
+  } catch (e) { await fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: String(e.stack || e.message).slice(0, 1800) }); }
+}
+// ?world=room-off,tank,... grava o cenário e o granulado
+if (q.has('world')) {
+  const W = await import('./world.js');
+  for (const id of q.get('world').split(',')) try {
+    const [name, state] = id.split('-'), w = W[name];
+    let c;
+    if (name === 'room') c = await render({ src: w.src, on: +(state === 'on'), box: [-700, -738, 1400, 780], scale: 1, aa: 2, tile: 50 });
+    else if (name === 'tank') c = await render({ body: w.body, colors: w.colors, kind: 'tank', box: [-350, 0, 700, 900], scale: .9, aa: 2 });
+    else {
+      const [sw, sh] = w.size;
+      c = await render({ src: w.src, box: [0, 0, sw, sh], scale: 1, aa: 1, tile: 256 });
+    }
+    const type = w.type || 'webp', b = await new Promise((r) => c.toBlob(r, `image/${type}`, .86));
+    await fetch(`/art/${id}.${type}`, { method: 'PUT', body: b });
+  } catch (e) { await fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: e.message.slice(0, 1500) }); }
+}
+// ?sheet=nome grava a folha de prova em art/nome.png; os erros vão junto.
+if (q.has('sheet')) {
+  const cs = [...document.querySelectorAll('canvas')], W = cs.reduce((a, c) => a + c.width + 8, 8), H = Math.max(60, ...cs.map((c) => c.height)) + 16;
+  const o = document.createElement('canvas'), g = o.getContext('2d'); o.width = Math.max(W, 900); o.height = H;
+  const gr = g.createRadialGradient(o.width / 2, H / 2, 10, o.width / 2, H / 2, o.width / 1.6); gr.addColorStop(0, '#343a33'); gr.addColorStop(1, '#0b0c0b'); g.fillStyle = gr; g.fillRect(0, 0, o.width, H);
+  let x = 8; for (const c of cs) { g.drawImage(c, x, H - c.height - 8); x += c.width + 8; }
+  g.fillStyle = '#f88'; g.font = '12px monospace';
+  [...document.querySelectorAll('pre')].flatMap((e) => e.textContent.split('\n')).forEach((l, i) => g.fillText(l.slice(0, 140), 6, 14 + i * 14));
+  g.fillText(JSON.stringify(stats, (k, v) => typeof v === 'number' ? Math.round(v) : v), o.width - 460, 14);
+  const b = await new Promise((r) => o.toBlob(r, 'image/png')); await fetch(`/art/${q.get('sheet')}.png`, { method: 'PUT', body: b });
+}
+window.done = Math.round(performance.now() - t0); document.title = 'pronto ' + window.done;
+</script>
