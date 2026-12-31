@@ -96,8 +96,8 @@ test('peças: preço, nível e saldo', () => {
 });
 
 test('foco: quanto mais longa a fase, mais cada minuto rende', () => {
-  eq([25, 26, 60, 61, 90, 91].map((m) => R.phaseOf(m).id), [1, 2, 2, 3, 3, 4]);
-  eq([1, 25, 45, 60, 90, 120].map(R.focusReward), [0, 10, 21, 28, 50, 81]);
+  eq([25, 26, 59, 60, 89, 90].map((m) => R.phaseOf(m).id), [1, 2, 2, 3, 3, 4]);
+  eq([1, 25, 45, 60, 90, 120].map(R.focusReward), [0, 10, 21, 33, 61, 81]);
   for (let m = 2; m <= 180; m++) if (R.focusReward(m) < R.focusReward(m - 1)) throw new Error(`${m} min rende menos que ${m - 1}`);
 });
 
@@ -272,7 +272,7 @@ test('giro: de frente não muda nada, de lado some um braço, de costas os lados
 
 test('giro: cada peça tem sua folha, e a máscara só entra quando há tinta', () => {
   const look = starterLook('lata');
-  eq(spinUrls(look), ['head', 'torso', 'arm', 'arm', 'leg', 'leg'].map((k, i) => `art/lata-${k}-spin${i === 2 || i === 4 ? '-l' : ''}.webp`));
+  eq(spinUrls(look), ['head', 'torso', 'arm', 'arm', 'leg', 'leg'].map((k, i) => `art/lata-${k}-spin${i === 2 || i === 4 ? '-l' : ''}.webp`).concat('art/lata-torso-far.webp'));
   look.armL = { v: 'volt-arm', dye: '#74753a' };
   eq(spinUrls(look).filter((u) => u.includes('volt')), ['art/volt-arm-spin-l.webp', 'art/volt-arm-spin-m.webp']);
 });

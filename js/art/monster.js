@@ -1,5 +1,5 @@
 // Catálogo de peças e montagem do monstro. As imagens vêm da forja (tools/forge).
-import { BOX, HOLD, JAR, STAGE, JOINT, SIDE, SPIN, yawOf } from './rig.js';
+import { BOX, HOLD, JAR, STAGE, JOINT, SEW, SIDE, SPIN, neckY, yawOf } from './rig.js';
 import { t } from '../core/i18n.js';
 export { STAGE };
 
@@ -56,11 +56,21 @@ const dyeLayer = (id, dye, flip, film = '') => {
   return `<i class="dye" style="background:${dye};mix-blend-mode:${mode};-webkit-mask-image:${mask};mask-image:${mask}${flip ? ';transform:scaleX(-1)' : ''}"></i>`;
 };
 
-/** Jarro de tomates na frente da barriga: vidro, tomates até `--fill` e a armação por cima. */
-export const jarHtml = () => { const [x, y, w, h] = JAR, k = 0.98, cx = STAGE.w / 2, cy = JOINT.torso[1] - 72; return `<span class="jar" style="left:${pct((cx + x * k) / STAGE.w)};top:${pct((cy + y * k) / STAGE.h)};width:${pct((w * k) / STAGE.w)};aspect-ratio:${w}/${h}"><i class="jar-fill"></i><i class="jar-rim"></i></span>`; };
+// O vidro de cada objeto, nas medidas de JAR. O pote de tomates tem o dele no CSS.
+const GLASS = {
+  honey: '<rect x="-52" y="-88" width="104" height="174" rx="9"/><path class="shine" d="M43 -70V40"/>',
+  hourglass: '<path d="M-42 -93C-52 -50 -50 -30 -6 -5C-50 20 -52 40 -42 83H42C52 40 50 20 6 -5C50 -30 52 -50 42 -93Z"/><path class="shine" d="M37 -80C41 -54 38 -40 27 -28M27 20C37 32 40 46 38 66"/>',
+  flask: '<path d="M-15 -95V-27A58 58 0 1 0 15 -27V-95Z"/><path class="shine" d="M8 -88V-34M33 -8A48 48 0 0 1 46 36"/>',
+};
+/** O que o monstro segura na câmara (jar, honey, hourglass ou flask): conteúdo até `--fill`, vidro e a armação por cima. */
+export const propHtml = (kind) => {
+  const [x, y, w, h] = JAR, k = 0.98, cx = STAGE.w / 2, cy = JOINT.torso[1] - 72;
+  const glass = GLASS[kind] ? `<svg viewBox="${JAR.join(' ')}" aria-hidden="true"><defs><linearGradient id="vidro"><stop stop-color="#fff" stop-opacity=".42"/><stop offset=".22" stop-color="#fff" stop-opacity=".10"/><stop offset=".76" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".34"/></linearGradient></defs>${GLASS[kind]}</svg>` : '';
+  return `<span class="prop ${kind}" style="left:${pct((cx + x * k) / STAGE.w)};top:${pct((cy + y * k) / STAGE.h)};width:${pct((w * k) / STAGE.w)};aspect-ratio:${w}/${h}"><i class="fill"></i>${kind === 'hourglass' ? '<i class="fill rest"></i><b></b>' : ''}${glass}<i class="rim"></i></span>`;
+};
 
 /** Miniatura de uma peça, recortada na parte que tem desenho. */
-const VIEW = { head: [-128, -256, 256, 256], torso: [-110, -282, 220, 336], arm: [-46, -40, 113, 440], leg: [-51, -30, 123, 382] };
+const VIEW = { head: [-128, -224, 256, 256], torso: [-122, -332, 244, 384], arm: [-46, 14, 113, 386], leg: [-51, -30, 123, 382] };
 export function partThumb(id, { flip = false } = {}) {
   const kind = PART[id].kind, [bx, by, bw, bh] = BOX[kind], [vx, vy, vw, vh] = VIEW[kind];
   const left = flip ? (bx + bw - vx - vw) : vx - bx;
@@ -82,7 +92,8 @@ export function lookOf(docs) {
 
 // ---------- giro ----------
 const spinFile = (id, flip) => `art/${id}-spin${flip ? '-l' : ''}.webp`;
-export const spinUrls = (look) => [...new Set(Object.entries(SLOTS).flatMap(([slot, s]) => { const { v, dye } = look[slot]; return [spinFile(v, s.flip), ...(dye ? [`art/${v}-spin-m.webp`] : [])]; }))];
+const farFile = (torso) => `art/${torso}-far.webp`; // onde a costura do braço de trás aparece, em cada vista
+export const spinUrls = (look) => [...new Set(Object.entries(SLOTS).flatMap(([slot, s]) => { const { v, dye } = look[slot]; return [spinFile(v, s.flip), ...(dye ? [`art/${v}-spin-m.webp`] : [])]; }).concat(farFile(look.torso.v)))];
 
 /** Atributos do monstro numa vista do giro: qual quadro mostrar e que lado do corpo fica atrás. De frente, nada. */
 export function spinView(frame) {
@@ -98,11 +109,12 @@ function spinLayer(s, flip, id, dye) {
   return `<span class="spin" style="left:${pct(left / bw)};width:${pct((half * 2) / bw)}"><img alt="" draggable="false" src="${spinFile(id, flip)}">${tint}</span>`;
 }
 
-function piece(slot, look, shut, spin, hold) {
-  const s = SLOTS[slot], flip = !!s.flip, { v, dye } = look[slot], bent = hold && s.kind === 'arm', [bx, by, bw, bh] = bent ? HOLD : BOX[s.kind], [jx, jy] = JOINT[slot];
-  const x = flip ? jx - (bx + bw) : jx + bx, ox = flip ? (bx + bw) / bw : -bx / bw;
-  const style = `left:${pct(x / STAGE.w)};top:${pct((jy + by) / STAGE.h)};width:${pct(bw / STAGE.w)};aspect-ratio:${bw}/${bh};transform-origin:${pct(ox)} ${pct(-by / bh)}${SIDE[slot] ? `;--off:${pct(SIDE[slot] / bw)}` : ''}`;
-  if (bent) return `<span class="piece ${slot}" style="${style}"><img alt="" draggable="false" src="art/${v}-hold${flip ? '-l' : ''}.webp">${dyeLayer(v, dye, flip, '-hold')}</span>`;
+function piece(slot, look, shut, spin, hold, over) {
+  const s = SLOTS[slot], flip = !!s.flip, { v, dye } = look[slot], bent = hold && s.kind === 'arm', [bx, by, bw, bh] = bent ? HOLD : BOX[s.kind], [jx, jy = neckY(PART[look.torso.v].monster)] = JOINT[slot];
+  const [sx, sy] = s.kind === 'arm' ? SEW : [0, 0], x = flip ? jx - (bx + bw) : jx + bx, ox = (flip ? bx + bw - sx : sx - bx) / bw;
+  const style = `left:${pct(x / STAGE.w)};top:${pct((jy + by) / STAGE.h)};width:${pct(bw / STAGE.w)};aspect-ratio:${bw}/${bh};transform-origin:${pct(ox)} ${pct((sy - by) / bh)}${SIDE[slot] ? `;--off:${pct(SIDE[slot] / bw)}` : ''}`;
+  if (over) return `<span class="piece ${slot} over" style="${style};--far:url(${new URL(farFile(look.torso.v), document.baseURI)})">${spinLayer(s, flip, v, dye)}</span>`; // só a costura, por cima do ombro
+  if (bent) return `<span class="piece ${slot}" style="${style}"><img alt="" draggable="false" src="art/${v}-hold${flip ? '-l' : ''}.webp">${dyeLayer(v, dye, false, flip ? '-hold-l' : '-hold')}</span>`; // cada mão pega numa altura, então cada lado tem a sua máscara
   const img = `<img alt="" draggable="false" src="${partUrl(v, { flip, shut })}">${dyeLayer(v, dye, flip)}`;
   // O braço dobra no cotovelo; a cabeça de olhos abertos é uma tira de ângulos (ver idle.js).
   const body = s.kind === 'arm' ? `<span class="up">${img}</span><span class="fore">${img}</span>`
@@ -112,8 +124,8 @@ function piece(slot, look, shut, spin, hold) {
 
 /** HTML do monstro inteiro; o contêiner precisa da classe `monster`. `closed` fecha os olhos e apaga as brasas; `spin` inclui as vistas do giro; `hold` dobra os braços em volta do que vier em `prop`. */
 export function monsterHtml(look, { closed = false, spin = false, hold = false, prop = '' } = {}) {
-  const p = (slot) => piece(slot, look, closed && slot === 'head', spin, hold);
-  return `<div class="legs">${p('legL')}${p('legR')}</div><div class="upper">${p('torso')}${prop}${p('armL')}${p('armR')}${p('head')}</div>`;
+  const p = (slot, over) => piece(slot, look, closed && slot === 'head', spin, hold, over);
+  return `<div class="legs">${p('legL')}${p('legR')}</div><div class="upper">${p('torso')}${prop}${p('armL')}${p('armR')}${spin ? p('armL', true) + p('armR', true) : ''}${p('head')}</div>`;
 }
 
 export const describeLook = (look) => Object.entries(SLOTS).map(([slot, s]) => `${t(s.name)}: ${t(MONSTERS[PART[look[slot].v].monster].name)}`).join('; ');

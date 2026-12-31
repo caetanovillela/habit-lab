@@ -3,9 +3,10 @@
   python tools/serve.py 5180                      (deixe rodando em outro terminal)
   python tools/forge/bake.py                      todas as peças, versão final
   python tools/forge/bake.py lata bode-head       só algumas
+  python tools/forge/bake.py lata-arm-hold        só os braços segurando o objeto do foco
   python tools/forge/bake.py --draft lata         rascunho rápido em art/zz-*.png
-  python tools/forge/bake.py --world              sala do monstro e tanque
-  python tools/forge/bake.py --extra              guru, câmara de foco, jarro e marca
+  python tools/forge/bake.py --world              sala do monstro e granulado
+  python tools/forge/bake.py --extra              guru, câmaras de foco, o que ele segura nelas e marca
 
 Usa o Vulkan porque o compilador do Direct3D leva minutos em cada peça, e desliga o
 vigia da GPU porque ele derruba o navegador quando uma compilação passa de 10 s.
@@ -17,10 +18,10 @@ ART = pathlib.Path(__file__).resolve().parents[2] / "art"
 KINDS = ["head", "torso", "arm", "leg"]
 ALL = "remendo planta brejo fungo lata corda mergulho volt gosma abobora mumia diabrete".split()
 draft = "--draft" in sys.argv and "--world" not in sys.argv  # o cenário só tem versão final
-WINDOWS, LIMIT = 4, 20 if draft else 170  # janelas em paralelo; segundos por peça até reabrir a janela
+WINDOWS, LIMIT = 4, 55 if draft else 170  # janelas em paralelo; segundos por peça até reabrir a janela
 names = [a for a in sys.argv[1:] if not a.startswith("--")] or ALL
-WORLD = "room-on room-off tank grain".split()
-EXTRA = "guru-head guru-body jar wordmark icon chamber-1 chamber-2 chamber-3 chamber-4".split()
+WORLD = "room-on room-off grain".split()
+EXTRA = "guru-head guru-body jar honey hourglass flask wordmark icon chamber-1 chamber-2 chamber-3 chamber-4".split()
 if "--world" in sys.argv:
     names = [a for a in sys.argv[1:] if not a.startswith("--")] or WORLD
 if "--extra" in sys.argv:
@@ -47,7 +48,12 @@ def launch(queue):
 
 
 def close(win):
-    subprocess.run(["taskkill", "/F", "/T", "/PID", str(win["proc"].pid)], capture_output=True)
+    for _ in range(4):  # com a máquina ocupada, a primeira tentativa às vezes deixa a janela aberta
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(win["proc"].pid)], capture_output=True)
+        try:
+            return win["proc"].wait(3)
+        except subprocess.TimeoutExpired:
+            pass
 
 
 def ready(i):

@@ -5,8 +5,7 @@ import { local } from '../core/store.js';
 import { newId } from '../core/state.js';
 import { icon } from '../art/icons.js';
 import { t } from '../core/i18n.js';
-import { tankFront } from '../art/scene.js';
-import { monsterHtml, lookOf, jarHtml } from '../art/monster.js';
+import { monsterHtml, lookOf, propHtml } from '../art/monster.js';
 import { esc, confirmBox, toast, buzz } from './dom.js';
 import { play } from './sound.js';
 
@@ -17,7 +16,7 @@ export const clock = (ms) => { const n = Math.ceil(ms / 1000); return `${String(
 export const running = (app) => { const s = app.store.space && session(app); return s ? { ...s, left: left(s), text: clock(left(s)) } : null; };
 
 const PRESETS = [25, 45, 60, 90], MAX = 180;
-const SAMPLE = { 1: 25, 2: 45, 3: 75, 4: 120 }; // o que cada fase marca ao ser tocada
+const SAMPLE = { 1: 25, 2: 45, 3: 60, 4: 90 }; // o que cada fase marca ao ser tocada
 const prefs = () => { const p = { min: 25, target: 'mec', ...local.get('focusPrefs', {}) }; return { ...p, min: Math.max(5, Math.min(MAX, p.min)) }; };
 
 function targetInfo(app, target) {
@@ -31,27 +30,21 @@ function targetInfo(app, target) {
 // ---------- a câmara ----------
 const spread = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-/** Raio quebrado entre dois pontos do palco (640 × 864). */
-const bolt = (x0, y0, x1, y1, seed) => spread(9, (i) => { const k = i / 8, w = i && i < 8 ? 46 : 0; return `${(x0 + (x1 - x0) * k + (rnd(seed + i) - 0.5) * w).toFixed(0)},${(y0 + (y1 - y0) * k + (rnd(seed + i + 40) - 0.5) * w).toFixed(0)} `; });
-const BOLTS = [[58, 262, 232, 300], [582, 262, 408, 300], [58, 262, 296, 120], [582, 262, 344, 120], [58, 262, 186, 560], [582, 262, 454, 560]];
+const steam = `<div class="steam">${spread(5, (i) => `<i style="left:${18 + i * 16}%;--d:${7 + i * 1.3}s;--w:${-i * 2.1}s"></i>`)}</div>`;
+const bee = '<svg viewBox="-20 -14 40 28" aria-hidden="true"><g class="wings"><ellipse cx="-3" cy="-7" rx="5" ry="9" transform="rotate(-24 -3 -7)"/><ellipse cx="4" cy="-7" rx="4" ry="8" transform="rotate(20 4 -7)"/></g><ellipse cx="-5" cy="2" rx="9" ry="5.6" fill="#a8661c"/><path d="M-9 -3v10M-4.5 -3.600v11.2" stroke="#150d07" stroke-width="2.6"/><circle cx="5" cy="1" r="5" fill="#2b1b0e"/><circle cx="11" cy="2" r="3.4" fill="#120b07"/><path d="M-14 3l-5 1.500M2 6l-2 5M6 6l1 5" stroke="#120b07" stroke-width="1.2"/></svg>';
 
+/** Cada fase: o que o monstro segura, o que se move na parede (`wall`) e o que passa na frente dele (`front`). */
 const LAYERS = {
-  1: { front: () => `<div class="steam">${spread(5, (i) => `<i style="left:${18 + i * 16}%;--d:${7 + i * 1.3}s;--w:${-i * 2.1}s"></i>`)}</div>` },
-  2: {
-    back: () => '<div class="vat-back"></div>',
-    front: () => `<div class="vat"><div class="goo"><svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q25 0 50 10T100 10T150 10T200 10T250 10T300 10T350 10T400 10V20H0Z"/></svg><div>${spread(12, (i) => `<i style="left:${6 + ((i * 37) % 86)}%;--d:${4 + (i % 4)}s;--w:${-(i * 0.8).toFixed(1)}s;--s:${7 + ((i * 5) % 12)}px"></i>`)}</div></div><b class="glass"></b>${tankFront()}</div>`,
-  },
-  3: { front: () => `<svg class="bolts" viewBox="0 0 640 864" aria-hidden="true">${BOLTS.map((b, i) => { const pts = bolt(...b, i * 13 + 5); return `<g style="--w:${(-i * 0.37).toFixed(2)}s;--d:${(1.1 + rnd(i) * 0.9).toFixed(2)}s"><polyline class="halo" points="${pts}"/><polyline points="${pts}"/></g>`; }).join('')}</svg>` },
-  4: {
-    back: () => `<svg class="sigil" viewBox="-200 -200 400 400" aria-hidden="true"><circle r="190"/><circle r="164"/>${spread(24, (i) => { const a = (i * Math.PI) / 12, c = Math.cos(a), n = Math.sin(a); return `<path d="M${(c * 166).toFixed(1)} ${(n * 166).toFixed(1)}L${(c * (i % 3 ? 178 : 188)).toFixed(1)} ${(n * (i % 3 ? 178 : 188)).toFixed(1)}"/>`; })}<path d="M0 -164L142 82L-142 82Z"/><path d="M0 164L-142 -82L142 -82Z"/></svg>`,
-    front: () => `<div class="embers">${spread(16, (i) => `<i style="left:${4 + ((i * 41) % 92)}%;--d:${(5 + rnd(i) * 5).toFixed(1)}s;--w:${(-rnd(i + 9) * 9).toFixed(1)}s;--x:${((rnd(i + 20) - 0.5) * 70).toFixed(0)}px;--s:${(2 + rnd(i + 30) * 4).toFixed(1)}px"></i>`)}</div>`,
-  },
+  1: { prop: 'jar', front: steam },
+  2: { prop: 'honey', front: `<div class="bees">${spread(4, (i) => `<i style="left:${[20, 70, 34, 60][i]}%;top:${[30, 22, 58, 64][i]}%;--d:${(5.2 + i * 1.7).toFixed(1)}s;--w:${(-i * 2.3).toFixed(1)}s;--s:${[1, 0.8, 0.7, 1.1][i]}"><b>${bee}</b></i>`)}</div>` },
+  3: { prop: 'hourglass', wall: '<svg class="hands" viewBox="-200 -200 400 400" aria-hidden="true"><path class="h" d="M-6 24L-7 -70L0 -104L7 -70L6 24Z"/><path class="m" d="M-4.5 34L-5 -120L0 -152L5 -120L4.5 34Z"/><path class="s" d="M-1.5 46H1.500L.8 -156H-.8Z"/><circle r="10"/></svg>' },
+  4: { prop: 'flask', front: `${steam}<div class="embers">${spread(14, (i) => `<i style="left:${4 + ((i * 41) % 92)}%;--d:${(6 + rnd(i) * 6).toFixed(1)}s;--w:${(-rnd(i + 9) * 9).toFixed(1)}s;--x:${((rnd(i + 20) - 0.5) * 70).toFixed(0)}px;--s:${(2 + rnd(i + 30) * 3).toFixed(1)}px"></i>`)}</div>` },
 };
 
 function chamber(app, phase, s, brk) {
-  const { docs } = app.store, L = brk ? {} : LAYERS[phase.id], hold = !brk && phase.id === 1, pose = brk ? '' : { 1: 'hold', 2: 'float', 3: 'charge', 4: 'float' }[phase.id];
-  return `<div class="lab chamber" data-key="chamber"><div class="room"><img src="art/chamber-${phase.id}.webp" alt="" draggable="false" data-key="room-${phase.id}"><i class="haze"></i><b class="beam"></b></div>
-    ${L.back?.() || ''}<div class="monster" data-key="m-${hold ? 'h' : 'n'}" data-pose="${pose}" role="img" aria-label="${esc(app.monsterName())}">${monsterHtml(lookOf(docs), { closed: !!s && !brk && phase.id % 2 === 0, hold, prop: hold ? jarHtml() : '' })}</div>${L.front?.() || ''}
+  const { docs } = app.store, L = brk ? {} : LAYERS[phase.id], hold = !brk;
+  return `<div class="lab chamber" data-key="chamber"><div class="room"><img src="art/chamber-${phase.id}.webp" alt="" draggable="false" data-key="room-${phase.id}">${L.wall || ''}<i class="haze"></i><b class="beam"></b></div>
+    <div class="monster" data-key="m-${L.prop || 'n'}" data-pose="${hold ? 'hold' : ''}" role="img" aria-label="${esc(app.monsterName())}">${monsterHtml(lookOf(docs), { hold, prop: hold ? propHtml(L.prop) : '' })}</div>${L.front || ''}
     <p class="phase-tag" data-key="tag-${brk ? 0 : phase.id}">${brk ? t('Pausa') : `<b>${t(phase.name)}</b>${phase.bonus ? `<span>+${Math.round(phase.bonus * 100)}%</span>` : ''}`}</p></div>`;
 }
 
@@ -73,8 +66,8 @@ export function focus(app) {
       <input type="range" min="5" max="${MAX}" step="5" value="${p.min}" style="--at:${(((p.min - 5) / (MAX - 5)) * 100).toFixed(1)}%" data-input="focus-range" aria-label="${t('Ajuste fino da duração, em minutos')}" aria-valuetext="${t('{0} minutos', p.min)}">
       <label class="field feed">${t('Alimentar')}<select data-input="focus-target"><optgroup label="${t('Uma ciência')}">${R.SCI.map((k) => opt(k, `${t(R.SCIENCES[k].name)} (${t(R.SCIENCES[k].area).toLowerCase()})`)).join('')}</optgroup>${habits.length ? `<optgroup label="${t('Um hábito')}">${habits.map((h) => opt(`h:${h.id}`, h.name)).join('')}</optgroup>` : ''}${todo.length ? `<optgroup label="${t('Uma tarefa de hoje')}">${todo.map((x) => opt(`t:${x.id}`, x.text)).join('')}</optgroup>` : ''}</select></label>
       <button class="btn big wide" data-act="focus-start">${t('Iniciar foco')}</button>
-      <p class="hint">${t('Rende')} ${reward(info.sci, p.min)}${info.habit ? ` ${t('e marca o hábito uma vez hoje')}` : info.task ? ` ${t('e conclui a tarefa')}` : ''}. ${next ? t('A partir de {0} min: {1}, +{2}%.', phase.upTo + 5, t(next.name), Math.round(next.bonus * 100)) : t('Rendimento máximo.')}</p>
-      <div class="phases" role="group" aria-label="${t('Fases da câmara')}">${R.PHASES.map((x, i) => `<button data-act="focus-min" data-min="${SAMPLE[x.id]}" aria-pressed="${x.id === phase.id}"><img src="art/chamber-${x.id}-mini.webp" alt="" draggable="false"><b>${t(x.name)}</b><small>${i === 0 ? t('até 25 min') : i === 3 ? '91+' : `${R.PHASES[i - 1].upTo + 1}–${x.upTo}`}${x.bonus ? ` · +${Math.round(x.bonus * 100)}%` : ''}</small></button>`).join('')}</div>
+      <p class="hint">${t('Rende')} ${reward(info.sci, p.min)}${info.habit ? ` ${t('e marca o hábito uma vez hoje')}` : info.task ? ` ${t('e conclui a tarefa')}` : ''}. ${next ? t('A partir de {0} min: {1}, +{2}%.', Math.ceil((phase.upTo + 1) / 5) * 5, t(next.name), Math.round(next.bonus * 100)) : t('Rendimento máximo.')}</p>
+      <div class="phases" role="group" aria-label="${t('Fases da câmara')}">${R.PHASES.map((x, i) => `<button data-act="focus-min" data-min="${SAMPLE[x.id]}" aria-pressed="${x.id === phase.id}"><img src="art/chamber-${x.id}-mini.webp" alt="" draggable="false"><b>${t(x.name)}</b><small>${i === 0 ? t('até 25 min') : i === 3 ? `${R.PHASES[2].upTo + 1}+` : `${R.PHASES[i - 1].upTo + 1}–${x.upTo}`}${x.bonus ? ` · +${Math.round(x.bonus * 100)}%` : ''}</small></button>`).join('')}</div>
       ${'Notification' in window && Notification.permission === 'default' ? `<button class="btn quiet slim" data-act="focus-notify">${t('Avisar quando acabar')}</button>` : ''}`}
     </div></section>`;
 }

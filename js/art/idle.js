@@ -72,7 +72,7 @@ export const GESTURES = {
     swing(fore, side, ms, [[0, 0], [0.3, 44], [0.42, 38], [0.5, 47], [0.6, 39], [0.7, 45], [1, 0]]);
     turn(m, [[FRONT, 500], [side > 0 ? LAST - 3 : 3, 1500]]);
   },
-  neck: (m) => swing(m.querySelector('.head'), Math.random() < 0.5 ? 1 : -1, 2600, [[0, 0], [0.26, -13], [0.4, -11], [0.64, 14], [0.76, 12], [1, 0]]),
+  neck: (m) => swing(m.querySelector('.head'), Math.random() < 0.5 ? 1 : -1, 2600, [[0, 0], [0.26, -9], [0.4, -8], [0.64, 10], [0.76, 9], [1, 0]]),
   lean: (m) => { const s = Math.random() < 0.5 ? 1 : -1; swing(m.querySelector('.upper'), s, 5200, [[0, 0], [0.32, 2.6], [0.66, 2.4], [1, 0]]); swing(m.querySelector('.head'), s, 5200, [[0, 0], [0.4, -5], [0.7, -4], [1, 0]]); for (const x of ['.armR', '.armL']) swing(m.querySelector(x), s, 5200, [[0, 0], [0.42, -3.4], [0.72, -3], [1, 0]]); },
   /** Um espasmo curto, como corrente passando. */
   twitch: (m) => { const { side, arm, fore } = sides(m); swing(m.querySelector('.head'), side, 900, [[0, 0], [0.16, 7], [0.32, -4], [0.5, 3], [1, 0]]); swing(arm, side, 900, [[0, 0], [0.2, -6], [0.45, 2], [1, 0]]); swing(fore, side, 900, [[0, 0], [0.26, 15], [0.55, -4], [1, 0]]); },
@@ -100,6 +100,8 @@ export function startIdle() {
     next(rand(2600, 5600));
   }, ms);
   next(1000);
+  // Peça trocada ou tranco no meio da respiração: a animação nova entra no mesmo compasso das outras.
+  addEventListener('animationstart', (e) => { if (e.target.closest?.('.monster')) for (const a of e.target.getAnimations()) if (a instanceof CSSAnimation) a.startTime = 0; });
   // Tocar no monstro provoca um gesto.
   addEventListener('click', (e) => { const m = e.target.closest?.('.monster:not(.mini)'); if (m) gesture(m); });
 }

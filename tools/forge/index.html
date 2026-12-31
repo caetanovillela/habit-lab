@@ -1,12 +1,17 @@
 <!doctype html><meta charset="utf-8"><title>Forja</title>
 <style>body{margin:0;background:radial-gradient(#2c302b,#0b0c0b);color:#bbb;font:13px system-ui;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}canvas{height:var(--h,360px)}pre{color:#f88;white-space:pre-wrap;width:100%}</style>
+<script>
+// Se um dos módulos nem carregar, avisa quem está esperando as imagens em vez de ficar mudo.
+addEventListener('error', (e) => { const q = new URLSearchParams(location.search), id = (q.get('bake') || q.get('extra') || q.get('world') || '').split(',')[0]; if (id) fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: `${e.message} (${e.filename}:${e.lineno})` }); });
+</script>
 <script type="module">
 import { render, stats } from './forge.js';
 const q = new URLSearchParams(location.search), files = { ...(await import('./bio.js')) };
 for (const f of ['mec', 'alq']) try { Object.assign(files, await import(`./${f}.js`)); } catch { /* ainda não existe */ }
 import { MONSTERS } from '/js/art/monster.js';
-import { BOX, GURU, HOLD, JAR, JOINT, STAGE, SIDE, SPIN, TURN, yawOf } from '/js/art/rig.js';
+import { BOX, GURU, HOLD, JAR, JOINT, NECK, neckY, SEW, STAGE, SIDE, SPIN, TURN, yawOf } from '/js/art/rig.js';
 const seamOf = (m) => ['bio', 'mec', 'alq'].indexOf(MONSTERS[m].sci); // a costura é da ciência do monstro
+const cutOf = (m, k) => k === 'head' ? { cut: files[m].nape[0], nape: files[m].nape[1] } : k === 'torso' ? { cut: NECK[m] / 100 - .44 } : k === 'arm' ? { cut: SEW[1] / 100, nape: files[m].cap || 'FLESH' } : {}; // o tronco estica 0,44 abaixo do pescoço (ver pose)
 const from = (m, k) => m.split(/[ +]/)[['head', 'torso', 'arm', 'leg'].indexOf(k)] ?? m; // ?m=a+b+c+d mistura: cabeça, tronco, braços, pernas
 const spinBox = (k) => [-SPIN.half[k], BOX[k][1], SPIN.half[k] * 2, BOX[k][3]];
 document.body.style.setProperty('--h', (q.get('h') || 360) + 'px');
@@ -18,19 +23,19 @@ for (const m of (q.get('m') || '').split(',').filter(Boolean)) for (const f of (
   if (far !== 'L') legs.reverse(); // a de trás primeiro
   const back = arms.filter(([s]) => s.at(-1) === far), order = [...legs, ...back, ['torso', 'torso'], ...arms.filter((a) => !back.includes(a)), ['head', 'head']];
   for (const [slot, k, flip] of order) {
-    const [bx, by, bw] = spinBox(k), jy = JOINT[slot][1], jx = STAGE.w / 2 + SIDE[slot] * Math.cos(yaw);
-    try { const M = from(m, k), c = await render({ body: files[M][k], kind: k, seam: seamOf(M), box: spinBox(k), yaw, colors: files[M].colors, scale: S, aa: 2, flip: !!flip, shut: q.has('shut') }); g.drawImage(c, (flip ? jx - bx - bw : jx + bx) * S - STAGE.w * S * .1, (jy + by) * S); }
+    const [bx, by, bw] = spinBox(k), jy = JOINT[slot][1] ?? neckY(from(m, 'torso')), jx = STAGE.w / 2 + SIDE[slot] * Math.cos(yaw);
+    try { const M = from(m, k), c = await render({ body: files[M][k], kind: k, ...cutOf(M, k), seam: seamOf(M), box: spinBox(k), yaw, colors: files[M].colors, scale: S, aa: 2, flip: !!flip, shut: q.has('shut') }); g.drawImage(c, (flip ? jx - bx - bw : jx + bx) * S - STAGE.w * S * .1, (jy + by) * S); }
     catch (e) { const p = document.createElement('pre'); p.textContent = m + '-' + slot + '\n' + e.message.slice(0, 900); document.body.append(p); }
   }
 }
 for (const id of (q.get('p') || '').split(',').filter(Boolean)) {
   const [m, k] = id.split('-');
-  try { const c = await render({ body: files[m][k], kind: k, seam: seamOf(m), box: q.has('hold') ? HOLD : BOX[k], bend: +q.has('hold'), colors: files[m].colors, scale: Number(q.get('s') || 1.4), aa: Number(q.get('aa') || 2), flip: q.has('flip'), shut: q.has('shut'), mask: q.has('mask') }); document.body.append(c); }
+  try { const c = await render({ body: files[m][k], kind: k, ...cutOf(m, k), seam: seamOf(m), box: q.has('hold') ? HOLD : BOX[k], bend: +q.has('hold'), colors: files[m].colors, scale: Number(q.get('s') || 1.4), aa: Number(q.get('aa') || 2), flip: q.has('flip'), shut: q.has('shut'), mask: q.has('mask') }); document.body.append(c); }
   catch (e) { console.error(e); const p = document.createElement('pre'); p.textContent = id + '\n' + e.message.slice(0, 1500); document.body.append(p); }
 }
-// ?bake=remendo-arm,... grava as imagens finais; &draft=1 grava só um rascunho em art/zz-*.png
+// ?bake=remendo-arm,... grava as imagens finais; &draft=1 grava só um rascunho em art/zz-*.png, nas vistas &f=0,3,6,12
 if (q.has('bake')) for (const id of q.get('bake').split(',')) {
-  const [m, k] = id.split('-'), draft = q.has('draft'), base = { body: files[m][k], kind: k, seam: seamOf(m), box: BOX[k], colors: files[m].colors };
+  const [m, k, only] = id.split('-'), draft = q.has('draft'), base = { body: files[m][k], kind: k, ...cutOf(m, k), seam: seamOf(m), box: BOX[k], colors: files[m].colors };
   const put = async (name, c, type = 'webp', quality = .86) => {
     const b = await new Promise((r) => c.toBlob(r, `image/${type}`, quality));
     await fetch(`/art/${name}.${type}`, { method: 'PUT', body: b });
@@ -45,15 +50,36 @@ if (q.has('bake')) for (const id of q.get('bake').split(',')) {
   // Folha do giro: 24 vistas da peça inteira, em grade.
   const spin = async (name, opts, quality) => {
     const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
-    for (let i = 0; i < SPIN.frames; i++) { const c = await render({ ...base, ...opts, box: spinBox(k), yaw: yawOf(i) }); if (!i) { sheet.width = c.width * SPIN.cols; sheet.height = c.height * SPIN.rows; } g.drawImage(c, (i % SPIN.cols) * c.width, Math.floor(i / SPIN.cols) * c.height); }
+    for (let i = 0; i < SPIN.frames; i++) { const c = await render({ ...base, ...opts, bend: +(k === 'torso'), box: spinBox(k), yaw: yawOf(i) }); if (!i) { sheet.width = c.width * SPIN.cols; sheet.height = c.height * SPIN.rows; } g.drawImage(c, (i % SPIN.cols) * c.width, Math.floor(i / SPIN.cols) * c.height); }
     await put(name, sheet, 'webp', quality);
   };
+  // Em cada vista em que um braço passa por trás do corpo: onde a costura dele ainda se vê. Usa o quadro e a caixa da folha do braço.
+  const far = async (name) => {
+    const sheet = document.createElement('canvas'), g = sheet.getContext('2d'), [, by, bw, bh] = spinBox('arm'), scale = .5;
+    sheet.width = Math.round(bw * scale) * SPIN.cols; sheet.height = Math.round(bh * scale) * SPIN.rows;
+    for (let i = 0; i < SPIN.frames; i++) {
+      const yaw = yawOf(i), s = Math.sin(yaw), x = Math.sign(s) * SIDE.armR * Math.cos(yaw);
+      if (Math.abs(s) < .3) continue; // de frente e de costas nenhum braço fica atrás
+      const c = await render({ ...base, mask: 2, yaw, scale, aa: 3, box: [x - bw / 2, JOINT.armR[1] - JOINT.torso[1] + by, bw, bh] });
+      g.drawImage(c, (i % SPIN.cols) * c.width, Math.floor(i / SPIN.cols) * c.height);
+    }
+    await put(name, sheet, 'webp', .5);
+  };
   try {
-    if (draft) await save(`zz-${id}`, { scale: 1, aa: Number(q.get('aa') || 1) }, 'png');
+    if (draft) { // rascunho: uma tira com as vistas do giro pedidas em &f=
+      const views = (q.get('f') || '0,3,6,12').split(',').map(Number), strip = document.createElement('canvas'), g = strip.getContext('2d');
+      for (const [i, f] of views.entries()) { const c = await render({ ...base, box: spinBox(k), yaw: yawOf(f), scale: 1, aa: Number(q.get('aa') || 1) }); if (!i) { strip.width = c.width * views.length; strip.height = c.height; } g.drawImage(c, i * c.width, 0); }
+      await put(`zz-${id}`, strip, 'png');
+    }
     else {
+      if (k === 'arm') { // segurando o objeto do foco; a mão esquerda pega mais em cima, por isso tem máscara própria
+        const hold = { bend: 1, box: HOLD, scale: 1.4, aa: 3 }, dye = { ...hold, mask: true, scale: .8, aa: 2 }, name = `${m}-arm-hold`;
+        await save(`${name}-l`, { ...hold, flip: true }); await save(`${name}-m`, dye, 'webp', .5); await save(`${name}-l-m`, { ...dye, flip: true }, 'webp', .5); await save(name, hold);
+        if (only) continue; // ?bake=remendo-arm-hold refaz só essa pose
+      }
       if (k === 'arm' || k === 'leg') await save(`${id}-l`, { flip: true, scale: 1.6, aa: 3 });
-      if (k === 'arm') { const hold = { bend: 1, box: HOLD, scale: 1.4, aa: 3 }; await save(`${id}-hold`, hold); await save(`${id}-hold-l`, { ...hold, flip: true }); await save(`${id}-hold-m`, { ...hold, mask: true, scale: .8, aa: 2 }, 'webp', .5); }
       if (k === 'head') { await save(`${id}-shut`, { shut: true, scale: 1.6, aa: 3 }); await film(`${id}-turn`, { scale: 1.2, aa: 2 }, .74); await film(`${id}-turn-m`, { mask: true, scale: .5, aa: 2 }, .5); }
+      if (k === 'torso') await far(`${id}-far`);
       await save(`${id}-m`, { mask: true, scale: .8, aa: 2 }, 'webp', .5);
       await spin(`${id}-spin`, { scale: 1.1, aa: 2 }, .76); await spin(`${id}-spin-m`, { mask: true, scale: .4, aa: 2 }, .4);
       if (k === 'arm' || k === 'leg') await spin(`${id}-spin-l`, { flip: true, scale: 1.1, aa: 2 }, .76);
@@ -72,19 +98,18 @@ if (q.has('extra')) {
       const base = { body: G.guru[n], colors: G.guru.colors, kind: 'guru', box: GURU[n], scale: 1.35 * k, aa: draft ? 1 : 3 };
       // quadros da cabeça: parado, boca meio aberta, aberta, piscando, virando para um lado (3) e para o outro (3)
       await put(id, n === 'body' ? await render(base) : await row([{}, { bend: .5 }, { bend: 1 }, { shut: true }, ...[-.09, -.18, -.27, .09, .18, .27].map((yaw) => ({ yaw }))].map((o) => ({ ...base, ...o }))), .74);
-    } else if (name === 'chamber') await put(id, await render({ src: C.chamber(Number(n)), on: 1, box: [-700, -738, 1400, 780], scale: draft ? .7 : 1, aa: draft ? 1 : 2, tile: 50 }), .84);
-    else if (name === 'jar') await put(id, await row([0, 1].map((bend) => ({ body: C.jar.body, colors: C.jar.colors, kind: 'jar', bend, box: JAR, scale: 2 * k, aa: 3 }))));
+    } else if (name === 'chamber') await put(id, await render({ src: C.chamber(Number(n)), colors: C.PHASES[n - 1].colors, on: 1, box: [-700, -738, 1400, 780], scale: draft ? .7 : 1, aa: draft ? 1 : 2, tile: 50 }), .84);
+    else if (C.props[name]) await put(id, await row([0, 1].map((bend) => ({ ...C.props[name], kind: 'jar', bend, box: JAR, scale: 2 * k, aa: 3 }))));
     else await put(id, await render({ body: L[name].body, colors: L[name].colors, kind: name, box: L[name].box, scale: (name === 'icon' ? 4 : 1.4) * k, aa: draft ? 1 : 3 }), .92);
   } catch (e) { await fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: String(e.stack || e.message).slice(0, 1800) }); }
 }
-// ?world=room-off,tank,... grava o cenário e o granulado
+// ?world=room-off,... grava o cenário e o granulado
 if (q.has('world')) {
   const W = await import('./world.js');
   for (const id of q.get('world').split(',')) try {
     const [name, state] = id.split('-'), w = W[name];
     let c;
     if (name === 'room') c = await render({ src: w.src, on: +(state === 'on'), box: [-700, -738, 1400, 780], scale: 1, aa: 2, tile: 50 });
-    else if (name === 'tank') c = await render({ body: w.body, colors: w.colors, kind: 'tank', box: [-350, 0, 700, 900], scale: .9, aa: 2 });
     else {
       const [sw, sh] = w.size;
       c = await render({ src: w.src, box: [0, 0, sw, sh], scale: 1, aa: 1, tile: 256 });

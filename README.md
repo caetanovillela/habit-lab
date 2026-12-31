@@ -6,7 +6,7 @@ Rastreador de hábitos dentro de uma sala de cirurgia abandonada. Cada hábito c
 - **Hábitos** com dias da semana, meta por dia, sequência e correção dos últimos 7 dias. O catálogo traz 92 prontos, e dá para criar os seus
 - **Registros** dentro do hábito: fotos, anotações e medida (peso, por exemplo), com gráfico e comparação da primeira foto com a última
 - **Tarefas do dia**: o que não foi feito passa para hoje
-- **Câmara de foco** de 5 a 180 minutos, com quatro fases que mudam a sala e rendem mais: Pomodoro (até 25), Incubadora (26 a 60), Alta tensão (61 a 90) e Eclipse (mais de 90)
+- **Câmara de foco** de 5 a 180 minutos, com quatro fases que mudam a sala e rendem mais: Pomodoro (até 25), Colmeia (26 a 59), Relojoaria (60 a 89) e Destilaria (90 ou mais)
 - **12 monstros, 48 peças**: cabeça, tronco, braços e pernas se misturam livremente, com tintas e giro de 360°
 - **Progresso**: calendário de energia, foco da semana, recordes por hábito
 - **Contas** com e-mail e senha, sincronizadas entre aparelhos (Firebase)
@@ -23,14 +23,14 @@ Rastreador de hábitos dentro de uma sala de cirurgia abandonada. Cada hábito c
 
 ## Ligar as contas (Firebase, plano gratuito)
 
-Sem este passo o app funciona no modo visitante, salvo só no navegador.
+Este repositório já está ligado a um projeto do Firebase. Para usar o seu, siga os passos abaixo. Com `null` em `js/config.js`, o app funciona só no modo visitante, salvo no navegador.
 
 1. Entre em <https://console.firebase.google.com> e crie um projeto. O Google Analytics é dispensável.
 2. **Authentication**: comece, abra **Sign-in method** e ative **E-mail/senha**.
 3. **Firestore Database**: crie o banco em modo de produção. A região `southamerica-east1` fica em São Paulo.
 4. Na aba **Regras** do Firestore, cole o conteúdo de [`firestore.rules`](firestore.rules) e publique. São elas que impedem uma pessoa de ler os dados e as fotos de outra.
 5. **Configurações do projeto > Seus apps > Web**: registre o app e copie o objeto `firebaseConfig`.
-6. Cole em [`js/config.js`](js/config.js), no lugar de `null`, e envie para o GitHub.
+6. Troque o objeto que está em [`js/config.js`](js/config.js) pelo seu e envie para o GitHub.
 
 O `firebaseConfig` é público por natureza: vai para todo navegador que abre o site. O GitHub pode avisar que encontrou uma chave do Google; neste caso é esperado.
 
@@ -63,16 +63,16 @@ Os testes rodam no navegador, em `http://localhost:5173/tests/`. A galeria com t
 
 ### A forja
 
-As peças são esculturas em código (campos de distância em GLSL), renderizadas uma vez e guardadas em `art/` como imagem. O app só mostra as imagens, então fica leve no celular. Cada peça tem também uma folha `-spin` com 24 vistas, uma a cada 15°, usada pelo giro. Para refazer (Windows com Microsoft Edge):
+As peças são esculturas em código (campos de distância em GLSL), renderizadas uma vez e guardadas em `art/` como imagem. O app só mostra as imagens, então fica leve no celular. Cada peça tem também uma folha `-spin` com 24 vistas, uma a cada 15°, usada pelo giro. O pescoço e os ombros são do tronco. A nuca se dissolve na pele do pescoço, na altura `NECK`, sem costura; os braços são costurados abaixo do ombro, no ponto `SEW` (os dois em `js/art/rig.js`). Quando o corpo vira, a folha `-far` do tronco diz onde a costura do braço de trás ainda aparece. Para refazer (Windows com Microsoft Edge):
 
 ```
 python tools/serve.py 5180                 # deixe aberto em outro terminal
 python tools/forge/bake.py lata            # um monstro; sem nome, refaz todos
-python tools/forge/bake.py --world         # sala, tanque e granulado
-python tools/forge/bake.py --extra         # guru, câmaras de foco, pote, logotipo e ícone
+python tools/forge/bake.py --world         # sala e granulado
+python tools/forge/bake.py --extra         # guru, câmaras de foco e seus objetos, logotipo e ícone
 python tools/forge/icon.py                 # ícones do app (precisa do Pillow)
 ```
 
-Um **monstro novo** precisa de `head`, `torso`, `arm` e `leg` em `tools/forge/bio.js`, `mec.js` ou `alq.js`, de uma linha em `js/art/monster.js`, e do nome nas listas de `tools/forge/bake.py` e `sw.js`. Se uma imagem de `art/` mudar, aumente o número em `APP` no `sw.js`, senão os aparelhos continuam com a antiga.
+Um **monstro novo** precisa de `head`, `torso`, `arm` e `leg` em `tools/forge/bio.js`, `mec.js` ou `alq.js`, de uma linha em `js/art/monster.js`, da altura do pescoço em `NECK`, e do nome nas listas de `tools/forge/bake.py` e `sw.js`. Se uma imagem de `art/` mudar, aumente o número em `APP` no `sw.js`, senão os aparelhos continuam com a antiga.
 
 Os monstros, a sala e as texturas são originais. O clima é uma homenagem ao Monster Lab (2008), sem usar nenhum material dele.

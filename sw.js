@@ -3,9 +3,9 @@
 // Imagens de art/, fontes e Firebase: cópia guardada primeiro. A instalação leva só o que as primeiras telas usam; o resto das
 // peças vem depois, com o app parado (mensagem 'resto'). As folhas do giro (-spin) são grandes: só ficam guardadas depois de usadas.
 // Se uma imagem mudar, aumente o número em APP.
-const APP = 'habit-lab-app-v5', LIBS = 'habit-lab-libs-v1';
+const APP = 'habit-lab-app-v6', LIBS = 'habit-lab-libs-v1';
 const MONSTERS = ['remendo', 'planta', 'brejo', 'fungo', 'lata', 'corda', 'mergulho', 'volt', 'gosma', 'abobora', 'mumia', 'diabrete'];
-const parts = (list) => list.flatMap((m) => ['head', 'head-shut', 'head-m', 'head-turn', 'head-turn-m', 'torso', 'torso-m', 'arm', 'arm-l', 'arm-m', 'arm-hold', 'arm-hold-l', 'arm-hold-m', 'leg', 'leg-l', 'leg-m'].map((k) => `art/${m}-${k}.webp`));
+const parts = (list) => list.flatMap((m) => ['head', 'head-shut', 'head-m', 'head-turn', 'head-turn-m', 'torso', 'torso-m', 'arm', 'arm-l', 'arm-m', 'arm-hold', 'arm-hold-l', 'arm-hold-m', 'arm-hold-l-m', 'leg', 'leg-l', 'leg-m'].map((k) => `art/${m}-${k}.webp`));
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
   'js/app.js', 'js/config.js', 'js/i18n/en.js',
@@ -16,7 +16,7 @@ const FILES = [
 ];
 const REST = [
   ...parts(['remendo', 'lata', 'gosma']), // os monstros do começo
-  ...['tank.webp', 'jar.webp', ...[1, 2, 3, 4].flatMap((n) => [`chamber-${n}.webp`, `chamber-${n}-mini.webp`])].map((f) => `art/${f}`),
+  ...['jar.webp', 'honey.webp', 'hourglass.webp', 'flask.webp', ...[1, 2, 3, 4].flatMap((n) => [`chamber-${n}.webp`, `chamber-${n}-mini.webp`])].map((f) => `art/${f}`),
   ...parts(MONSTERS.filter((m) => !['remendo', 'lata', 'gosma'].includes(m))),
 ];
 

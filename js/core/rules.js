@@ -74,9 +74,9 @@ export const habitReward = (streakNow) => HABIT_BASE + Math.min(Math.max(streakN
 /** Fases da câmara de foco: quanto mais longo o foco, mais essência cada minuto rende. */
 export const PHASES = [
   { id: 1, upTo: 25, bonus: 0, name: 'Pomodoro' },
-  { id: 2, upTo: 60, bonus: 0.2, name: 'Incubadora' },
-  { id: 3, upTo: 90, bonus: 0.4, name: 'Alta tensão' },
-  { id: 4, upTo: Infinity, bonus: 0.7, name: 'Eclipse' },
+  { id: 2, upTo: 59, bonus: 0.2, name: 'Colmeia' },
+  { id: 3, upTo: 89, bonus: 0.4, name: 'Relojoaria' },
+  { id: 4, upTo: Infinity, bonus: 0.7, name: 'Destilaria' },
 ];
 export const phaseOf = (minutes) => PHASES.find((p) => minutes <= p.upTo);
 export const focusReward = (minutes) => Math.floor(minutes * 0.4 * (1 + phaseOf(minutes).bonus) + 1e-9);

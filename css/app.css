@@ -64,6 +64,7 @@ dialog:focus-visible { outline: 0; }
 label.btn:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
 .cost { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c); }
 .cost .ico, .ess .ico, .badge .ico, .exp .ico, .sci-pick .ico { color: var(--c); }
+.hint .cost { vertical-align: -.22em; } /* o ícone é mais alto que a letra: sem isso o valor flutua acima da linha */
 .btn .cost { color: #fff; }
 .btn .cost .ico { color: #fff; }
 
@@ -133,7 +134,7 @@ nav [aria-current] .ico { color: var(--accent-text); }
 @keyframes pulse { to { opacity: .4 } }
 
 /* ---------- monstro ---------- */
-.monster { position: absolute; height: 100%; aspect-ratio: 640 / 864; left: 50%; translate: -50% 0; }
+.monster { position: absolute; height: 100%; aspect-ratio: 640 / 896; left: 50%; translate: -50% 0; }
 .monster .legs, .monster .upper { position: absolute; inset: 0; }
 .piece { position: absolute; isolation: isolate; user-select: none; pointer-events: none; transition: rotate .5s; }
 .piece img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; }
@@ -145,30 +146,30 @@ nav [aria-current] .ico { color: var(--accent-text); }
 .armR .fore { clip-path: polygon(0% 100%, 0% 46.7%, 33.7% 46.7%, 34.4% 45.1%, 36.3% 43.8%, 39.2% 42.9%, 42.6% 42.6%, 46.0% 42.9%, 48.9% 43.8%, 50.8% 45.1%, 51.5% 46.7%, 100% 46.7%, 100% 100%); transform-origin: 42.6% 46.7%; }
 .armL .up { clip-path: polygon(0% 0%, 0% 46.7%, 48.5% 46.7%, 49.2% 48.2%, 51.1% 49.5%, 54.0% 50.4%, 57.4% 50.7%, 60.8% 50.4%, 63.7% 49.5%, 65.6% 48.2%, 66.3% 46.7%, 100% 46.7%, 100% 0%); }
 .armL .fore { clip-path: polygon(0% 100%, 0% 46.7%, 48.5% 46.7%, 49.2% 45.1%, 51.1% 43.8%, 54.0% 42.9%, 57.4% 42.6%, 60.8% 42.9%, 63.7% 43.8%, 65.6% 45.1%, 66.3% 46.7%, 100% 46.7%, 100% 100%); transform-origin: 57.4% 46.7%; }
-/* Respiração: o peito enche, os ombros sobem junto e a cabeça acompanha. O peso do corpo passa de uma perna para a outra. */
-.monster { --breath: 3.9s; transition: opacity .6s; }
+/* O corpo é um só: `.monster` balança inteiro sobre os pés, e `.upper` (tronco, braços, cabeça e o que ele segura) respira inteiro a partir do quadril.
+   As peças nunca se deslocam sozinhas: só giram em volta da própria costura. O `scale(.9662)` desfaz nelas o 1.035 da respiração, para o braço subir com o ombro sem esticar. */
+.monster { --breath: 3.9s; transition: opacity .6s; animation: sway 8.6s ease-in-out infinite; transform-origin: 50% 96%; }
 .monster[data-wait] { opacity: 0; }
 .monster .legs, .monster .upper { isolation: isolate; }
 .piece { translate: calc((var(--c, 1) - 1) * var(--off, 0%)) 0; }
 .armR { rotate: calc(-2deg * var(--c, 1)); }
 .armL { rotate: calc(2deg * var(--c, 1)); }
-.monster .upper { animation: sway 8.6s ease-in-out infinite; transform-origin: 50% 56.5%; }
-.monster .legs { animation: stand 8.6s ease-in-out infinite; transform-origin: 50% 95.8%; }
-.monster .torso { animation: chest var(--breath) ease-in-out infinite; }
+.monster .upper { animation: breath var(--breath) ease-in-out infinite, roll 8.6s ease-in-out infinite; transform-origin: 50% 58.036%; }
 .monster .head { animation: lift var(--breath) ease-in-out infinite; }
 .monster .armR { animation: shoulderR var(--breath) ease-in-out infinite; }
 .monster .armL { animation: shoulderL var(--breath) ease-in-out infinite; }
 .monster .armR .fore { animation: bendR 6.3s ease-in-out infinite; }
 .monster .armL .fore { animation: bendL 7.7s ease-in-out infinite; }
+[data-pose=hold] :is(.armL, .armR) { animation: none; } /* as mãos não escorregam no vidro */
 .mini, .mini *, .mini .upper, .mini .piece { animation: none !important; }
-@keyframes chest { 0%, 100% { transform: none } 42%, 50% { transform: scale(1.05, 1.034) } }
-@keyframes lift { 0%, 100% { transform: rotate(1.4deg) } 42%, 50% { transform: translateY(-3%) rotate(-1.8deg) } }
-@keyframes shoulderR { 0%, 100% { transform: none } 42%, 50% { transform: translate(calc(1.6% * var(--c, 1)), -1.5%) rotate(calc(-2.6deg * var(--c, 1))) } }
-@keyframes shoulderL { 0%, 100% { transform: none } 42%, 50% { transform: translate(calc(-1.6% * var(--c, 1)), -1.5%) rotate(calc(2.6deg * var(--c, 1))) } }
+@keyframes breath { 0%, 100% { scale: 1 } 42%, 50% { scale: 1.035 } }
+@keyframes lift { 0%, 100% { transform: scale(1) rotate(1.4deg) } 42%, 50% { transform: scale(.9662) rotate(-1.8deg) } }
+@keyframes shoulderR { 0%, 100% { transform: scale(1) rotate(0deg) } 42%, 50% { transform: scale(.9662) rotate(calc(-2.2deg * var(--c, 1))) } }
+@keyframes shoulderL { 0%, 100% { transform: scale(1) rotate(0deg) } 42%, 50% { transform: scale(.9662) rotate(calc(2.2deg * var(--c, 1))) } }
 @keyframes bendR { 0%, 100% { transform: rotate(-1deg) } 50% { transform: rotate(6deg) } }
 @keyframes bendL { 0%, 100% { transform: rotate(1deg) } 50% { transform: rotate(-6deg) } }
-@keyframes sway { 0%, 100% { transform: translateX(-1.2%) rotate(-1.2deg) } 50% { transform: translateX(1.2%) rotate(1.2deg) } }
-@keyframes stand { 0%, 100% { transform: skewX(1.294deg) } 50% { transform: skewX(-1.294deg) } }
+@keyframes sway { 0%, 100% { transform: skewX(1.294deg) } 50% { transform: skewX(-1.294deg) } }
+@keyframes roll { 0%, 100% { transform: rotate(.7deg) } 50% { transform: rotate(-.7deg) } }
 
 /* Giro: a folha tem 6 colunas e 4 linhas; cada variável escolhe a vista. */
 .spin { position: absolute; top: 0; height: 100%; overflow: hidden; isolation: isolate; visibility: hidden; }
@@ -178,24 +179,17 @@ nav [aria-current] .ico { color: var(--accent-text); }
 [data-far] .piece > :not(.spin) { visibility: hidden; }
 [data-far] .spin { visibility: visible; }
 [data-far=R] :is(.armR, .legR), [data-far=L] :is(.armL, .legL) { z-index: -1; }
-[data-pose=jolt] .upper { animation: shock .11s steps(2) infinite; }
+/* O braço de trás passa por trás do tronco, mas a costura dele dá a volta por cima do ombro. `--far` recorta só ela, sem o que o peito esconde. */
+.monster .over .spin { visibility: hidden; -webkit-mask: var(--far) calc(var(--col, 0) * 20%) calc(var(--row, 0) * 100% / 3) / 600% 400% no-repeat; mask: var(--far) calc(var(--col, 0) * 20%) calc(var(--row, 0) * 100% / 3) / 600% 400% no-repeat; }
+[data-far=R] .over.armR, [data-far=L] .over.armL { z-index: 0; }
+[data-far=R] .over.armR .spin, [data-far=L] .over.armL .spin { visibility: visible; }
+[data-pose=jolt] .upper { animation: breath var(--breath) ease-in-out infinite, shock .11s steps(2) infinite; }
 [data-pose=jolt] .head { rotate: -9deg; animation: shock .08s steps(2) infinite reverse; }
 [data-pose=jolt] .armR { rotate: -22deg; }
 [data-pose=jolt] .armL { rotate: 20deg; }
-@keyframes shock { 0% { transform: translate(-.7%, .2%) rotate(-.8deg) } 100% { transform: translate(.7%, -.3%) rotate(.9deg) } }
+@keyframes shock { 0% { transform: rotate(-1.3deg) } 100% { transform: rotate(1.4deg) } }
 [data-pose=rise] .armR { rotate: -9deg; }
 [data-pose=rise] .armL { rotate: 9deg; }
-[data-pose=charge] .armR { rotate: -13deg; }
-[data-pose=charge] .armL { rotate: 11deg; }
-[data-pose=charge] .head { rotate: -3deg; }
-[data-pose=float] { --breath: 7s; animation: float 8s ease-in-out infinite; }
-[data-pose=float] :is(.upper, .legs) { animation: none; }
-[data-pose=float] .head { rotate: 9deg; }
-[data-pose=float] .armR { rotate: -27deg; }
-[data-pose=float] .armL { rotate: 19deg; }
-[data-pose=float] .legL { rotate: 5deg; }
-[data-pose=float] .legR { rotate: -8deg; }
-@keyframes float { 0%, 100% { transform: translateY(0) rotate(-1.5deg) } 50% { transform: translateY(-3%) rotate(1.5deg) } }
 
 /* ---------- hoje ---------- */
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
@@ -285,50 +279,51 @@ nav [aria-current] .ico { color: var(--accent-text); }
 .chamber .room::before { content: ""; position: absolute; z-index: 1; left: 34%; top: 6%; width: 32%; height: 82%; background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 30%, #0000), #0000); }
 .beam { position: absolute; left: 50%; top: 0; width: 34%; height: 92%; translate: -50% 0; background: linear-gradient(color-mix(in srgb, var(--glow) 38%, #0000), #0000 86%); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); mix-blend-mode: screen; opacity: .42; animation: glow 5s ease-in-out infinite alternate; }
 @keyframes glow { to { opacity: .22 } }
-.ph0, .ph1 { --glow: #ffcf8e; } .ph2 { --glow: #7dffb0; } .ph3 { --glow: #8cc4ff; } .ph4 { --glow: #ffb35c; }
+.ph0, .ph1 { --glow: #ffcf8e; } .ph2 { --glow: #ffb648; } .ph3 { --glow: #b9e0d6; } .ph4 { --glow: #c69bff; }
 .phase-tag { position: absolute; z-index: 4; top: 12px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 20px; font-size: .875rem; background: #0f0f11b8; animation: fade .5s; }
 .phase-tag span { font-weight: 600; color: var(--glow); }
 
-/* Fase 1: o jarro de tomates */
-.jar { position: absolute; }
-.jar i { position: absolute; inset: 0; background: url(../art/jar.webp) 0 0 / 200% 100% no-repeat; }
-.jar::before { content: ""; position: absolute; inset: 22% 12% 11%; border-radius: 6% / 4%; background: linear-gradient(90deg, #cfe0dc3d, #cfe0dc14 18% 80%, #cfe0dc30); }
-.jar .jar-fill { background-position: 100% 0; clip-path: inset(calc(23% + (1 - var(--fill)) * 66%) 0 8% 0); transition: clip-path .5s linear; }
-.jar::after { content: ""; position: absolute; inset: 24% 15% 12% auto; width: 9%; border-radius: 9px; background: linear-gradient(#fff9, #fff2 70%, #fff5); opacity: .55; }
+/* O que o monstro segura: o conteúdo acompanha o tempo (--fill), entre --top e --top + --span da altura */
+.prop { --top: 16.5%; --span: 75%; position: absolute; }
+.prop i { position: absolute; inset: 0; background: var(--art) 0 0 / 200% 100% no-repeat; }
+.prop .fill { background-position: 100% 0; clip-path: inset(calc(var(--top) + (1 - var(--fill)) * var(--span)) 0 8% 0); transition: clip-path .5s linear; }
+.prop svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: url(#vidro); stroke: #e4f0ec8c; stroke-width: 1.8; }
+.prop svg .shine { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: .5; }
+.prop.jar { --art: url(../art/jar.webp); --top: 23%; --span: 66%; }
+.prop.honey { --art: url(../art/honey.webp); } .prop.hourglass { --art: url(../art/hourglass.webp); } .prop.flask { --art: url(../art/flask.webp); }
+.prop.jar::before { content: ""; position: absolute; inset: 22% 12% 11%; border-radius: 6% / 4%; background: linear-gradient(90deg, #cfe0dc3d, #cfe0dc14 18% 80%, #cfe0dc30); }
+.prop.jar::after { content: ""; position: absolute; inset: 24% 15% 12% auto; width: 9%; border-radius: 9px; background: linear-gradient(#fff9, #fff2 70%, #fff5); opacity: .55; }
+/* Ampulheta: a areia de cima baixa enquanto a de baixo sobe, com um fio no meio */
+.hourglass .fill { clip-path: inset(calc(88% - var(--fill) * 28%) 0 6% 0); }
+.hourglass .rest { clip-path: inset(calc(20% + var(--fill) * 31%) 0 47.8% 0); }
+.hourglass b { position: absolute; left: 49.2%; top: 51%; width: 1.6%; height: calc(37% - var(--fill) * 28%); background: #b9a271; opacity: 0; }
+.on .hourglass b { opacity: .9; }
 .steam, .embers { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
 .steam i { position: absolute; bottom: -20%; width: 24cqh; height: 24cqh; border-radius: 50%; background: radial-gradient(closest-side, #c9c2b41f, #0000); animation: steam var(--d) var(--w) linear infinite; }
 @keyframes steam { 0% { opacity: 0 } 30% { opacity: 1 } 100% { transform: translate(10cqh, -90cqh) scale(2); opacity: 0 } }
 
-/* Fase 2: o tanque */
-.vat, .vat-back { position: absolute; left: 50%; bottom: 1.5cqh; height: 97cqh; aspect-ratio: 700 / 900; translate: -50% 0; z-index: 1; }
-.vat { pointer-events: none; }
-.vat-back::before { content: ""; position: absolute; inset: 8% 9%; background: radial-gradient(ellipse 70% 60% at 50% 40%, #1f4a3699, #06100cd9 92%); }
-.chamber:has(.vat) .monster { height: 80%; bottom: 8.5cqh; }
-.tank-front { position: absolute; inset: 0; width: 100%; height: 100%; filter: saturate(.6) brightness(.8); }
-.goo { --goo: #4f9a62; position: absolute; inset: 9% 9% 8%; overflow: hidden; }
-.goo > * { position: absolute; }
-.goo svg, .goo div { top: 0; translate: 0 calc((1 - var(--fill)) * 72cqh); transition: translate .5s linear; }
-.goo svg { left: 0; width: 200%; height: 10px; fill: var(--goo); opacity: .8; }
-.goo div { left: 0; right: 0; height: 100%; margin-top: 9px; background: linear-gradient(#4f9a62b0, #12301fd9); }
-.on .goo svg { animation: wave 7s linear infinite; }
-@keyframes wave { to { transform: translateX(-25%) } }
-.goo i { position: absolute; bottom: 0; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fffb, #fff1 45%, #ffffff3d); opacity: 0; }
-.on .goo i { animation: bubble var(--d) var(--w) ease-in infinite; }
-@keyframes bubble { 10% { opacity: .7 } 100% { transform: translate(6px, -70cqh); opacity: 0 } }
-.glass { position: absolute; inset: 9%; background: linear-gradient(90deg, #0009, #0000 18%, #fff0 24%, #ffffff24 27%, #fff0 32%, #0000 78%, #000a); }
+/* Colmeia: abelhas soltas */
+.bees { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.bees i { position: absolute; width: calc(3.6cqh * var(--s)); animation: bee-x var(--d) var(--w) ease-in-out infinite alternate; }
+.bees b { display: block; animation: bee-y calc(var(--d) * .37) var(--w) ease-in-out infinite alternate; }
+.bees svg { display: block; width: 100%; overflow: visible; animation: bee-face calc(var(--d) * 2) var(--w) steps(1) infinite; }
+.bees .wings { fill: #e9dcc06b; transform-box: fill-box; transform-origin: 50% 100%; animation: wings .09s linear infinite alternate; }
+@keyframes bee-x { to { transform: translateX(17cqh) } }
+@keyframes bee-y { from { transform: translateY(-3cqh) rotate(-9deg) } to { transform: translateY(4cqh) rotate(11deg) } }
+@keyframes bee-face { 50% { transform: scaleX(-1) } }
+@keyframes wings { to { transform: scaleY(.45) } }
 
-/* Fase 3: descargas */
-.bolts, .sigil { position: absolute; left: 50%; translate: -50% 0; pointer-events: none; overflow: visible; }
-.bolts { z-index: 1; bottom: var(--lift); height: calc(100% - var(--lift)); fill: none; stroke: #e6f2ff; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.bolts .halo { stroke: #4d9bff; stroke-width: 13; opacity: .3; }
-.bolts g { opacity: .28; }
-.on .bolts g { animation: zap var(--d) var(--w) steps(1) infinite; }
-@keyframes zap { 0%, 12%, 21%, 100% { opacity: 0 } 6%, 16% { opacity: .95 } 9% { opacity: .35 } 24% { opacity: .6 } 27% { opacity: 0 } }
-
-/* Fase 4: o eclipse */
-.sigil { bottom: 25cqh; height: 68cqh; aspect-ratio: 1; fill: none; stroke: #ffb35c; stroke-width: 1.6; opacity: .4; filter: drop-shadow(0 0 6px #ff8a3c); will-change: rotate; }
-.on .sigil { opacity: .8; animation: turn 60s linear infinite; }
+/* Relojoaria: o ponteiro grande dá uma volta por sessão */
+.hands { position: absolute; left: 50%; top: 50.3%; width: 28.57%; aspect-ratio: 1; translate: -50% -50%; fill: #1b1511; filter: drop-shadow(0 .4cqh .3cqh #0009); }
+.hands path { transition: rotate .5s linear; }
+.hands .h { rotate: calc(300deg + var(--fill) * 30deg); }
+.hands .m { rotate: calc(var(--fill) * 360deg); }
+.hands .s { fill: #7a2318; }
+.on .hands .s { animation: turn 60s steps(60) infinite; }
 @keyframes turn { to { rotate: 360deg } }
+
+/* Destilaria: vapor violeta e fagulhas das fornalhas */
+.ph4 .steam i { background: radial-gradient(closest-side, #b48bff24, #0000); }
 .embers i { position: absolute; bottom: 6cqh; width: var(--s); height: var(--s); border-radius: 50%; background: #ffc27a; box-shadow: 0 0 8px 2px #ff7a2f99; opacity: 0; }
 .on .embers i { animation: ember var(--d) var(--w) linear infinite; }
 @keyframes ember { 12% { opacity: 1 } 70% { opacity: .7 } 100% { transform: translate(var(--x), -82cqh); opacity: 0 } }
@@ -365,7 +360,7 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; bord
 .card > * { min-width: 0; justify-self: stretch; }
 .card > .btn { justify-self: start; }
 .card h2 + .hint { margin-top: -8px; }
-.heat { display: grid; grid-template-columns: 18px repeat(17, minmax(11px, 1fr)); grid-template-rows: 20px repeat(7, auto); gap: 3px; min-width: 270px; max-width: 600px; }
+.heat { display: grid; grid-template-columns: 18px repeat(var(--weeks), minmax(11px, 1fr)); grid-template-rows: 20px repeat(7, auto); gap: 3px; min-width: 270px; max-width: calc(var(--weeks) * 35px); }
 .heat i, .legend i { aspect-ratio: 1; border-radius: 3px; }
 .heat span { grid-row: 1; font-size: .75rem; line-height: 1; color: var(--soft); white-space: nowrap; width: 0; }
 .heat em { font-style: normal; font-size: .6875rem; line-height: 1; align-self: center; color: var(--soft); }
@@ -415,7 +410,7 @@ tbody tr { border-top: 1px solid var(--line); }
 .g-head > span { position: absolute; inset: 0 auto 0 0; width: 1000%; transform: translateX(calc(var(--f, 0) * -10%)); }
 .g-head img { display: block; width: 100%; height: 100%; }
 @keyframes guru { 50% { transform: scale(1.006, 1.012) } }
-@keyframes nod { 0%, 100% { transform: rotate(-.8deg) } 45% { transform: translateY(-.5%) rotate(1deg) } }
+@keyframes nod { 0%, 100% { transform: rotate(-.8deg) } 45% { transform: rotate(1deg) } }
 .talk-lab.lab { height: clamp(260px, 43svh, 460px); }
 .talk-lab.at-lista { height: clamp(200px, 30svh, 380px); }
 .talk-panel { gap: 14px; }
@@ -672,8 +667,8 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 
 @media (prefers-reduced-motion: reduce) {
   :not(.monster, .monster *, .guru, .guru *, .chamber *, .say *), ::before, ::after { animation: none !important; transition-duration: .01s !important; }
-  [data-pose=jolt] :is(.upper, .head) { animation: none !important; }
-  .on .bolts g { animation: glow 2.4s var(--w) ease-in-out infinite alternate; opacity: .9; } /* sem piscar */
+  [data-pose=jolt] .upper { animation-name: breath !important; }
+  [data-pose=jolt] .head { animation: none !important; }
 }
 /* Os personagens se mexem mesmo com as animações do sistema desligadas; a chave em Conta para tudo. */
 [data-motion=off] :is(.monster, .monster *, .guru, .guru *, .chamber *) { animation: none !important; }

@@ -10,7 +10,9 @@ const programs = new Map();
 export const stats = { compile: 0, draw: 0, tiles: 0, worst: 0 };
 
 /** `src` é o shader inteiro; sem ele, monta uma peça a partir de `body`. */
-function program(body, src = HEAD + body + TAIL) {
+const FIRST = 'float h11(float p){'; // antes da primeira função, já depois dos materiais
+function program(body, cut, nape, src = HEAD + body + TAIL) {
+  src = src.replace(FIRST, () => `const float CUT=${cut.toFixed(3)}, NAPE=${nape};\n${FIRST}`);
   if (programs.has(src)) return programs.get(src);
   const p = gl.createProgram(), vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, src);
   gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
@@ -22,11 +24,26 @@ function program(body, src = HEAD + body + TAIL) {
   return p;
 }
 
-export async function render({ body, src, on = 0, kind = 'head', seam = -1, bend = 0, box, flip = false, shut = false, yaw = 0, mask = false, scale = 1.4, aa = 2, colors = {}, tile = 72 }) {
+/**
+ * O braço que segura, visto da junta do ombro (1 unidade = 100 px): a mão sai do lado do pote, no ângulo `from` (0 = de lado, para a frente cresce), a `y` do ombro.
+ * O cotovelo sai da conta de dois ossos, puxado para `pole`. `flip` só troca a altura: uma mão pega mais em cima, a outra mais embaixo.
+ */
+const LEN = [1.098, 1.177]; // da costura ao cotovelo e dele ao punho
+export const HAND = { y: [-1.42, -1.86], from: -.25, pole: [.6, -.2, -.75], jar: [-.72, .95, .55], palm: .08 };
+export function grip(flip, cut, h = HAND) {
+  const [jx, jz, r] = h.jar, R = r + h.palm, w = [jx + R * Math.cos(h.from), h.y[flip ? 0 : 1], jz + R * Math.sin(h.from)], c = [.03, -cut, 0];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => a.map((x) => x / Math.hypot(...a));
+  const d = w.map((x, i) => x - c[i]), n = Math.hypot(...d), u = unit(d), a = (LEN[0] ** 2 - LEN[1] ** 2 + n * n) / (2 * n), out = Math.sqrt(Math.max(0, LEN[0] ** 2 - a * a));
+  const k = dot(h.pole, u), side = unit(h.pole.map((x, i) => x - k * u[i]));
+  return { elbow: c.map((x, i) => x + a * u[i] + out * side[i]), wrist: w, jar: h.jar };
+}
+
+/** `cut`: onde a peça encontra o tronco (altura do pescoço na cabeça e no tronco, distância abaixo do ombro no braço); `nape`: material da peça ali. */
+export async function render({ body, src, cut = 0, nape = 'FLESH', on = 0, kind = 'head', seam = -1, bend = 0, box, flip = false, shut = false, yaw = 0, mask = false, scale = 1.4, aa = 2, colors = {}, tile = 72, hand }) {
   const [bx, by, bw, bh] = box, w = Math.round(bw * scale), h = Math.round(bh * scale);
   canvas.width = w; canvas.height = h;
   let t = performance.now();
-  const p = program(body, src), u = (n) => gl.getUniformLocation(p, n);
+  const p = program(body, cut, nape, src), u = (n) => gl.getUniformLocation(p, n);
   gl.viewport(0, 0, w, h);
   gl.useProgram(p);
   gl.uniform2f(u('uRes'), w, h);
@@ -39,6 +56,7 @@ export async function render({ body, src, on = 0, kind = 'head', seam = -1, bend
   gl.uniform1f(u('uKind'), ['head', 'torso', 'arm', 'leg'].indexOf(kind));
   gl.uniform1f(u('uSeam'), seam);
   gl.uniform1f(u('uBend'), bend);
+  if (kind === 'arm' && bend) { const g = grip(flip, cut, { ...HAND, ...hand }); gl.uniform3fv(u('uElbow'), g.elbow); gl.uniform3fv(u('uWrist'), g.wrist); gl.uniform3fv(u('uGrip'), g.jar); }
   const c = { A: '#8a8f6a', B: '#8a5a50', C: '#5a4a3a', E: '#ff7a20', ...colors };
   for (const k of 'ABCE') gl.uniform3fv(u(`u${k}`), hex(c[k]));
   gl.uniform1f(u('uOn'), on);

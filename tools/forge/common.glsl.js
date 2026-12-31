@@ -9,13 +9,14 @@ uniform float uYaw;     // giro da peça em torno da junta, em radianos
 uniform float uAA;
 uniform float uShut;     // 1: olhos fechados e brilhos apagados
 uniform float uKind;     // 0 cabeça, 1 tronco, 2 braço, 3 perna
-uniform float uSeam;     // costura da junta: 0 fio (Biologia), 1 cinta parafusada (Mecânica), 2 arame e lacre (Alquimia), -1 sem
+uniform float uSeam;     // costura de braços e pernas: 0 fio (Biologia), 1 cinta parafusada (Mecânica), 2 arame e lacre (Alquimia), -1 sem
 uniform float uBend;     // 1: braço dobrado para a frente, segurando algo
-uniform float uMask;     // 1: desenha só a máscara da área que recebe tinta
+uniform vec3 uElbow, uWrist, uGrip; // desse braço: cotovelo, punho e o pote (x e z do eixo, raio), a partir da junta do ombro
+uniform float uMask;     // 1: só a máscara da área que recebe tinta; 2: onde a costura do braço de trás aparece, sem o que o peito esconde
 uniform vec3 uA, uB, uC, uE; // cores: principal, segunda, tecido, brilho
 out vec4 outColor;
 
-const float FLESH=1., FLESH2=2., GORE=3., BONE=4., EYE=5., THREAD=6., RUST=7., BRASS=8., CLOTH=9., WOOD=10., CLAW=11., GLOW=12., BAND=13., GLASS=14., STRAW=15., SLIME=16., FUR=17., PORCE=18., DARK=19., FUNGUS=20., SCREEN=21., COAT=22., WAX=23., TOMATO=24., LEAF=25., HAIR=26.;
+const float FLESH=1., FLESH2=2., GORE=3., BONE=4., EYE=5., THREAD=6., RUST=7., BRASS=8., CLOTH=9., WOOD=10., CLAW=11., GLOW=12., BAND=13., GLASS=14., STRAW=15., SLIME=16., FUR=17., PORCE=18., DARK=19., FUNGUS=20., SCREEN=21., COAT=22., WAX=23., TOMATO=24., LEAF=25., HAIR=26., RING=27.;
 
 vec4 gEye[4];   // centro e raio de cada olho
 vec3 gLook[4];  // para onde olha
@@ -23,6 +24,11 @@ vec4 gEyeC[4];  // cor da íris; w: 0 normal, 1 leitoso, 2 fenda, 3 brasa
 int gN = 0;
 vec3 gP;        // ponto no espaço da peça já girada, onde os olhos foram definidos
 vec3 eyeP; int eyeN; // os dois no ponto que a luz tocou
+float gSide=1.;       // lado do corpo em que o ponto está
+float gFade=1.;       // o que deixa ver o tronco por baixo: a nuca, que some aos poucos, e o corte do braço dentro do anel da costura
+const float SAG=.36;  // as costuras dos braços fazem a volta vistas um pouco de cima: a frente desce
+/** Quanto um ponto está mais perto de quem olha, dado o quanto ele se afasta do eixo do membro (x, z do corpo). */
+float nearer(vec2 e){ return cos(uYaw)*e.y-sin(uYaw)*e.x; }
 
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
@@ -134,6 +140,27 @@ float legBase(vec3 p, vec3 kn, vec3 an, float rt, float rc){
   if(p.z>0.){ d+=carve(p.xy,mix(vec2(0),kn.xy,.1)+vec2(rt*.45,0),mix(vec2(0),kn.xy,.8)+vec2(rt*.12,0),.04,.026); d+=carve(p.xy,kn.xy+vec2(-rt*.5,-.10),kn.xy+vec2(rt*.5,-.10),.035,.022); d-=carve(p.xy,mix(kn.xy,an.xy,.1),an.xy,.03,.020); }
   return d;
 }
+/** Pescoço de carne do tronco, dos ombros até top: trapézio, tendões e pomo. O topo tem sempre o mesmo diâmetro, para servir em qualquer cabeça. */
+float throat(vec3 p, float top, float w){
+  vec3 q=ab(p); float d=cone(p,vec3(0,1.84,-.09),vec3(0,top+.05,0),.215*w,.19);
+  d=smin(d,cone(q,vec3(.07,top-.37,-.10),vec3(.46,1.90,-.08),.085*w,.10),.13); // o trapézio só começa abaixo da metade: acima dele o pescoço é um cilindro, também por trás
+  d=smin(d,cone(q,vec3(.150,top-.02,-.01),vec3(.07,1.94,.15),.045,.052),.06);
+  d=smin(d,ell(p-vec3(0,mix(1.95,top,.52),.17*w),vec3(.055,.085,.055)),.06);
+  if(p.z>0.) for(float i=0.;i<3.;i++) d+=carve(q.xy,vec2(0,mix(2.05,top,.2+.3*i)),vec2(.13,mix(2.05,top,.26+.3*i)),.012,.010);
+  return d;
+}
+/**
+ * Ombro do tronco: o deltoide e o toco do braço, que termina logo abaixo da costura (SEW, em rig.js).
+ * O toco é cortado antes de se fundir ao peito. No giro (uBend) ele acaba rente à costura, porque ali o braço de trás passa por baixo dele. r é o raio dele, menor quando ainda vem roupa por cima.
+ */
+bool hideArm(){ return uMask>1.5&&gSide*sin(uYaw)>0.; }
+/** Altura em que o toco do ombro termina, acompanhando a curva da costura. */
+float hem(vec3 q){ return 1.385+.075*uBend-SAG*.735*nearer(vec2((q.x-.834)*gSide,q.z+.01)); }
+float shoulder(float d, vec3 q, float w, float r){
+  if(hideArm()) return d;
+  float k=ell(q-vec3(.79,1.74,-.02),vec3(.20*w,.19*w,.21*w)); k=smin(k,cone(q,vec3(.795,1.70,-.02),vec3(.834,1.30,-.01),r*1.12*w,r),.10); k=smax(k,hem(q)-q.y,.04);
+  d=smin(d,k,.10); float g=length(vec2(q.x-.60-.10*(1.80-q.y),max(abs(q.y-1.66)-.16,0.))); return d+.020*exp(-g*g/.0016)*smoothstep(.02,.14,abs(q.z+.02));
+}
 /** Escava um buraco e pinta o fundo com outro material. */
 vec2 dig(vec2 s, float hole, float k, float m){ float o=s.x; s.x=smax(s.x,-hole,k); if(-hole>o-.012) s.y=m; return s; }
 /** Faixas enroladas: degraus sobrepostos em volta do membro. */
@@ -154,23 +181,29 @@ export const TAIL = `
 /**
  * Postura comum a todas as peças, aplicada ao espaço antes da escultura:
  * giro do corpo (uYaw), membros e tronco mais longos e finos (pé e mão sem esticar),
- * cabeça um pouco menor num pescoço mais comprido e antebraço girado até a palma olhar para a coxa.
+ * cabeça um pouco menor, com a origem no corte da nuca, e antebraço girado até a palma olhar para a coxa.
  */
 float grow(float y, float from, float to){ return y>0.?y:y>-to?y*from/to:y+to-from; }
-// Braço dobrado: ombro um pouco aberto e para trás, antebraço para dentro e para a frente.
-const vec3 ELBOW=vec3(.15,-1.45,-.05);
+// Braço que segura: a mão dá a volta num pote cilíndrico (uGrip) e o cotovelo sobra para fora e para trás. Quem calcula cotovelo e punho é grip(), em forge.js.
+const vec3 SEAM=vec3(.03,-CUT,0), ELBOW=vec3(.15,-1.45,-.05), WRIST=vec3(.217,-2.62,.055); // no braço esticado
 float gPlane=9.; bool gMarch=false;
 mat3 swing(vec3 a, vec3 b){ vec3 v=cross(a,b); float c=dot(a,b); mat3 k=mat3(0,v.z,-v.y,-v.z,0,v.x,v.y,-v.x,0); return mat3(1)+k+k*k/(1.+c); }
+/** Base com o primeiro eixo em a e o segundo o mais perto possível de b. */
+mat3 frame(vec3 a, vec3 b){ vec3 v=normalize(b-dot(a,b)*a); return mat3(a,v,cross(a,v)); }
+void cutAt(float d){ if(abs(d)<abs(gPlane)) gPlane=d; }
 vec3 bend(vec3 p){
-  p=p*swing(vec3(0,-1,0),normalize(vec3(.24,-1.,-.26)));
-  vec3 f=normalize(vec3(-.80,.02,.74)), q=p-ELBOW; gPlane=dot(q,normalize(f-vec3(0,1,0)));
-  if(gPlane>0.) p=q*swing(vec3(0,-1,0),f)+ELBOW;
-  return p;
+  vec3 up=normalize(uElbow-SEAM), f=normalize(uWrist-uElbow), e=p-uElbow, w=p-uWrist; vec2 c=p.xz-uGrip.xy, o=uWrist.xz-uGrip.xy;
+  vec3 t=normalize(vec3(-o.y,0,o.x)); // para onde a mão aponta ao sair do punho: rente ao vidro
+  float a=dot(e,normalize(up+f)), b=dot(w,normalize(f+t)); cutAt(a); if(a>0.) cutAt(b);
+  if(a<=0.) return (p-SEAM)*swing(normalize(ELBOW-SEAM),up)+SEAM;
+  if(b<=0.) return frame(normalize(WRIST-ELBOW),vec3(0,0,1))*(e*frame(f,vec3(0,1,0)))+ELBOW;
+  float r=length(c), th=atan(c.y,c.x)-atan(o.y,o.x); // a mão, desenrolada do cilindro: ângulo vira comprimento, altura vira largura
+  return vec3(WRIST.x+r-length(o),WRIST.y-th*length(o),WRIST.z+w.y);
 }
 vec3 pose(vec3 p){
   float c=cos(uYaw), s=sin(uYaw); p.xz=vec2(c*p.x-s*p.z,s*p.x+c*p.z);
   p.x*=uFlip;
-  if(uKind==0.){ p/=.94; p.y=p.y>.37?p.y-.27:p.y>-.25?-.25+(p.y+.25)*.5645:p.y; }
+  if(uKind==0.){ p/=.94; p.y+=CUT; p.z-=.08; }
   else if(uKind==1.){ p.xz/=.90; p.y=-grow(-p.y,1.96,2.40); }
   else if(uKind==2.){
     if(uBend>.5) p=bend(p);
@@ -187,29 +220,39 @@ vec3 pose(vec3 p){
 vec2 seam(vec2 s, float y, float an, float R, float n){
   float d=s.x, k=6.28318/n, i=floor(an/k+.5), f=(an-i*k)*R, j=h11(i+3.); vec3 c=vec3(cos(an),sin(an),0.)*2.2;
   y-=.05*(noise(c+4.)-.5); s.x=smax(d,-y,.02);
+  if(uSeam<.5){ s.x-=.034*exp(-pow((y-.05)/.035,2.)); if(y<.032&&s.x<.04) s.y=GORE; }
+  float own=s.x;
   if(uSeam<.5){
-    s.x-=.034*exp(-pow((y-.05)/.035,2.)); if(y<.032&&s.x<.04) s.y=GORE;
     float g=f+(y+.01)*(j-.5)*.9; float th=length(vec3(g,max(abs(y+.012)-(.105+.05*j),0.),d-.036+2.2*(y+.012)*(y+.012)))-.021;
     s=U(s,vec2(th*.75,THREAD)); s=U(s,vec2((length(vec3(g,abs(y+.012)-(.115+.05*j),d-.004))-.025)*.75,GORE));
   } else if(uSeam<1.5){
-    float b=max(d-.045,abs(y-.03)-.085); b=min(b,max(d-.066,abs(abs(y-.03)-.072)-.017)); s=U(s,vec2(b*.8-.004,RUST));
+    float b=max(d-.045,abs(y-.03)-.085); b=min(b,max(d-.066,abs(abs(y-.03)-.072)-.017)); b=max(b,-d-.02); s=U(s,vec2(b*.8-.004,RUST));
     float tab=max(max(abs(f)-.052,abs(y+.10)-.10),abs(d-.030)-.022); if(mod(i,2.)<.5){ s=U(s,vec2(tab*.75-.006,RUST)); s=U(s,vec2((length(vec3(f,y+.145,d-.052))-.032)*.8,BRASS)); }
     s=U(s,vec2((length(vec3(f,y-.03,(d-.050)*1.3))-.042)*.7,BRASS));
   } else {
     float h=(y+.075)/.050-an/6.28318; h=(fract(h)-.5)*.050; float w=max(length(vec2(h,d-.016))-.019,abs(y+.01)-.085); s=U(s,vec2(w*.8,BRASS));
-    float dr=noise(c*1.7+9.); dr=.02+.21*dr*dr; float wx=smax(d-.036-.014*noise(c*3.),abs(y-(.115-dr)*.5)-(.115+dr)*.5,.05); s=U(s,vec2(wx*.75,WAX));
+    float dr=noise(c*1.7+9.); dr=.02+.21*dr*dr; float wx=smax(d-.036-.014*noise(c*3.),abs(y-(.115-dr)*.5)-(.115+dr)*.5,.05); wx=max(wx,-d-.02); s=U(s,vec2(wx*.75,WAX));
   }
+  if(uKind==2.) gFade=s.x<own-1e-4?1.:smoothstep(-.004,.022,y);
   return s;
 }
 vec2 joint(vec2 m, vec3 p, vec3 q){
   if(uSeam<0.) return m;
-  if(uKind==0.){ float r=length(q.xz-vec2(0,-.08)); if(r<(uSeam==1.?.62:.40)) m=seam(m,p.y/.94-.03,atan(q.x,q.z+.08),r,uSeam==1.?10.:13.); }
-  else if(uKind==2.){ vec3 e=q-vec3(-.09,.03,-.01), n=vec3(-.80,.60,0); float a=dot(e,vec3(.60,.80,0)); if(q.y>-.6) m=seam(m,-dot(e,n),atan(a,e.z),length(vec2(a,e.z)),uSeam==1.?9.:11.); }
+  if(uKind==0.){ // nuca: liga o crânio ao pescoço do tronco, sem costura; embaixo ela se dissolve e quem aparece é a pele do tronco
+    float y=q.y-CUT, d=smax(cone(q,vec3(0,CUT-.12,-.08),vec3(0,CUT+.86,-.16),.180,.27),-y-.08,.02);
+    gFade=mix(1.,smoothstep(-.02,.17,y),smoothstep(.05,-.03,d-m.x)); return SU(m,vec2(d,NAPE),.12); }
+  if(uKind==2.){ // o braço começa abaixo do ombro, com o diâmetro do toco do tronco, e só depois toma o corpo dele
+    vec3 a=vec3(.034,-.763*CUT,0); float y=(a.y-q.y-SAG*.67*nearer((q.xz-a.xz)*vec2(uFlip,1.)))*1.49, t=max(y,0.); if(y<.9){ vec2 e=q.xz-a.xz-vec2(.10,-.03)*t;
+      m.x=smax(m.x,(length(e)-.190-.55*t)*.85,.06); m=SU(m,vec2(cone(q,a+vec3(0,.3,0),a+vec3(.05,-.36,-.02),.190,.12),NAPE),.10);
+      if(y<.4) m=seam(m,y*1.25,atan(e.x,e.y),.190,uSeam==1.?7.:9.); } }
   else if(uKind==3.&&q.y>-1.1){ // a coxa sobe em curva até a bacia, em vez de terminar num canto reto
     vec3 n=normalize(vec3(.74,.67,0)), e=q-vec3(.17,.06,0); m.x=smax(m.x,dot(e,n)-.10,.30); vec3 g=q-vec3(.02,-.10,0); float a=dot(g,vec3(.67,-.74,0)); m=seam(m,-dot(e,n),atan(a,g.z),length(vec2(a,g.z)),uSeam==1.?9.:12.); }
   return m;
 }
-vec2 map(vec3 p){ gN=0; gPlane=9.; vec3 q=pose(p); vec2 m=joint(body(q),p,q); if(gMarch) m.x=min(m.x,abs(gPlane)+.05); m.x*=uKind==0.?.94:uKind==1.?.90:uKind==2.?.72:uKind==3.?.88:1.; return m; }
+vec2 map(vec3 p){ gN=0; gPlane=9.; gFade=1.; vec3 q=pose(p); gSide=q.x<0.?-1.:1.; vec2 m=joint(body(q),p,q);
+  if(uMask>1.5&&gSide*sin(uYaw)>0.) m=U(m,vec2(max(length(vec2(abs(q.x)-.834,q.z+.01))-.30,abs(q.y-1.42)-.19),RING));
+  if(uKind==2.&&uBend>.5) m=U(m,vec2(max(length(p.xz*vec2(uFlip,1.)-uGrip.xy)-uGrip.z,abs(p.y+1.44)-1.05)/.72,RING)); // o pote esconde o que passa por trás dele
+  if(gMarch) m.x=min(m.x,abs(gPlane)+.05); m.x*=uKind==0.?.94:uKind==1.?.90:uKind==2.?.72:uKind==3.?.88:1.; return m; }
 
 float bump(vec3 p, float id){
   if(id==FLESH||id==FLESH2) return .016*fbm(p*9.)+.011*ridge(p*vec3(15,11,15))+.004*noise(p*60.);
@@ -295,7 +338,7 @@ vec4 render(vec2 uv){
   // com várias chamadas, o compilador copia a peça inteira em cada uma e leva minutos.
   vec3 ro=vec3(uv,3.6), rd=vec3(0,0,-1), v=-rd, p=ro, n=vec3(0), nn=vec3(0);
   vec3 L1=normalize(vec3(-.50,.80,.62)), L2=normalize(vec3(.85,.28,-.42)), L3=normalize(vec3(-.9,-.15,-.30));
-  float t=0., id=0., raw=0., cav=0., o=0., aw=1., s=1., st=.04; int ph=0, j=0;
+  float t=0., fade=1., id=0., raw=0., cav=0., o=0., aw=1., s=1., st=.04; int ph=0, j=0;
   for(int i=0;i<255;i++){
     vec3 x=p, k=vec3(0); float hh=0.;
     if(ph==0) x=ro+rd*t;
@@ -305,7 +348,7 @@ vec4 render(vec2 uv){
     else x=p+n*.02+L1*st;
     gMarch=ph==0; vec2 m=map(x);
     if(ph==0){
-      if(m.x<.0016){ eyeP=gP; eyeN=gN; p=x; raw=id=m.y; if(uMask>.5) return vec4(dyed(id)); if(uShut>.5&&id==EYE) id=FLESH2; ph=1; }
+      if(m.x<.0016){ eyeP=gP; eyeN=gN; p=x; raw=id=m.y; fade=gFade; if(uMask>1.5) return vec4(id==RING?1.:0.); if(id==RING) return vec4(0); if(uMask>.5) return vec4(dyed(id)*fade*fade); if(uShut>.5&&id==EYE) id=FLESH2; ph=1; }
       else { t+=m.x*.62; if(t>6.6||i>190) return vec4(0); }
     } else if(ph==1){ nn+=k*(m.x-bump(pose(x),id)); if(++j>3){ n=normalize(nn); ph=2; j=0; } }
     else if(ph==2){ cav=clamp(1.-m.x/.07,0.,1.); ph=3; }
@@ -327,13 +370,13 @@ vec4 render(vec2 uv){
   c+=sp*(h1*s*vec3(1.0,.86,.62)*.62+h2*vec3(.35,.7,.68)*.3)*o;
   if(id==GLASS||id==SCREEN||id==EYE||id==SLIME) c+=fr*vec3(.10,.15,.15)*o;
   float con=1.;
-  if(uKind==1.) con=(1.-.62*exp(-dot(q.xy-vec2(0,1.98),q.xy-vec2(0,1.98))/.13)*smoothstep(-.1,.2,q.z))*(1.-.35*smoothstep(.62,.95,abs(q.x)));
+  if(uKind==1.) con=(1.-.34*smoothstep(-.42,.02,q.y-CUT)*step(length(q.xz),.42)*smoothstep(-.08,.16,cos(uYaw)*q.z-sin(uYaw)*q.x)*smoothstep(-.12,.10,q.z))*(1.-.22*exp(-dot(q.xy-vec2(0,2.0),q.xy-vec2(0,2.0))/.10)*smoothstep(-.1,.2,q.z))*(1.-.50*exp(-pow((q.y-1.45)/.09,2.))*smoothstep(.62,.70,abs(q.x)));
+  if(uKind==2.) con=mix(.62,1.,smoothstep(.0,.26,-q.y-.763*CUT));
   if(uKind==3.) con=mix(1.,.50,smoothstep(-.50,.0,q.y+q.x*.9-.1));
-  if(uKind==0.) con=mix(.68,1.,smoothstep(-.22,.20,q.y+max(0.,abs(q.x)-.35)*3.));
   c=c*con+em;
   // cor de jogo da época: pouca saturação, sombra esverdeada, realce amarelado
   c=c*.92; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); float g=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g),c,.84); c=mix(c,c*vec3(1.05,1.0,.88),.6); c+=vec3(.004,.010,.008)*(1.-g);
-  return vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);
+  return vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.)*fade;
 }
 
 void main(){

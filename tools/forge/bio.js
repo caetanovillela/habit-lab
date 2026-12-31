@@ -1,4 +1,5 @@
 export const remendo = {
+  nape: [.04, 'FLESH'],
   colors: { A: '#87856a', B: '#7a5248', C: '#4d4636' },
   head: `
 vec2 body(vec3 p){
@@ -14,8 +15,6 @@ vec2 body(vec3 p){
   d=smin(d,cone(p,vec3(0,.98,.49),vec3(.01,.77,.60),.045,.055),.05);
   d=smax(d,-ell(q-vec3(.035,.70,.60),vec3(.030,.055,.09)),.025);
   d=smax(d,-ell(p-vec3(.0,.42,.52),vec3(.25,.125,.24)),.05);
-  d=smin(d,cone(p,vec3(0,.42,-.14),vec3(0,-.25,-.10),.19,.23),.14);
-  d=smin(d,cone(q,vec3(.13,.30,-.02),vec3(.05,-.2,.10),.045,.045),.05);
   d=smin(d,ell(q-vec3(.50,.88,-.04),vec3(.05,.15,.10)),.04);
   if(p.z>0.){ d+=carve(q.xy,vec2(.10,1.16),vec2(.30,1.19),.02,.018)+carve(q.xy,vec2(.06,1.25),vec2(.30,1.29),.02,.015)+carve(q.xy,vec2(.12,.77),vec2(.28,.72),.022,.022)+carve(q.xy,vec2(.14,.72),vec2(.27,.50),.02,.018)
     +carve(q.xy,vec2(.27,.53),vec2(.29,.30),.016,.014); for(float i=0.;i<4.;i++) d+=carve(q.xy,vec2(.04+.055*i,.565),vec2(.05+.06*i,.63),.013,.013)+carve(q.xy,vec2(.04+.05*i,.27),vec2(.03+.045*i,.20),.013,.013); }
@@ -39,12 +38,12 @@ vec2 body(vec3 p){
 }`,
   torso: `
 vec2 body(vec3 p){
-  p.xz*=rot(.10); vec3 q=ab(p);
+  vec3 o=ab(p); p.xz*=rot(.10); vec3 q=ab(p);
   float d=ell(p-vec3(0,1.32,-.02),vec3(.66,.72,.42));
   d=smin(d,cone(q,vec3(.12,1.86,.16),vec3(.80,1.80,.0),.085,.10),.10);
   d=smin(d,cone(q,vec3(.08,2.02,-.12),vec3(.66,1.84,-.08),.20,.13),.14);
-  d=smin(d,ell(q-vec3(.80,1.76,-.02),vec3(.17,.17,.18)),.10);
-  d=smin(d,ell(q-vec3(.30,1.58,.27),vec3(.27,.14,.11)),.12);
+  d=shoulder(d,o,1.,.183);
+  d=smin(d,ell(q-vec3(.30,1.58,.27),vec3(.27,.14,.11)),.12); d=smin(d,throat(p,CUT,1.),.14);
   d=smin(d,ell(p-vec3(0,.52,-.05),vec3(.36,.56,.24)),.20);
   d=smin(d,ell(p-vec3(0,.06,-.02),vec3(.50,.27,.31)),.16);
   d=smin(d,cone(q,vec3(.42,.36,.10),vec3(.20,.10,.28),.075,.06),.09);
@@ -74,7 +73,7 @@ vec2 body(vec3 p){
   s=SU(s,hand(p-wr-vec3(0,-.04,.02),1.05,.052,.10,FLESH2,3.),.05);
   float ring=abs(p.y+1.42-.05*sin(p.x*20.)); if(p.z>-.1){ s.x+=.03*exp(-ring*ring/.0006); if(ring<.012&&s.x<.03) s.y=GORE; }
   for(float i=0.;i<7.;i++){ float x=wr.x-.17+i*.052; vec2 q=p.xy-vec2(x,-1.42+.05*sin(x*20.)); q.x+=q.y*(.3*h11(i)-.15); float th=max(abs(q.x)-.010,abs(q.y)-.055-.02*h11(i+4.)); if(p.z>0.&&th<.012){ float e=smoothstep(.012,-.004,th); s.x-=e*.032; if(e>.35) s.y=THREAD; } }
-  s=sutured(s,p,vec2(-.02,-.22),vec2(.14,-.86),.016,8.,.0);
+  s=sutured(s,p,vec2(.02,-.50),vec2(.14,-.90),.016,6.,.0);
   s=sutured(s,p,vec2(.0,-2.36),vec2(.12,-2.52),.012,4.,.0);
   return s;
 }`,
@@ -95,6 +94,7 @@ vec2 body(vec3 p){
 
 /** Enxerto: gente que virou árvore, ou o contrário. */
 export const planta = {
+  nape: [.08, 'WOOD'], cap: 'WOOD',
   colors: { A: '#6b6048', B: '#5f4238', C: '#3f3a2a' },
   head: `
 vec2 body(vec3 p){
@@ -103,8 +103,7 @@ vec2 body(vec3 p){
   d=smin(d,ell(p-vec3(0,.56,.10),vec3(.27,.44,.32)),.14);
   d=smin(d,cone(q,vec3(.05,1.10,.38),vec3(.32,1.18,.22),.07,.06),.08);
   d=smin(d,cone(p,vec3(0,1.06,.40),vec3(.02,.80,.47),.05,.06),.06);
-  d=smin(d,cone(p,vec3(0,.42,-.12),vec3(0,-.25,-.08),.14,.18),.12);
-  for(float i=0.;i<6.;i++){ float a=-1.7+i*.62; d=smin(d,cone(p,vec3(sin(a)*.20,.62,cos(a)*.20-.05),vec3(sin(a+.7)*.24,-.28,cos(a+.7)*.20-.05),.055,.065),.05); }
+  for(float i=0.;i<6.;i++){ float a=-1.7+i*.62; d=smin(d,cone(p,vec3(sin(a)*.20,.62,cos(a)*.20-.05),vec3(sin(a+.7)*.17,CUT+.10,cos(a+.7)*.17-.08),.055,.05),.05); }
   d-=.035*ridge(vec3(p.x*5.+sin(p.y*4.),p.y*1.1,p.z*5.))-.012;
   vec2 s=vec2(d,WOOD); if(noise(p*2.7+vec3(1,5,0))>.60&&p.z>0.) s.y=FLESH2;
   s=dig(s,ell(q-vec3(.165,.965,.44),vec3(.105,.125,.24)),.05,DARK);
@@ -125,6 +124,9 @@ vec2 body(vec3 p){
   d=smin(d,cone(p,vec3(0,.95,-.05),vec3(.03,.35,-.03),.36,.25),.18);
   d=smin(d,ell(p-vec3(0,.05,-.02),vec3(.44,.28,.28)),.16);
   for(float i=0.;i<5.;i++){ float a=-1.4+i*.7; d=smin(d,cone(p,vec3(sin(a)*.46,1.75,cos(a)*.26),vec3(sin(a+.9)*.30,.10,cos(a+.9)*.22),.075,.07),.06); }
+  // pescoço: tronco de árvore com raízes que descem para os ombros
+  d=smin(d,cone(p,vec3(0,1.84,-.08),vec3(0,CUT+.05,0),.19,.165),.10); for(float i=0.;i<5.;i++){ float a=-2.2+i*1.1; vec3 J=vec3(sin(a+.6)*.155,CUT-.30,cos(a+.6)*.155-.03); d=smin(d,cone(p,vec3(sin(a)*.38,1.82,cos(a)*.22-.06),J,.080,.050),.06); d=smin(d,cone(p,J,vec3(sin(a+1.2)*.145,CUT+.04,cos(a+1.2)*.145),.050,.040),.04); }
+  d=shoulder(d,q,.96,.178); d=smin(d,cone(q,vec3(.80,1.72,.02),vec3(.99,2.08,.0),.07,.012),.07); d=smin(d,cone(q,vec3(.88,1.70,.02),vec3(1.10,1.86,.03),.036,.004),.03);
   d-=.04*ridge(vec3(p.x*4.+sin(p.y*3.),p.y*.9,p.z*4.))-.014;
   vec2 s=vec2(d,WOOD); if(noise(p*1.8+vec3(7,2,0))>.62) s.y=FLESH2;
   s=dig(s,ell(p-vec3(0,1.24,.42),vec3(.29,.42,.36)),.06,DARK);
@@ -140,7 +142,7 @@ vec2 body(vec3 p){
   float d=cone(p,vec3(-.10,.02,0),el,.17,.095); d=smin(d,sph(p-el,.13),.06); d=smin(d,cone(p,el,wr,.115,.075),.05);
   vec3 ax=p.y>el.y?mix(vec3(0),el,clamp(p.y/el.y,0.,1.)):mix(el,wr,clamp((p.y-el.y)/(wr.y-el.y),0.,1.));
   float t=p.y*6.5; d=smin(d,(length(p-ax-vec3(cos(t),0,sin(t))*.105)-.045)*.7,.03); d=smin(d,(length(p-ax-vec3(cos(t+2.6),0,sin(t+2.6))*.095)-.03)*.7,.03);
-  d=smin(d,cone(p,el,el+vec3(.26,.20,-.02),.06,.008),.05); d=smin(d,cone(p,vec3(.02,-.10,.04),vec3(.22,.34,.02),.06,.01),.06); d=smin(d,cone(p,vec3(.10,.10,.03),vec3(.30,.18,.05),.022,.004),.02);
+  d=smin(d,cone(p,el,el+vec3(.26,.20,-.02),.06,.008),.05); 
   d-=.025*ridge(vec3(p.x*8.,p.y*1.6,p.z*8.))-.008;
   vec2 s=vec2(d,WOOD); if(noise(p*2.6+vec3(3,0,2))>.60) s.y=FLESH2;
   s=SU(s,hand(p-wr-vec3(0,-.02,.02),1.35,.050,.18,WOOD,6.),.06);
@@ -164,6 +166,7 @@ vec2 body(vec3 p){
 
 /** Afogado: semanas debaixo d'água. */
 export const brejo = {
+  nape: [.06, 'FLESH'],
   colors: { A: '#6f7d6c', B: '#566a6e', C: '#2f372c' },
   head: `
 vec2 body(vec3 p){
@@ -171,8 +174,6 @@ vec2 body(vec3 p){
   float d=ell(p-vec3(0,1.06,-.08),vec3(.48,.50,.52));
   d=smin(d,ell(q-vec3(.24,.62,.12),vec3(.27,.30,.32)),.16);
   d=smin(d,ell(p-vec3(0,.34,.10),vec3(.40,.24,.34)),.16);
-  d=smin(d,ell(p-vec3(0,.12,.02),vec3(.36,.20,.30)),.10);
-  d=smin(d,cone(p,vec3(0,.3,-.08),vec3(0,-.25,-.06),.26,.27),.14);
   d=smin(d,ell(p-vec3(0,.78,.42),vec3(.085,.12,.10)),.07);
   d=smax(d,-ell(q-vec3(.03,.75,.52),vec3(.022,.03,.06)),.015);
   float lip=torus((p-vec3(0,.42,.36))*vec3(1.,.80,1.),.185,.050); d=smin(d,lip,.05);
@@ -191,8 +192,8 @@ vec2 body(vec3 p){
 vec2 body(vec3 p){
   vec3 q=ab(p); float d=ell(p-vec3(0,1.38,-.04),vec3(.66,.58,.42));
   d=smin(d,cone(q,vec3(.10,1.90,-.06),vec3(.76,1.74,-.02),.19,.16),.14);
-  d=smin(d,ell(q-vec3(.30,1.30,.28),vec3(.27,.22,.17)),.10);
-  d=smin(d,ell(p-vec3(.03,.62,.10),vec3(.66,.58,.52)),.14);
+  d=shoulder(d,q,1.10,.183); d=smin(d,ell(q-vec3(.30,1.30,.28),vec3(.27,.22,.17)),.10);
+  d=smin(d,ell(p-vec3(.03,.62,.10),vec3(.66,.58,.52)),.14); d=smin(d,throat(p,CUT,1.2),.14); d=smin(d,ell(p-vec3(0,mix(1.95,CUT,.50),-.02),vec3(.30,.11,.28)),.07);
   d=smin(d,ell(p-vec3(0,.04,-.04),vec3(.52,.30,.36)),.16);
   if(p.z>0.){ d+=carve(q.xy,vec2(.04,1.08),vec2(.50,1.16),.035,.05)+carve(p.xy,vec2(-.52,.22),vec2(.54,.20),.04,.05)+.10*exp(-pow(length(p.xy-vec2(.03,.56))/.045,2.)); for(float i=0.;i<5.;i++) d+=carve(q.xy,vec2(.40+.03*i,.38+.12*i),vec2(.56+.02*i,.50+.12*i),.014,.012); }
   vec2 s=vec2(d,FLESH); if(noise(p*1.5+vec3(2,9,0))>.56) s.y=FLESH2;
@@ -216,7 +217,7 @@ vec2 body(vec3 p){
   float web=ell(h-vec3(.02,-.55,.07),vec3(.21,.24,.022)); web=max(web,-(h.y+.70+.35*pow(abs(sin((h.x-.03)*28.)),2.))); s=SU(s,vec2(web,FLESH2),.03);
   s=dig(s,ell(p-vec3(.06,-.60,.20),vec3(.045,.17,.10)),.03,GORE);
   s=U(s,vec2(strands(p,vec3(-.06,-.95,.14),vec3(.32,-1.05,.14),5.,.62,.018,3.),SLIME));
-  for(float i=0.;i<4.;i++){ float r=h11(i*5.+8.); vec3 c=vec3(.14+.10*r,-.16-.12*i,.17); float k=cone(p,c,c+vec3(.05,.01,.07),.06,.03); k=max(k,-cone(p,c+vec3(.03,0,.04),c+vec3(.08,.01,.12),.012,.04)); s=U(s,vec2(k,BONE)); }
+  for(float i=0.;i<4.;i++){ float r=h11(i*5.+8.); vec3 c=vec3(.16+.10*r,-.46-.12*i,.17); float k=cone(p,c,c+vec3(.05,.01,.07),.06,.03); k=max(k,-cone(p,c+vec3(.03,0,.04),c+vec3(.08,.01,.12),.012,.04)); s=U(s,vec2(k,BONE)); }
   return s;
 }`,
   leg: `
@@ -235,6 +236,7 @@ vec2 body(vec3 p){
 
 /** Hospedeiro: o corpo ainda anda, mas quem manda é o fungo. */
 export const fungo = {
+  nape: [.04, 'FLESH'],
   colors: { A: '#80755f', B: '#8d6b48', C: '#443a2c' },
   head: `
 float shelf(vec3 p, vec3 c, float r, float tilt){ p-=c; p.yz*=rot(tilt); float d=ell(p,vec3(r,r*.20,r*.80)); d=smax(d,-ell(p+vec3(0,r*.20,0),vec3(r*.92,r*.18,r*.74)),.02); return d-.012*sin(length(p.xz)*70.)*smoothstep(0.,.02,p.y+.01); }
@@ -244,7 +246,6 @@ vec2 body(vec3 p){
   d=smin(d,ell(p-vec3(0,.62,.10),vec3(.30,.42,.36)),.14);
   d=smin(d,cone(q,vec3(.27,.46,.06),vec3(.09,.15,.36),.09,.10),.09);
   d=smax(d,-ell(q-vec3(.38,.50,.32),vec3(.12,.19,.18)),.12);
-  d=smin(d,cone(p,vec3(0,.38,-.12),vec3(0,-.25,-.08),.18,.22),.14);
   if(p.z>0.) d+=carve(q.xy,vec2(.12,.66),vec2(.24,.40),.02,.02);
   vec2 s=vec2(d,FLESH);
   // poros
@@ -263,7 +264,7 @@ vec2 body(vec3 p){
 float shelf(vec3 p, vec3 c, float r, float tilt, float yaw){ p-=c; p.xz*=rot(yaw); p.yz*=rot(tilt); float d=ell(p,vec3(r,r*.20,r*.80)); d=smax(d,-ell(p+vec3(0,r*.20,0),vec3(r*.92,r*.18,r*.74)),.02); return d-.012*sin(length(p.xz)*60.)*smoothstep(0.,.02,p.y+.01); }
 vec2 body(vec3 p){
   vec3 q=ab(p); float d=ell(p-vec3(0,1.34,-.03),vec3(.62,.66,.40));
-  d=smin(d,cone(q,vec3(.10,1.98,-.10),vec3(.70,1.80,-.05),.18,.13),.14); d=smin(d,ell(q-vec3(.78,1.74,-.02),vec3(.16,.16,.17)),.10);
+  d=smin(d,cone(q,vec3(.10,1.98,-.10),vec3(.70,1.80,-.05),.18,.13),.14); d=shoulder(d,q,1.,.183); d=smin(d,throat(p,CUT,1.),.14);
   d=smin(d,ell(p-vec3(.04,.58,-.02),vec3(.42,.54,.30)),.18); d=smin(d,ell(p-vec3(0,.05,-.02),vec3(.48,.27,.31)),.16);
   float ry=p.y+.42*q.x*q.x, rm=smoothstep(.82,.98,p.y)*smoothstep(1.62,1.42,p.y)*smoothstep(.05,.14,q.x)*smoothstep(-.25,.05,p.z); d-=.022*rm*pow(.5+.5*cos(ry*41.),1.6);
   if(p.z>0.) d+=carve(p.xy,vec2(0,1.62),vec2(0,1.0),.03,.028);
@@ -272,7 +273,8 @@ vec2 body(vec3 p){
   s=dig(s,ell(p-vec3(-.22,.98,.42),vec3(.22,.34,.24)),.05,GORE);
   float m=shelf(p,vec3(-.24,.80,.32),.24,-.3,.2); m=smin(m,shelf(p,vec3(-.30,.98,.34),.28,-.25,.3),.03); m=smin(m,shelf(p,vec3(-.18,1.14,.36),.24,-.2,.1),.03); m=smin(m,shelf(p,vec3(-.34,1.28,.28),.22,-.15,.4),.03);
   m=min(m,shelf(p,vec3(.60,1.86,.06),.30,-.12,-.3)); m=smin(m,shelf(p,vec3(.74,2.00,-.04),.24,-.05,-.4),.03); m=smin(m,shelf(p,vec3(.50,1.68,.24),.20,-.3,-.3),.03); m=min(m,shelf(p,vec3(.36,.40,.24),.20,-.25,-.5)); m=smin(m,shelf(p,vec3(.42,.26,.20),.17,-.25,-.5),.03);
-  s=SU(s,vec2(m,FUNGUS),.03);
+  m=min(m,shelf(p,vec3(-.19,CUT-.20,.08),.15,-.2,.6)); m=smin(m,shelf(p,vec3(-.17,CUT-.32,.12),.12,-.2,.5),.03);
+  s=SU(s,vec2(m,FUNGUS),.03); for(float i=0.;i<4.;i++){ float r=h11(i*2.9+4.); vec3 A=vec3(-.68-.07*i,1.90-.03*i,-.02), B=A+vec3(-.04*(i-1.),.13+.12*r,.03); s=SU(s,vec2(smin(cone(p,A,B,.022,.014),ell(p-B,vec3(.030,.044,.030)),.02),FUNGUS),.03); }
   float hip=ell(p-vec3(0,.02,-.02),vec3(.51,.32,.34)); s=U(s,vec2(max(rag(hip,p,-.34,.30,.02),p.y-.13-.05*noise(p*6.)),CLOTH));
   return s;
 }`,
@@ -282,9 +284,8 @@ vec2 body(vec3 p){
   vec3 el=vec3(.20,-1.10,-.05), wr=vec3(.12,-2.10,.14); vec2 s=vec2(armBase(p,el,wr,.150,.125),FLESH); if(noise(p*2.4+vec3(0,3,5))>.60) s.y=FLESH2;
   float po=smoothstep(.42,.18,cells(p*8.5))*smoothstep(.42,.60,noise(p*2.+vec3(1,1,4))); s.x+=po*.045; if(po>.55) s.y=DARK;
   s=SU(s,hand(p-wr-vec3(0,-.03,.02),1.15,.050,.12,FLESH2,8.),.05);
-  float m=shelf(p,vec3(.28,-1.28,.06),.20,-.7); m=smin(m,shelf(p,vec3(.30,-1.44,.10),.24,-.6),.03); m=smin(m,shelf(p,vec3(.24,-1.62,.14),.20,-.5),.03); m=smin(m,shelf(p,vec3(.22,-1.78,.16),.15,-.5),.03); m=min(m,shelf(p,vec3(.12,-.10,.12),.22,-.5)); m=smin(m,shelf(p,vec3(.14,-.28,.12),.17,-.5),.03);
+  float m=shelf(p,vec3(.28,-1.28,.06),.20,-.7); m=smin(m,shelf(p,vec3(.30,-1.44,.10),.24,-.6),.03); m=smin(m,shelf(p,vec3(.24,-1.62,.14),.20,-.5),.03); m=smin(m,shelf(p,vec3(.22,-1.78,.16),.15,-.5),.03); m=min(m,shelf(p,vec3(.16,-.62,.10),.19,-.5)); m=smin(m,shelf(p,vec3(.18,-.76,.10),.15,-.5),.03);
   s=SU(s,vec2(m,FUNGUS),.03);
-  for(float i=0.;i<4.;i++){ float r=h11(i*2.9+4.); vec3 A=vec3(.02+.08*i,.06,.0), B=A+vec3(.04*(i-1.),.16+.14*r,.03); float k=smin(cone(p,A,B,.022,.014),ell(p-B,vec3(.028,.05,.028)),.02); s=SU(s,vec2(k,FUNGUS),.03); }
   return s;
 }`,
   leg: `

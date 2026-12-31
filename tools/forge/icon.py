@@ -4,8 +4,8 @@
   art/guru-face.webp  rosto do Mestre Sutura para as falas
   art/chamber-N-mini  miniaturas das fases da câmara de foco
 """
-import pathlib
-from PIL import Image
+import math, pathlib
+from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ART = ROOT / "art"
@@ -33,4 +33,8 @@ bg.save(ART / "guru-face.webp", quality=86, method=6)
 
 for n in range(1, 5):
     room = Image.open(ART / f"chamber-{n}.webp").convert("RGB")
+    if n == 3:  # no app os ponteiros são desenhados por cima da parede
+        for turn, size, wide in [(310, 100, 13), (60, 148, 9)]:
+            a = math.radians(turn)
+            ImageDraw.Draw(room).line([(700 - 26 * math.sin(a), 392 + 26 * math.cos(a)), (700 + size * math.sin(a), 392 - size * math.cos(a))], (27, 21, 17), wide)
     room.crop((410, 100, 990, 680)).resize((200, 200), Image.LANCZOS).save(ART / f"chamber-{n}-mini.webp", quality=80, method=6)

@@ -1,16 +1,24 @@
 // Esqueleto comum: onde cada peça encaixa. A junta de toda peça fica em (0,0) da própria caixa.
-export const BOX = { head: [-141, -262, 282, 290], torso: [-128, -294, 256, 354], arm: [-80, -90, 225, 495], leg: [-85, -60, 215, 420] };
+export const BOX = { head: [-141, -232, 282, 290], torso: [-128, -342, 256, 402], arm: [-80, -90, 225, 495], leg: [-85, -60, 215, 420] };
 /** Braço dobrado, segurando algo na frente da barriga. */
-export const HOLD = [-180, -90, 280, 330];
+export const HOLD = [-125, -90, 240, 345];
 /** Jarro de tomates e busto do guru (a origem da cabeça é a base do pescoço). */
 export const JAR = [-75, -125, 150, 230];
 export const GURU = { head: [-150, -240, 300, 440], body: [-215, -95, 430, 475] };
-export const STAGE = { w: 640, h: 864, ground: 828 };
+export const STAGE = { w: 640, h: 896, ground: 860 }; // a folga em cima é para galhos, antenas e chaminé
 const CX = STAGE.w / 2, HIP = STAGE.ground - 340;
 /** Distância de cada junta ao eixo do corpo. É ela que encolhe quando o corpo gira. */
 export const SIDE = { torso: 0, head: 0, armL: -72, armR: 72, legL: -26, legR: 26 };
-const HEIGHT = { torso: HIP, head: HIP - 240, armL: HIP - 216, armR: HIP - 216, legL: HIP, legR: HIP };
+const HEIGHT = { torso: HIP, armL: HIP - 216, armR: HIP - 216, legL: HIP, legR: HIP };
+/** A altura da cabeça depende do tronco: ver `neckY`. */
 export const JOINT = Object.fromEntries(Object.keys(SIDE).map((k) => [k, [CX + SIDE[k], HEIGHT[k]]]));
+
+/** O pescoço é do tronco. Aqui, a que altura acima do quadril ele encontra a cabeça. Ali não há costura: a nuca se dissolve na pele do tronco. */
+export const NECK = { remendo: 294, planta: 288, brejo: 284, fungo: 290, lata: 282, corda: 296, mergulho: 286, volt: 290, gosma: 285, abobora: 290, mumia: 293, diabrete: 300 };
+export const neckY = (torso) => HIP - NECK[torso];
+
+/** O ombro também é do tronco. O braço se costura abaixo dele, neste ponto (para fora e para baixo da junta), e é em volta dele que gira. */
+export const SEW = [3, 36];
 
 /** Tira da cabeça olhando de um lado para o outro. O quadro do meio é de frente. */
 export const TURN = { frames: 21, step: 0.076 };

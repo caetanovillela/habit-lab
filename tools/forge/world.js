@@ -100,23 +100,6 @@ vec4 render(vec2 uv){
 void main(){ vec4 acc=vec4(0); for(float i=0.;i<uAA;i++) for(float j=0.;j<uAA;j++){ vec2 f=(gl_FragCoord.xy-.5+(vec2(i,j)+.5)/uAA)/uRes; acc+=render(uBox.xy+f*uBox.zw); } acc/=uAA*uAA; outColor=vec4(clamp(acc.rgb+(h31(vec3(gl_FragCoord.xy,3.))-.5)*.05,0.,1.),1.); }`,
 };
 
-/** Moldura do tanque de foco: tampas, colunas e mangueiras; o vidro fica vazio. */
-export const tank = {
-  colors: { B: '#6a5a34', E: '#ff7a20' },
-  body: `
-float rv(vec3 p, float y, float R, float n){ float a=atan(p.x,p.z), k=6.28318/n; a=mod(a+k*.5,k)-k*.5; vec2 q=length(p.xz)*vec2(cos(a),sin(a)); return length(vec3(q.x-R,q.y,p.y-y))-.075; }
-vec2 body(vec3 p){
-  p.z=p.z*1.7+1.2; p.y+=9.;
-  float d=cyl(p,vec3(0,.05,0),vec3(0,.78,0),3.30)-.05; d=min(d,cyl(p,vec3(0,.70,0),vec3(0,.98,0),3.05)-.03); d=min(d,cyl(p,vec3(0,8.12,0),vec3(0,8.80,0),3.15)-.05); d=min(d,cyl(p,vec3(0,7.98,0),vec3(0,8.2,0),2.98)-.03);
-  d+=.05*smoothstep(.55,.8,noise(p*1.6+3.)); vec2 s=vec2(d,RUST); s=U(s,vec2(min(rv(p,.42,3.36,26.),rv(p,8.46,3.21,26.)),BRASS));
-  vec3 q=ab(p); s=U(s,vec2(min(cyl(q,vec3(2.92,.6,1.1),vec3(2.92,8.3,1.1),.13),cyl(q,vec3(2.92,4.3,1.1),vec3(2.92,4.7,1.1),.20)),RUST));
-  s=U(s,vec2(cable(p,vec3(-1.1,8.7,1.4),vec3(-2.3,9.3,1.6),vec3(-3.2,8.2,1.9),vec3(-3.15,5.2,1.6),.13)-.018*sin(p.y*34.),DARK)); s=U(s,vec2(cable(p,vec3(-3.15,5.2,1.6),vec3(-3.25,3.2,1.7),vec3(-3.0,1.6,1.9),vec3(-2.5,.8,2.6),.13)-.018*sin(p.y*34.),DARK));
-  vec3 g=p-vec3(2.0,.48,2.75); s=U(s,vec2(max(length(g.xy)-.36,abs(g.z)-.16)-.03,BRASS)); s=U(s,vec2(max(length(g.xy)-.29,abs(g.z-.08)-.14),BONE)); s=U(s,vec2(cone(g,vec3(0,0,.26),vec3(-.13,.15,.26),.028,.014),DARK));
-  s=U(s,vec2(min(torus((p-vec3(-1.5,.46,3.1)),.30,.06),min(cone(p,vec3(-1.8,.46,3.1),vec3(-1.2,.46,3.1),.04,.04),cone(p,vec3(-1.5,.16,3.1),vec3(-1.5,.76,3.1),.04,.04))),RUST));
-  s.x/=1.7; return s;
-}`,
-};
-
 // ---------- texturas planas ----------
 const FLAT = `
 float pn(vec2 p, float per, float s){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); vec2 a=mod(i,per), b=mod(i+1.,per); return mix(mix(h31(vec3(a,s)),h31(vec3(b.x,a.y,s)),f.x),mix(h31(vec3(a.x,b.y,s)),h31(vec3(b,s)),f.x),f.y); }

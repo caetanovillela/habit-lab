@@ -1,5 +1,6 @@
 /** Dissolvido: o que sobra no fundo do tacho. */
 export const gosma = {
+  nape: [.04, 'SLIME'], cap: 'SLIME',
   colors: { A: '#5e6338', B: '#6b4034', C: '#3c3a22' },
   head: `
 vec2 body(vec3 p){
@@ -11,7 +12,7 @@ vec2 body(vec3 p){
   s=U(s,vec2(teeth(p,vec3(0,.58,.42),.19,.055,1.4,.085,.029,-1.,3.),BONE)); s=U(s,vec2(teeth(p,vec3(.05,.42,.40),.17,.055,1.4,.08,.028,1.,8.),BONE));
   vec3 e=vec3(.17,.95,.33); eyeAt(p,e,.095,vec3(-.25,-.10,1),vec3(.40,.36,.06),0.); s=U(s,vec2(sph(p-e,.095),EYE)); vec3 e2=vec3(-.30,.62,.36); eyeAt(p,e2,.105,vec3(-.4,-.45,1),vec3(.30,.32,.12),0.); s=U(s,vec2(sph(p-e2,.105),EYE)); 
   // carne liquefeita escorrendo por metade do rosto
-  float g=ell(p-vec3(-.10,1.20,-.08),vec3(.46,.46,.52)); g=smin(g,ell(p-vec3(-.28,.78,.08),vec3(.28,.46,.36)),.18); g=smin(g,ell(p-vec3(-.12,.30,.02),vec3(.34,.26,.32)),.18); g=smin(g,cone(p,vec3(0,.3,-.06),vec3(0,-.25,-.04),.25,.28),.14);
+  float g=ell(p-vec3(-.10,1.20,-.08),vec3(.46,.46,.52)); g=smin(g,ell(p-vec3(-.28,.78,.08),vec3(.28,.46,.36)),.18); g=smin(g,ell(p-vec3(-.12,.30,.02),vec3(.34,.26,.32)),.18);
   g=smax(g,-(ell(p-vec3(.24,.74,.48),vec3(.36,.52,.42))+.10*(noise(p*4.)-.5)),.08);
   for(float i=0.;i<9.;i++){ float r=h11(i*2.7+1.), a=-1.5+i*.33; vec3 A=vec3(sin(a)*.40-.06,1.05-.45*r,cos(a)*.34); vec3 B=A+vec3(.02*(r-.5),-.30-.42*r,.05); g=smin(g,cone(p,A,B,.055,.030),.07); g=smin(g,sph(p-B,.042+.02*r),.05); }
   float bu=cells(p*5.); g-=.03*smoothstep(.35,.1,bu)*smoothstep(.45,.6,noise(p*2.+3.));
@@ -27,7 +28,9 @@ vec2 body(vec3 p){
   for(float i=0.;i<6.;i++){ float y=.92+.135*i; vec3 r=p-vec3(0,y,-.04); r.y+=.36*q.x-.06; float w=.50-.018*abs(i-3.)*abs(i-3.); float k=length(vec2(length(r.xz*vec2(.92,1.32))-w,r.y))-.034; if(!(i==2.&&p.x>.1)) s=U(s,vec2(k*.85,BONE)); }
   s=U(s,vec2(ell(p-vec3(0,1.30,.33),vec3(.065,.34,.04)),BONE)); s=U(s,vec2(cone(q,vec3(.05,1.78,.24),vec3(.72,1.78,.02),.045,.055),BONE));
   s=SU(s,vec2(ell(p-vec3(.06,1.22,.06),vec3(.20,.26,.20))-.02*ridge(p*8.),GORE),.02);
-  float g=ell(p-vec3(-.22,1.36,-.10),vec3(.48,.60,.36)); g=smin(g,cone(q,vec3(.08,1.86,-.10),vec3(.76,1.74,-.04),.17,.15),.14); g=smin(g,ell(p-vec3(0,.38,-.02),vec3(.46,.50,.36)),.22); g=smin(g,ell(p-vec3(0,.02,0),vec3(.52,.30,.36)),.14);
+  float g=ell(p-vec3(-.22,1.36,-.10),vec3(.48,.60,.36)); g=smin(g,cone(q,vec3(.08,1.86,-.10),vec3(.76,1.74,-.04),.17,.15),.14); g=shoulder(g,q,1.,.178); g=smin(g,ell(p-vec3(0,.38,-.02),vec3(.46,.50,.36)),.22); g=smin(g,ell(p-vec3(0,.02,0),vec3(.52,.30,.36)),.14);
+  // pescoço derretido
+  g=smin(g,cone(p,vec3(0,1.84,-.09),vec3(0,CUT+.05,0),.205,.18),.12); for(float i=0.;i<6.;i++){ float r=h11(i*3.7+4.), a=-1.6+i*.64; vec3 A=vec3(sin(a)*.17,CUT-.04-.10*r,cos(a)*.17); g=smin(g,cone(p,A,A+vec3(sin(a)*.09,-.20-.22*r,cos(a)*.09),.050,.034),.05); }
   g=smax(g,-(ell(p-vec3(.20,1.18,.44),vec3(.52,.50,.44))+.12*(noise(p*3.6)-.5)),.10);
   for(float i=0.;i<11.;i++){ float r=h11(i*2.7+5.), h=h11(i*4.3+2.), a=-1.5+i*.30; vec3 A=vec3(sin(a)*.42,.42-.38*r,cos(a)*.30); vec3 B=A+vec3(0,-.36-.34*h,.03); g=smin(g,cone(p,A,B,.07,.032),.08); g=smin(g,sph(p-B,.045+.02*r),.05); }
   for(float i=0.;i<5.;i++){ float r=h11(i*3.1+9.); vec3 A=vec3(-.36+.17*i,1.66-.1*r,.22); g=smin(g,cone(p,A,A+vec3(.03,-.32-.34*r,.12),.05,.026),.06); }
@@ -64,11 +67,12 @@ vec2 body(vec3 p){
 
 /** Espantalho: palha, estopa e alguma coisa que ainda sangra. */
 export const abobora = {
+  nape: [.02, 'CLOTH'], cap: 'COAT',
   colors: { A: '#6b5c40', B: '#6e4236', C: '#5d4d33', E: '#ff6a18' },
   head: `
 vec2 body(vec3 p){
   p.xz*=rot(-.24); p.xy*=rot(-.13); vec3 q=ab(p);
-  float d=ell(p-vec3(0,.96,-.02),vec3(.45,.56,.45)); d=smin(d,ell(p-vec3(.03,.52,.04),vec3(.34,.30,.34)),.14); d=smin(d,cone(p,vec3(0,.34,-.02),vec3(0,.10,-.02),.20,.17),.10); d=smin(d,cone(p,vec3(0,.10,-.02),vec3(0,-.14,-.02),.17,.34),.06);
+  float d=ell(p-vec3(0,.96,-.02),vec3(.45,.56,.45)); d=smin(d,ell(p-vec3(.03,.52,.04),vec3(.34,.30,.34)),.14); d=smin(d,cone(p,vec3(0,.34,-.02),vec3(0,.10,-.02),.20,.17),.10);
   float f=ridge(vec3(p.x*3.+p.y*.7,p.y*1.6,p.z*3.)); d+=.040*f*f; d+=.012*sin(atan(p.x,p.z)*20.)*smoothstep(.62,.2,p.y);
   vec2 s=vec2(d,CLOTH);
   s=U(s,vec2(length(vec2(length(p.xz-vec2(0,-.02))-.185,p.y-.13+.02*sin(p.x*8.)))-.036,STRAW)); s=U(s,vec2(cable(p,vec3(.10,.12,.16),vec3(.16,-.02,.24),vec3(.14,-.20,.24),vec3(.18,-.34,.22),.020),STRAW));
@@ -86,8 +90,11 @@ vec2 body(vec3 p){
 }`,
   torso: `
 vec2 body(vec3 p){
-  vec3 q=ab(p); float d=ell(p-vec3(0,1.28,-.02),vec3(.62,.72,.42)); d=smin(d,cone(q,vec3(.08,1.84,-.03),vec3(.78,1.76,-.02),.17,.17),.12); d=smin(d,ell(p-vec3(0,.28,-.02),vec3(.50,.48,.36)),.20);
+  vec3 q=ab(p); float d=ell(p-vec3(0,1.28,-.02),vec3(.62,.72,.42)); d=smin(d,cone(q,vec3(.08,1.84,-.03),vec3(.78,1.76,-.02),.17,.17),.12); d=shoulder(d,q,.98,.140); d=smin(d,ell(p-vec3(0,.28,-.02),vec3(.50,.48,.36)),.20);
+  d=smin(d,cone(p,vec3(0,1.84,-.06),vec3(0,2.04,-.05),.28,.20),.14);
   float f=ridge(vec3(p.x*2.4+p.y*1.1,p.y*2.8,p.z*2.)); d+=.045*f*f; vec2 s=vec2(d,CLOTH);
+  // pescoço: um mourão com corda enrolada
+  s=U(s,vec2((cone(p,vec3(0,1.70,-.08),vec3(0,CUT+.05,0),.175,.165)-.022*ridge(vec3(p.x*7.,p.y*1.2,p.z*7.)))*.85,WOOD)); for(float i=0.;i<3.;i++) s=U(s,vec2(length(vec2(length(p.xz-vec2(0,-.045))-.195,p.y-2.14-.062*i-.10*p.x))-.032-.006*sin(atan(p.x,p.z)*30.+p.y*80.),STRAW));
   // estaca atravessada nos ombros
   s=U(s,vec2(cyl(p,vec3(-1.12,1.86,-.24),vec3(1.12,1.80,-.24),.085)-.015*ridge(vec3(p.x*1.4,p.y*9.,p.z*9.)),WOOD)); 
   // rasgo no peito: palha, costela e carne
@@ -95,7 +102,7 @@ vec2 body(vec3 p){
   for(float i=0.;i<3.;i++){ vec3 r=p-vec3(0,1.02+.15*i,-.02); r.y-=.18*r.x; s=U(s,vec2(max(length(vec2(length(r.xz*vec2(.90,1.24))-.50,r.y))-.032,o-.02),BONE)); }
   for(float i=0.;i<15.;i++){ float r=h11(i*3.7+2.), g=h11(i*5.9+1.); vec3 A=vec3(-.32+.36*r,.86+.10*g,.32); s=U(s,vec2(cone(p,A,A+vec3((r-.5)*.40,-.18-.22*g,.14+.08*r),.012,.005),STRAW)); }
   // casaco aberto, remendo e corda na cintura
-  float ct=d-.045; ct=max(ct,-(abs(p.x+.03)-.20-.16*smoothstep(.7,1.7,p.y)-.05*noise(p*6.))*step(0.,p.z)-9.*step(p.z,0.)); ct=max(ct,o*-1.); s=U(s,vec2(max(ct,p.y-1.82),COAT));
+  float ct=d-.045; ct=max(ct,-(abs(p.x+.03)-.20-.16*smoothstep(.7,1.7,p.y)-.05*noise(p*6.))*step(0.,p.z)-9.*step(p.z,0.)); ct=max(ct,o*-1.); s=U(s,vec2(max(ct,p.y-1.82-.18*smoothstep(.34,.56,q.x)),COAT));
   s=sutured(s,p,vec2(.34,1.50),vec2(.50,1.02),.014,8.,.0);
   s=U(s,vec2(length(vec2(length(p.xz*vec2(1.,1.36))-.535,p.y-.42-.03*sin(p.x*5.)))-.034-.006*sin(atan(p.x,p.z)*46.+p.y*80.),STRAW)); s=U(s,vec2(cable(p,vec3(.10,.42,.42),vec3(.14,.22,.46),vec3(.11,.02,.44),vec3(.16,-.16,.42),.026),STRAW));
   float hm=ell(p-vec3(0,.02,-.02),vec3(.60,.66,.44))-.015*sin(atan(p.x,p.z)*16.); s=U(s,vec2(max(rag(hm,p,-.36,.30,.02),p.y-.40),COAT));
@@ -112,7 +119,7 @@ vec2 body(vec3 p){
   for(float i=0.;i<18.;i++){ float r=h11(i*3.1+2.), g=h11(i*5.3+6.), a=i*.72; vec3 A=wr+vec3(sin(a)*.13,.06,cos(a)*.13); s=U(s,vec2(cone(p,A,A+vec3(sin(a)*.10+.06*(g-.5),-.26-.26*r,cos(a)*.08),.014,.005),STRAW)); }
   // dedos de galho
   vec2 h=hand(p-wr-vec3(0,-.10,.02),1.55,.038,.16,WOOD,4.); h.x+=.012*noise(p*vec3(30,8,30)); h.y=WOOD; s=U(s,h);
-  s=sutured(s,p,vec2(-.04,-.30),vec2(.12,-.66),.014,6.,.0);
+  s=sutured(s,p,vec2(.0,-.48),vec2(.12,-.76),.014,5.,.0);
   return s;
 }`,
   leg: `
@@ -131,11 +138,12 @@ vec2 body(vec3 p){
 
 /** Embalsamado: três mil anos e a boca ainda aberta. */
 export const mumia = {
+  nape: [.12, 'BAND'], cap: 'BAND',
   colors: { A: '#857758', B: '#4e3a2a', C: '#4a3d2a', E: '#e0b040' },
   head: `
 vec2 body(vec3 p){
   p.xz*=rot(.30); p.xy*=rot(.07); vec3 q=ab(p);
-  float d=ell(p-vec3(0,1.06,-.10),vec3(.41,.47,.50)); d=smin(d,ell(p-vec3(0,.62,.10),vec3(.28,.42,.34)),.14); d=smin(d,cone(q,vec3(.25,.80,.20),vec3(.12,.82,.38),.07,.05),.06); d=smax(d,-ell(q-vec3(.36,.52,.32),vec3(.12,.20,.18)),.12); d=smin(d,cone(p,vec3(0,.40,-.12),vec3(0,-.25,-.08),.155,.21),.12); d=smin(d,cone(p,vec3(0,.95,.40),vec3(.0,.78,.49),.04,.045),.05); d=smax(d,-ell(q-vec3(.17,.93,.46),vec3(.12,.10,.16)),.05); d=smax(d,-ell(q-vec3(.03,.74,.52),vec3(.025,.045,.07)),.02);
+  float d=ell(p-vec3(0,1.06,-.10),vec3(.41,.47,.50)); d=smin(d,ell(p-vec3(0,.62,.10),vec3(.28,.42,.34)),.14); d=smin(d,cone(q,vec3(.25,.80,.20),vec3(.12,.82,.38),.07,.05),.06); d=smax(d,-ell(q-vec3(.36,.52,.32),vec3(.12,.20,.18)),.12); d=smin(d,cone(p,vec3(0,.95,.40),vec3(.0,.78,.49),.04,.045),.05); d=smax(d,-ell(q-vec3(.17,.93,.46),vec3(.12,.10,.16)),.05); d=smax(d,-ell(q-vec3(.03,.74,.52),vec3(.025,.045,.07)),.02);
   d-=.010*ridge(p*vec3(13,5,13)); vec2 s=vec2(d,FLESH2);
   s=dig(s,ell(p-vec3(0,.42,.46),vec3(.155,.20,.32)),.04,DARK); s=dig(s,ell(q-vec3(.17,.93,.42),vec3(.095,.080,.22)),.02,DARK);
   s=U(s,vec2(teeth(p,vec3(0,.60,.42),.15,.056,1.4,.10,.029,-1.,6.),BONE)); s=U(s,vec2(teeth(p,vec3(0,.255,.40),.13,.054,1.4,.09,.027,1.,1.),BONE));
@@ -149,7 +157,8 @@ vec2 body(vec3 p){
 }`,
   torso: `
 vec2 body(vec3 p){
-  vec3 q=ab(p); float d=ell(p-vec3(0,1.32,-.03),vec3(.60,.66,.37)); d=smin(d,cone(q,vec3(.10,1.96,-.10),vec3(.70,1.78,-.05),.15,.13),.14); d=smin(d,ell(q-vec3(.77,1.74,-.02),vec3(.15,.15,.16)),.10); d=smin(d,ell(p-vec3(0,.54,-.05),vec3(.32,.54,.22)),.18); d=smin(d,ell(p-vec3(0,.05,-.02),vec3(.47,.27,.30)),.16); d=smin(d,cone(q,vec3(.38,.34,.10),vec3(.18,.10,.26),.07,.055),.08);
+  vec3 q=ab(p); float d=ell(p-vec3(0,1.32,-.03),vec3(.60,.66,.37)); d=smin(d,cone(q,vec3(.10,1.96,-.10),vec3(.70,1.78,-.05),.15,.13),.14); d=shoulder(d,q,.94,.145); d=smin(d,ell(p-vec3(0,.54,-.05),vec3(.32,.54,.22)),.18); d=smin(d,ell(p-vec3(0,.05,-.02),vec3(.47,.27,.30)),.16); d=smin(d,cone(q,vec3(.38,.34,.10),vec3(.18,.10,.26),.07,.055),.08);
+  d=smin(d,throat(p,CUT,.92),.14);
   float ry=p.y+.42*q.x*q.x, rm=smoothstep(.76,.92,p.y)*smoothstep(1.60,1.40,p.y)*smoothstep(.04,.14,q.x)*smoothstep(-.25,.05,p.z); float sk=d-.036*rm*pow(.5+.5*cos(ry*41.),1.6)-.010*ridge(p*vec3(11,4,11)); vec2 s=vec2(sk,FLESH2);
   // incisão do embalsamador, vazia
   s=dig(s,ell(p-vec3(-.20,.74,.30),vec3(.085,.23,.20))+.03*(noise(p*12.)-.5),.02,DARK);
@@ -184,6 +193,7 @@ vec2 body(vec3 p){
 
 /** Bode: veio quando chamaram. */
 export const diabrete = {
+  nape: [.42, 'FUR'], cap: 'FUR',
   colors: { A: '#66493f', B: '#54302a', C: '#2b1d1a', E: '#ff2a08' },
   head: `
 vec2 body(vec3 p){
@@ -196,13 +206,14 @@ vec2 body(vec3 p){
   // chifres anelados
   float hn=9.; vec3 A=vec3(.17,1.42,-.10); float an=.0; for(float i=0.;i<7.;i++){ float a=.55+i*.50; vec3 B=A+vec3(sin(a)*.23,cos(a)*.27,-.045+.035*i); float r1=.105-.013*i, r2=.105-.013*(i+1.); hn=min(hn,cone(q,A,B,r1,r2)); A=B; }
   hn-=.014*sin(length(q.xy-vec2(.46,1.42))*8.+atan(q.y-1.42,q.x-.50)*17.); s=U(s,vec2(hn*.85,CLAW));
-  // pescoço de pelo, orelhas
-  float n=cone(p,vec3(0,1.0,-.22),vec3(0,-.10,-.10),.24,.33); n+=.05*noise(p*vec3(24,3.5,24)); s=SU(s,vec2(n*.85,FUR),.03); float er=cone(q,vec3(.30,1.18,-.10),vec3(.62,.98,-.02),.085,.02); er=max(er,abs(p.z+.06)-.05); s=SU(s,vec2(er,FUR),.03); s=U(s,vec2(strands(p,vec3(-.07,.36,.38),vec3(.07,.36,.38),6.,.42,.020,3.),THREAD));
+  // nuca de pelo, orelhas
+  float n=cone(p,vec3(0,1.0,-.22),vec3(0,.64,-.13),.24,.23); n+=.05*noise(p*vec3(24,3.5,24)); s=SU(s,vec2(n*.85,FUR),.03); float er=cone(q,vec3(.30,1.18,-.10),vec3(.62,.98,-.02),.085,.02); er=max(er,abs(p.z+.06)-.05); s=SU(s,vec2(er,FUR),.03); s=U(s,vec2(strands(p,vec3(-.07,.36,.38),vec3(.07,.36,.38),6.,.42,.020,3.),THREAD));
   return s;
 }`,
   torso: `
 vec2 body(vec3 p){
-  vec3 q=ab(p); float d=ell(p-vec3(0,1.36,-.03),vec3(.68,.66,.43)); d=smin(d,cone(q,vec3(.10,1.98,-.12),vec3(.70,1.82,-.05),.20,.15),.14); d=smin(d,ell(q-vec3(.80,1.75,-.02),vec3(.18,.18,.19)),.10); d=smin(d,ell(q-vec3(.27,1.56,.26),vec3(.26,.15,.13)),.09); d=smin(d,ell(p-vec3(0,.56,-.04),vec3(.38,.54,.26)),.18); d=smin(d,ell(p-vec3(0,.04,-.02),vec3(.50,.32,.34)),.16);
+  vec3 q=ab(p); float d=ell(p-vec3(0,1.36,-.03),vec3(.68,.66,.43)); d=smin(d,cone(q,vec3(.10,1.98,-.12),vec3(.70,1.82,-.05),.20,.15),.14); d=shoulder(d,q,1.06,.183); d=smin(d,ell(q-vec3(.27,1.56,.26),vec3(.26,.15,.13)),.09); d=smin(d,ell(p-vec3(0,.56,-.04),vec3(.38,.54,.26)),.18); d=smin(d,ell(p-vec3(0,.04,-.02),vec3(.50,.32,.34)),.16);
+  d=smin(d,throat(p,CUT,1.05),.14);
   float ry=p.y+.42*q.x*q.x, rm=smoothstep(.76,.92,p.y)*smoothstep(1.46,1.32,p.y)*smoothstep(.05,.14,q.x)*smoothstep(-.25,.05,p.z); d-=.034*rm*pow(.5+.5*cos(ry*41.),1.6); if(p.z>0.){ d+=carve(p.xy,vec2(0,1.62),vec2(0,1.1),.03,.03)+carve(p.xy,vec2(0,.92),vec2(0,.35),.02,.02); for(float i=0.;i<3.;i++) d+=carve(q.xy,vec2(.03,.86-.15*i),vec2(.20,.83-.15*i),.016,.014); }
   vec2 s=vec2(d,FLESH); if(noise(p*1.8+vec3(3,2,1))>.58) s.y=FLESH2;
   // sinal da pedra filosofal aberto a faca no peito
@@ -210,7 +221,7 @@ vec2 body(vec3 p){
   // argolas e correntes
   s=U(s,vec2(min(torus(p-vec3(.34,.80,.36),.062,.014),torus(p-vec3(-.34,.80,.36),.062,.014)),RUST)); s=U(s,vec2(chain(p,vec3(-.34,.75,.37),vec3(.02,.50,.34),7.,.030),RUST)); s=U(s,vec2(chain(p,vec3(.34,.75,.37),vec3(.0,.50,.34),7.,.030),RUST));
   // pelo nos ombros e no quadril
-  float fu=ell(q-vec3(.60,1.88,-.10),vec3(.38,.20,.30))+.07*noise(p*vec3(22,4,22)); fu=min(fu,ell(p-vec3(0,1.86,-.24),vec3(.50,.26,.26))+.06*noise(p*vec3(22,4,22))); float hp=ell(p-vec3(0,-.02,-.02),vec3(.60,.42,.42))+.09*noise(p*vec3(22,3,22)); hp=max(hp,p.y-.20-.16*q.x+.12*noise(p*vec3(20,2,20))); s=SU(s,vec2(min(fu,hp)*.8,FUR),.04);
+  float fu=ell(q-vec3(.60,1.88,-.10),vec3(.38,.20,.30))+.07*noise(p*vec3(22,4,22)); fu=min(fu,ell(p-vec3(0,1.86,-.24),vec3(.50,.26,.26))+.06*noise(p*vec3(22,4,22))); fu=smin(fu,cone(p,vec3(0,1.86,-.17),vec3(0,CUT-.34,-.09),.30,.17)+.05*noise(p*vec3(24,3.5,24))-.02,.10); float hp=ell(p-vec3(0,-.02,-.02),vec3(.60,.42,.42))+.09*noise(p*vec3(22,3,22)); hp=max(hp,p.y-.20-.16*q.x+.12*noise(p*vec3(20,2,20))); s=SU(s,vec2(min(fu,hp)*.8,FUR),.04);
   for(float i=0.;i<5.;i++){ vec3 A=vec3(.0,2.02-.02*i,-.30); s=U(s,vec2(cone(q,vec3(.10+.13*i,2.0-.05*i,-.22),vec3(.13+.17*i,2.26-.09*i,-.30),.045,.004),CLAW)); }
   return s;
 }`,

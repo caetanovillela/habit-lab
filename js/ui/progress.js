@@ -9,9 +9,8 @@ export const statBar = (label, value) => `<div class="stat"><span>${label}</span
 const short = (k) => dateShort(R.parseDay(k));
 const hours = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
 
-const WEEKS = 17;
 export function progressView(app) {
-  const { store: { docs }, today } = app, w = R.wallet(docs), habits = R.habitList(docs), DOW = dowLetter();
+  const { store: { docs }, today } = app, w = R.wallet(docs), habits = R.habitList(docs), DOW = dowLetter(), WEEKS = matchMedia('(min-width: 1000px)').matches ? 26 : 17; // no computador cabe meio ano
   const start = R.addDays(today, -R.parseDay(today).getDay() - (WEEKS - 1) * 7);
   let cells = '', months = '', lastMonth = -1, active = 0, perfect = 0;
   for (let c = 0; c < WEEKS; c++) {
@@ -38,7 +37,7 @@ export function progressView(app) {
       ${statBar(t('Peças'), `${PARTS.filter((p) => R.owns(docs, p.id)).length}/${PARTS.length}`)}
     </div>
     <div class="card"><h2>${t('Energia por dia')}</h2><p class="hint">${t('Últimas {0} semanas:', WEEKS)} ${plural(active, 'dia ativo', 'dias ativos')}, ${plural(perfect, 'dia completo', 'dias completos')}.</p>
-      <div class="scroll" data-end><div class="heat" role="img" aria-label="${t('Últimas {0} semanas:', WEEKS)} ${plural(active, 'dia ativo', 'dias ativos')}, ${plural(perfect, 'dia completo', 'dias completos')}">${months}${DOW.map((d, i) => `<em style="grid-area:${i + 2}/1">${i % 2 ? d : ''}</em>`).join('')}${cells}</div></div>
+      <div class="scroll" data-end><div class="heat" style="--weeks:${WEEKS}" role="img" aria-label="${t('Últimas {0} semanas:', WEEKS)} ${plural(active, 'dia ativo', 'dias ativos')}, ${plural(perfect, 'dia completo', 'dias completos')}">${months}${DOW.map((d, i) => `<em style="grid-area:${i + 2}/1">${i % 2 ? d : ''}</em>`).join('')}${cells}</div></div>
       <div class="legend" aria-hidden="true">${t('Nada')} <i class="q0"></i><i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i> ${t('Tudo')}</div></div>
     <div class="card"><h2>${t('Foco na semana')}</h2><p class="hint">${total ? t('{0} nos últimos 7 dias.', hours(total)) : t('Nenhum minuto de foco nos últimos 7 dias. Abra a câmara de foco para começar.')}</p>
       ${total ? `<div class="bars" role="img" aria-label="${esc(week.map((d) => `${short(d.k)}: ${t('{0} minutos', d.min)}`).join('; '))}">${week.map((d) => `<div data-tip="${esc(`${short(d.k)}: ${hours(d.min)}`)}"><span>${d.min && d.min === top ? hours(d.min) : ''}</span><i style="height:${top ? (d.min / top) * 100 : 0}%"></i><small>${DOW[R.parseDay(d.k).getDay()]}</small></div>`).join('')}</div>` : ''}</div>
