@@ -4,15 +4,15 @@
 // Imagens de art/ e icons/, fontes e Firebase: cópia guardada primeiro. Com o app parado (mensagem { resto: [monstros] }) vêm as das primeiras
 // telas, as câmaras, os retratos e miniaturas da loja e as peças que a pessoa tem. As demais, e as folhas do giro (-spin), que são grandes, só
 // ficam guardadas depois de usadas. Se uma imagem mudar, aumente o número em ART.
-const CARIMBO = 'fbc26796a14b';
-const APP = `habit-lab-app-${CARIMBO}`, ART = 'habit-lab-art-v8', LIBS = 'habit-lab-libs-v1';
+const CARIMBO = '8c6689093f50';
+const APP = `habit-lab-app-${CARIMBO}`, ART = 'habit-lab-art-v9', LIBS = 'habit-lab-libs-v1';
 const MONSTERS = ['esboco', 'remendo', 'lata', 'gosma', 'idolo', 'carpideira', 'pierro', 'vulto', 'planta', 'corda', 'abobora', 'dolorosa', 'lobo', 'anfitria', 'peste', 'carranca', 'careta', 'cosmonauta', 'brejo', 'harpia', 'mergulho', 'mumia', 'nosferatu', 'prometeu', 'condessa', 'dama', 'sereia', 'fungo', 'volt', 'diabrete', 'esfolado', 'visitante', 'gorgona', 'astro', 'sutura'];
 const parts = (list) => list.flatMap((m) => ['head', 'head-shut', 'head-m', 'head-turn', 'head-turn-m', 'torso', 'torso-m', 'arm', 'arm-l', 'arm-m', 'arm-hold', 'arm-hold-l', 'arm-hold-m', 'arm-hold-l-m', 'leg', 'leg-l', 'leg-m'].map((k) => `art/${m}-${k}.webp`));
 const FILES = [
   'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/config.js', 'js/i18n/en.js',
-  'js/core/catalog.js', 'js/core/cloud.js', 'js/core/i18n.js', 'js/core/photos.js', 'js/core/rules.js', 'js/core/state.js', 'js/core/store.js',
+  'js/core/catalog.js', 'js/core/cloud.js', 'js/core/goals.js', 'js/core/i18n.js', 'js/core/photos.js', 'js/core/rules.js', 'js/core/state.js', 'js/core/store.js',
   'js/art/entrance.js', 'js/art/icons.js', 'js/art/idle.js', 'js/art/monster.js', 'js/art/rig.js', 'js/art/scene.js', 'js/art/tint.js',
-  'js/ui/account.js', 'js/ui/catalog.js', 'js/ui/dom.js', 'js/ui/focus.js', 'js/ui/guru.js', 'js/ui/home.js', 'js/ui/journal.js', 'js/ui/lab.js',
+  'js/ui/account.js', 'js/ui/catalog.js', 'js/ui/dom.js', 'js/ui/focus.js', 'js/ui/goals.js', 'js/ui/guru.js', 'js/ui/home.js', 'js/ui/journal.js', 'js/ui/lab.js',
   'js/ui/progress.js', 'js/ui/shop.js', 'js/ui/sound.js', 'js/ui/spin.js', 'js/ui/tasks.js', 'js/ui/workshop.js',
 ];
 const REST = [

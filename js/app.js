@@ -13,15 +13,16 @@ import { settle } from './art/entrance.js';
 import { home, homeActions } from './ui/home.js';
 import { taskActions } from './ui/tasks.js';
 import { talk, guruActions, startGuru } from './ui/guru.js';
+import { goalsView, goalTalk, goalActions, offerYear } from './ui/goals.js';
 import { workshopActions, partName, partRank } from './ui/workshop.js';
 import { shop, shopActions, shopClass, startShop, dealToday } from './ui/shop.js';
 import { spinActions, startSpin, resetSpin } from './ui/spin.js';
 import { focus, focusActions, running, tick, startBreak } from './ui/focus.js';
 import { progressView, statBar } from './ui/progress.js';
-import { welcome, loading, account, accountActions, statusText, photosIn } from './ui/account.js';
+import { welcome, loading, account, accountActions, statusText, photosIn, ownerPass } from './ui/account.js';
 
 const root = document.getElementById('app');
-const SCREENS = { home, focus, shop, progress: progressView, account };
+const SCREENS = { home, focus, shop, progress: progressView, goals: goalsView, account };
 const NAV = [['home', 'hoje', 'Hoje'], ['focus', 'foco', 'Foco'], ['shop', 'loja', 'Loja'], ['progress', 'registro', 'Progresso'], ['account', 'conta', 'Conta']];
 
 const app = {
@@ -41,7 +42,7 @@ const app = {
   mode() {
     const { store, ui } = this;
     if (!store.space) return 'welcome';
-    if (store.docs.profile.starter) return ui.talk?.again ? 'talk' : 'main';
+    if (store.docs.profile.starter) return ui.talk?.again || ui.meta ? 'talk' : 'main';
     if (store.space !== GUEST && !store.ready) return 'loading'; // a conta pode já ter um monstro na nuvem
     return 'talk';
   },
@@ -57,7 +58,7 @@ const app = {
     const mode = this.mode();
     document.body.dataset.mode = mode;
     document.body.dataset.screen = mode === 'main' ? this.ui.screen : mode;
-    if (mode !== 'main') { morph(root, `<main class="screen ${mode}">${{ welcome, loading, talk }[mode](this)}</main>`); return settle(); }
+    if (mode !== 'main') { morph(root, `<main class="screen ${mode}">${{ welcome, loading, talk: this.ui.meta ? goalTalk : talk }[mode](this)}</main>`); return settle(); }
     const w = R.wallet(this.store.docs), run = running(this), cls = this.ui.screen === 'shop' ? shopClass(this.ui) : this.ui.screen;
     morph(root, `<header class="hud">
         <button class="lvl" data-act="go" data-to="progress" aria-label="${t('Nível {0}, {1} de {2} de experiência', w.level, w.levelXp, w.levelSize)}"><span><b>${t('Nível {0}', w.level)}</b><i><u style="width:${(w.levelXp / w.levelSize) * 100}%"></u></i></span></button>
@@ -65,7 +66,7 @@ const app = {
         ${this.store.space === GUEST ? '' : `<button class="cloud ${this.store.status}" data-act="go" data-to="account" title="${esc(statusText(this))}" aria-label="${esc(statusText(this))}">${icon('nuvem')}</button>`}
       </header>
       <main class="screen ${cls}" data-key="s-${cls}">${SCREENS[this.ui.screen](this)}</main>
-      <nav aria-label="${t('Seções')}"><img class="brand" src="art/wordmark.webp" alt="Habit Lab" width="690" height="372" draggable="false">${NAV.map(([id, ic, name]) => `<button data-act="go" data-to="${id}"${this.ui.screen === id ? ' aria-current="page"' : ''}>${icon(ic)}<span>${id === 'focus' && run ? run.text : t(name)}</span></button>`).join('')}</nav>`);
+      <nav aria-label="${t('Seções')}"><img class="brand" src="art/wordmark.webp" alt="Habit Lab" width="690" height="372" draggable="false">${NAV.map(([id, ic, name]) => `<button data-act="go" data-to="${id}"${this.ui.screen === id || (id === 'progress' && this.ui.screen === 'goals') ? ' aria-current="page"' : ''}>${icon(ic)}<span>${id === 'focus' && run ? run.text : t(name)}</span></button>`).join('')}</nav>`);
     document.title = run && run.paused == null ? `${run.text} · Habit Lab` : 'Habit Lab';
     if (this.fx) this.paintFx();
     settle();
@@ -106,8 +107,8 @@ const app = {
     } else {
       const day = f.type === 'day' && R.dayProgress(docs, f.day);
       const body = f.type === 'day' ? statBar(t('Hábitos'), `${day.done}/${day.due}`) + statBar(t('Bônus'), coin(R.PERFECT_BONUS))
-        : f.type === 'focus' ? statBar(t('Minutos'), f.min) + statBar(t('Moedas'), coin(R.focusReward(f.min))) + (f.marked ? `<p class="unlock">${esc(t('"{0}" marcado.', f.marked))}</p>` : '') : '';
-      html = `<div class="victory"><div class="monster" data-pose="rise">${monsterHtml(lookOf(docs))}</div><div class="v-side"><h2>${t({ day: 'Dia completo', focus: 'Foco completo', level: 'Nível novo' }[f.type])}</h2><p>${t({ day: '{0} está de pé.', focus: '{0} saiu da câmara mais forte.', level: '{0} ficou mais forte.' }[f.type], name)}</p>${body}${f.level ? levelUp(f.level) : ''}<div class="row">${f.type === 'focus' ? `<button class="btn" data-act="fx-break">${t('Pausa de 5 min')}</button>` : ''}${go()}</div></div></div>`;
+        : f.type === 'focus' ? statBar(t('Minutos'), f.min) + statBar(t('Moedas'), coin(R.focusReward(f.min))) + (f.marked ? `<p class="unlock">${esc(t('"{0}" marcado.', f.marked))}</p>` : '')  : f.type === 'goal' ? `<p class="unlock">${esc(f.text)}</p>` : '';
+      html = `<div class="victory"><div class="monster" data-pose="rise">${monsterHtml(lookOf(docs))}</div><div class="v-side"><h2>${t({ day: 'Dia completo', focus: 'Foco completo', level: 'Nível novo', goal: 'Meta alcançada' }[f.type])}</h2><p>${t({ day: '{0} está de pé.', focus: '{0} saiu da câmara mais forte.', level: '{0} ficou mais forte.', goal: '{0} viu você chegar lá.' }[f.type], name)}</p>${body}${f.level ? levelUp(f.level) : ''}<div class="row">${f.type === 'focus' ? `<button class="btn" data-act="fx-break">${t('Pausa de 5 min')}</button>` : ''}${go()}</div></div></div>`;
     }
     morph(document.getElementById('fx'), html);
     settle();
@@ -117,14 +118,15 @@ const app = {
   enter(space, email) {
     this.email = email;
     local.set('session', { space, email });
-    Object.assign(this.ui, { screen: 'home', day: this.today, talk: null, view: 'loja', set: null, picked: null });
+    Object.assign(this.ui, { screen: 'home', day: this.today, talk: null, meta: null, view: 'loja', set: null, picked: null });
     if (this.store.space !== space) this.store.open(space);
     if (space !== GUEST && this.cloud?.auth) this.store.attach(this.cloud);
     this.render();
   },
-  leave() { local.del('session'); this.email = null; this.store.close(); this.ui.talk = null; this.render(); },
+  leave() { local.del('session'); this.email = null; this.store.close(); this.ui.talk = this.ui.meta = null; this.render(); },
 
   onUser(user) {
+    if (user) ownerPass(this, user);
     if (!user) { if (this.store.space && this.store.space !== GUEST) { this.leave(); toast(t('Sua sessão terminou. Entre de novo para continuar.')); } return; }
     if (this.store.space === user.uid) { this.email = user.email; this.store.attach(this.cloud); return this.render(); }
     const guest = local.get(`data:${GUEST}`), hasGuest = !!guest?.profile?.starter, how = this.arriving;
@@ -146,7 +148,7 @@ const app = {
 
 // ---------- eventos ----------
 const actions = {
-  ...homeActions, ...taskActions, ...guruActions, ...workshopActions, ...shopActions, ...spinActions, ...focusActions, ...accountActions,
+  ...homeActions, ...taskActions, ...goalActions, ...guruActions, ...workshopActions, ...shopActions, ...spinActions, ...focusActions, ...accountActions,
   go: (a, d) => { resetSpin(a); Object.assign(a.ui, { screen: d.to, view: d.view || 'loja', set: null, picked: null, busy: '', pose: '', say: '' }); if (d.to === 'home') a.ui.day = a.today; a.render(); scrollTo(0, 0); },
   'fx-close': (a) => a.closeCelebration(),
   'fx-break': (a) => { startBreak(a); a.ui.screen = 'focus'; a.closeCelebration(); },
@@ -186,7 +188,8 @@ function beat() {
   const now = R.dayKey();
   if (now !== app.today) { if (app.ui.day === app.today) app.ui.day = now; app.today = now; app.render(); }
   tick(app);
-  if (app.store.space && running(app)) app.render();
+  if (app.store.space && (running(app) || app.ui.meta?.when === 'noite')) app.render(); // o relógio do foco e o da virada
+  if (app.store.space && !document.hidden) offerYear(app);
 }
 setInterval(beat, 500);
 document.documentElement.dataset.motion = local.get('motion', true) ? 'on' : 'off';

@@ -32,7 +32,7 @@ function program(body, cut, nape, src = HEAD + body + lean(TAIL, body, nape)) {
  * O cotovelo sai da conta de dois ossos, puxado para `pole`. `flip` só troca a altura: uma mão pega mais em cima, a outra mais embaixo.
  */
 const LEN = [1.098, 1.177]; // da costura ao cotovelo e dele ao punho
-export const HAND = { y: [-1.42, -1.86], from: -.25, pole: [.6, -.2, -.75], jar: [-.72, .95, .55], palm: .08 };
+export const HAND = { y: [-1.42, -1.86], from: -.25, pole: [.6, -.2, -.75], jar: [-.72, .95, .55], palm: .055 };
 export function grip(flip, cut, h = HAND) {
   const [jx, jz, r] = h.jar, R = r + h.palm, w = [jx + R * Math.cos(h.from), h.y[flip ? 0 : 1], jz + R * Math.sin(h.from)], c = [.03, -cut, 0];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => a.map((x) => x / Math.hypot(...a));

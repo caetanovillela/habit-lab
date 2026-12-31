@@ -1,5 +1,6 @@
-import { emptyDocs, mergeDocs, diffDocs, isEmptyDiff } from '../js/core/state.js';
+import { emptyDocs, isDoc, mergeDocs, diffDocs, isEmptyDiff } from '../js/core/state.js';
 import * as R from '../js/core/rules.js';
+import * as G from '../js/core/goals.js';
 import { Store, local } from '../js/core/store.js';
 import { spinView, spinUrls, starterLook, monsterHtml, lookUrls, inkReady, isInked, MONSTERS, PARTS, DYES, BASE } from '../js/art/monster.js';
 import { tinted } from '../js/art/tint.js';
@@ -210,6 +211,25 @@ test('sugestões: todo perfil recebe uma lista boa, que cabe no tempo dito', () 
   }
 });
 
+test('metas: a semana soma os hábitos de cada uma, e o que ainda não começou não conta', () => {
+  const docs = { ...emptyDocs(), metas: { g: { text: 'x', by: '2027-12-31', done: '', t: 1 } }, habits: { a: { name: 'a', days: [0, 1, 2, 3, 4, 5, 6], target: 1, created: '2027-01-01', goal: 'g', t: 1 }, b: { name: 'b', days: [0, 1, 2, 3, 4, 5, 6], week: 3, target: 1, created: '2026-12-01', goal: 'g', t: 1 }, c: { name: 'c', days: [1], target: 1, created: '2026-12-01', t: 1 } }, 'log_2027-01': { '2027-01-01_a': { n: 1, done: true, t: 1 } }, 'log_2026-12': { '2026-12-31_b': { n: 1, done: true, t: 1 }, '2026-12-28_c': { n: 1, done: true, t: 1 } } };
+  eq(G.goalWeek(docs, 'g', '2026-12-31'), { due: 5, done: 2, ratio: 0.4 }); // a: sexta e sábado; b: 3 na semana
+  eq(G.goalTotal(docs, 'g'), 2);
+  eq(G.goalWeek(docs, 'g', '2026-12-20').due, 3, 'antes de o hábito "a" nascer:');
+});
+test('metas: a virada vai de 26 de dezembro a 10 de janeiro e aponta para o ano certo', () => {
+  eq(['2026-12-25', '2026-12-26', '2026-12-31', '2027-01-01', '2027-01-10', '2027-01-11'].map((d) => { const x = G.yearTurn(d); return x && `${x.year} ${x.when}`; }), [null, '2027 antes', '2027 noite', '2027 dia', '2027 depois', null]);
+});
+test('cópia dos dados: aceita de volta todo tipo de documento que o app grava, e nada além', () => {
+  eq([...Object.keys(emptyDocs()), 'log_2026-12', 'focus_2027-01', 'notes_2027-01'].filter((id) => !isDoc(id)), []);
+  eq(['toString', 'constructor', 'outra', 'log_x'].filter(isDoc), []);
+});
+test('metas: as sugestões combinam com o que a pessoa escreveu', () => {
+  const goals = (text) => new Set(G.stepsFor(text).flatMap((c) => c.goals));
+  for (const [text, area] of [['Emagrecer 10 kg', 'corpo'], ['Correr uma maratona', 'corpo'], ['Ler 12 livros', 'criar'], ['Juntar dinheiro para viajar', 'grana'], ['Parar de fumar', 'telas'], ['Passar no concurso', 'foco'], ['Aprender inglês', 'foco'], ['Ficar mais calmo', 'mente'], ['Dormir melhor', 'sono'], ['Casar', 'gente'], ['Save money', 'grana'], ['Quit smoking', 'telas']]) eq(goals(text).has(area), true, `${text}:`);
+  eq(G.stepsFor('xyzw').length >= 4, true, 'sem nada em comum ainda sugere:');
+  eq(G.stepsFor('Parar de fumar')[0].id, 'cigarro');
+});
 test('idioma: toda frase do app tem tradução, e os hábitos do catálogo acompanham', async () => {
   const files = [...(await (await fetch('../index.html')).text()).matchAll(/modulepreload" href="([^"]+)"/g)].map((m) => m[1]).concat('js/core/cloud.js');
   const code = (await Promise.all(files.map(async (f) => (await fetch(`../${f}`)).text()))).join('\n'), used = new Set(), str = "'((?:[^'\\\\]|\\\\.)*)'";

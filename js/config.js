@@ -17,3 +17,7 @@ export const firebaseConfig = {
 // Código que libera todas as peças da loja numa conta (tela Conta, "Tenho um código"). Aqui fica só o resumo SHA-256 dele,
 // sem traços e em maiúsculas; o código em si não aparece em lugar nenhum do projeto. Para trocar, gere outro resumo.
 export const passHash = '0d57f0b97710e758e65115d0696898df70c8f7d5c309f51c89a0cd7281a5a5cc';
+
+// Conta que recebe todas as peças ao entrar, sem código. Fica só um resumo lento e com sal (PBKDF2-SHA-256) do e-mail em minúsculas:
+// o endereço não aparece em lugar nenhum do projeto. As outras contas continuam no padrão.
+export const owners = { salt: '2dbeab95d9dcddc44b2617d2de726038', rounds: 600000, hash: '4a2eb8929df0d19e6d9219ef513a22022292608282f72fc0e125f5d7f34fb12f' };

@@ -580,6 +580,44 @@ legend { font-size: .875rem; font-weight: 500; color: var(--soft); padding: 0; m
 .task.done .task-text span { color: var(--soft); text-decoration: line-through; text-decoration-color: #66666d; }
 .chips { gap: 8px; }
 
+/* ---------- metas ---------- */
+.goals-page .views, .page > .views { margin: 0; max-width: 360px; width: 100%; }
+.goals-page .head { margin: 6px 0 2px; }
+.card.year { margin: 10px 0 18px; box-shadow: inset 0 0 0 1px #e0c08355; background: linear-gradient(100deg, #2a1d17, var(--card) 70%); }
+.goals-page .card.year { margin: 0; }
+.card.year:hover { background: linear-gradient(100deg, #33231b, #1d1d20 70%); }
+.goal { gap: 14px; }
+.goal-top { display: flex; align-items: flex-start; gap: 12px; text-align: left; }
+.goal-top > span { flex: 1; min-width: 0; } .goal-top b { display: block; font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
+.goal-top small { color: var(--soft); } .goal-top .late { color: var(--mec); } .goal-top > .ico { color: var(--soft); margin-top: 3px; }
+.goal .gauge { margin: 0; }
+.goal-habits button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 0; text-align: left; line-height: 1.3; }
+.goal-habits button > span:not(.badge) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .goal-habits small { color: var(--soft); flex: none; }
+.goal-habits .badge { width: 34px; height: 34px; } .goal-habits .badge .ico { width: 18px; height: 18px; }
+.goal .row { justify-content: space-between; }
+.goal-rows { display: grid; gap: 6px; }
+.goal-rows button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 10px 14px; text-align: left; background: var(--card); border-radius: 14px; }
+.goal-rows button:hover { background: #1d1d20; }
+.goal-rows span:first-child { flex: 1; min-width: 0; } .goal-rows b { display: block; line-height: 1.3; font-weight: 550; overflow-wrap: anywhere; } .goal-rows small { flex: none; color: var(--soft); }
+.mini { display: block; height: 5px; margin-top: 7px; border-radius: 5px; background: var(--raise); overflow: hidden; } .mini i { display: block; height: 100%; border-radius: 5px; background: var(--accent-text); transition: width .7s cubic-bezier(.3, .7, .2, 1); }
+.goal-draft { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: g; }
+.goal-draft li { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 6px 6px 14px; background: var(--card); border-radius: 14px; counter-increment: g; }
+.goal-draft li::before { content: counter(g); width: 1ch; color: var(--accent-text); font-weight: 650; font-variant-numeric: tabular-nums; }
+.goal-draft b { flex: 1; min-width: 0; font-weight: 550; line-height: 1.3; overflow-wrap: anywhere; } .goal-draft .x { margin: 0; }
+.step-add { display: grid; gap: 8px; }
+.gate .freq.seg { max-width: none; margin: 0; grid-auto-columns: auto; } .freq button { padding: 0 6px; font-size: .8125rem; }
+.talk-panel .off { margin-top: 0; } .talk-panel .off .rows { margin-top: 4px; }
+.goal-sum { display: grid; gap: 8px; } .goal-sum .card { padding: 14px 16px; gap: 8px; } .goal-sum b { line-height: 1.3; overflow-wrap: anywhere; }
+.goal-sum li { display: flex; align-items: center; gap: 10px; min-height: 32px; } .goal-sum li span { flex: 1; min-width: 0; line-height: 1.3; } .goal-sum li .ico { color: var(--soft); width: 18px; height: 18px; } .goal-sum small { color: var(--soft); }
+.starts { display: flex; align-items: center; justify-content: space-between; gap: 14px; line-height: 1.3; } .gate .starts .seg { margin: 0; width: auto; flex: none; } .starts .seg button { padding: 0 16px; }
+.countdown { position: absolute; z-index: 5; left: 50%; bottom: 14px; translate: -50%; padding: 7px 15px; border-radius: 20px; background: #0f0f11d9; font-size: .9375rem; white-space: nowrap; } .countdown b { color: var(--coin); font-variant-numeric: tabular-nums; }
+/* Virada do ano: a luz dos fogos bate na parede, devagar, sem nunca piscar depressa. */
+.fogos { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; mix-blend-mode: screen; }
+.fogos i { position: absolute; width: 90%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; left: var(--x); top: var(--y); background: radial-gradient(circle, var(--k) 0, #0000 62%); opacity: .22; animation: fogo 7s var(--w) ease-out infinite; }
+.fogos i:nth-child(1) { --x: 12%; --y: 8%; --k: #c8412d; --w: 0s; } .fogos i:nth-child(2) { --x: 88%; --y: 14%; --k: #dfa14a; --w: -2.6s; }
+.fogos i:nth-child(3) { --x: 70%; --y: -4%; --k: #3f8d78; --w: -4.4s; } .fogos i:nth-child(4) { --x: 30%; --y: 2%; --k: #e0c083; --w: -5.9s; }
+@keyframes fogo { 0%, 100% { opacity: .1; scale: .8 } 10% { opacity: .6; scale: 1 } 45% { opacity: .18; scale: 1.08 } }
+
 /* ---------- registros do hábito ---------- */
 .dlg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dlg-head h2 { overflow-wrap: anywhere; padding-top: 6px; }
@@ -727,10 +765,10 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 @media (max-height: 500px) and (min-width: 640px) { .days { display: none; } .home .head { margin-top: 4px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  :not(.monster, .monster *, .guru, .guru *, .chamber *, .say *), ::before, ::after { animation: none !important; transition-duration: .01s !important; }
+  :not(.monster, .monster *, .guru, .guru *, .chamber *, .say *, .fogos *), ::before, ::after { animation: none !important; transition-duration: .01s !important; }
   .busy::after, #app:empty::before, .lab:not(.chamber):has([data-wait]) .room::before { animation: ring .9s linear infinite !important; } /* avisa que está carregando */
   [data-pose=jolt] .upper { animation-name: breath !important; }
   [data-pose=jolt] .head { animation: none !important; }
 }
 /* Os personagens se mexem mesmo com as animações do sistema desligadas; a chave em Conta para tudo. */
-[data-motion=off] :is(.monster, .monster *, .guru, .guru *, .chamber *) { animation: none !important; }
+[data-motion=off] :is(.monster, .monster *, .guru, .guru *, .chamber *, .fogos *) { animation: none !important; }

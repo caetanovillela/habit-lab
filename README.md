@@ -64,6 +64,10 @@ Os testes rodam no navegador, em `http://localhost:5173/tests/`. A galeria com t
 
 **Textos**: no código a frase fica em português, dentro de `t('...')`, e a tradução em `js/i18n/en.js`. **Um hábito novo no catálogo** é uma linha em `js/core/catalog.js`.
 
+**Metas**: ficam no documento `metas`, e cada hábito guarda em `goal` a meta a que serve. As sugestões saem de `js/core/goals.js`: para o app entender uma palavra nova, ponha em `WORDS` (assunto) ou em `ALIAS` (um hábito certo). De 26 de dezembro a 10 de janeiro o Mestre Sutura abre sozinho, uma vez, a conversa das metas do ano (`offerYear`, em `js/ui/goals.js`).
+
+**Conta com todas as peças**: `owners`, em `js/config.js`, guarda só um resumo lento e com sal do e-mail (PBKDF2). A conta certa recebe tudo ao entrar; as outras ficam no padrão.
+
 **Código de acesso**: em Conta, "Tenho um código" libera todas as peças naquela conta. Em `js/config.js` fica só o resumo SHA-256 do código, em maiúsculas e sem traços; troque `passHash` para usar outro.
 
 **Tintas**: `js/art/tint.js` pinta a peça uma vez, num canvas, usando a máscara `-m` dela, e guarda a imagem pronta. A cor só muda na tela quando tudo chegou.

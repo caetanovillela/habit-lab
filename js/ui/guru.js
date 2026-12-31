@@ -130,6 +130,7 @@ export const guruActions = {
     const s = state(app);
     play('win');
     app.ui.talk = null;
+    app.offered = app.today; // já conversou bastante hoje: a virada fica no cartão em "Hoje"
     app.store.apply([
       { doc: 'profile', key: 'starter', value: { v: BASE } }, { doc: 'profile', key: 'name', value: { v: form.get('name').trim() || t(MONSTERS[BASE].name) } }, ...aboutYou(s),
       ...chosen(app, s),

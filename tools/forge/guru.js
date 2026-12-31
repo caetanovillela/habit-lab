@@ -57,12 +57,12 @@ vec2 body(vec3 p){
   for(float i=-1.;i<=1.;i+=2.){ float e=max(abs(p.x-i*(.36+.10*(-p.y)))-.030,abs(fract(p.y*5.5)-.5)/5.5-.050); s=U(s,vec2(max(e,d-.035),STRAW)); }
   // braço direito dele erguido, ensinando
   float sl=cone(p,vec3(1.05,-.45,.05),vec3(1.32,-1.55,.45),.34,.38); sl=smin(sl,cone(p,vec3(1.32,-1.55,.45),vec3(1.12,-.92,.92),.36,.33),.16); sl+=.05*ridge(vec3(p.x*1.6+p.y*1.9,p.y*2.6-p.x,p.z*1.8))+.018*sin(p.y*13.+6.*noise(p*1.7)); s=SU(s,vec2(sl*.8,CLOTH),.05); s=dig(s,cone(p,vec3(1.14,-1.0,.90),vec3(1.09,-.70,.96),.24,.27),.04,DARK);
-  s=U(s,vec2(cone(p,vec3(1.16,-1.12,.86),vec3(1.05,-.42,.98),.13,.095),FLESH));
-  vec3 h=p-vec3(1.05,-.46,.98); h.y=-h.y; h.x=-h.x; h.xy*=rot(.10); s=U(s,hand(h,.95,.085,.16,FLESH,3.));
+  s=U(s,vec2(cone(p,vec3(1.16,-1.12,.86),vec3(1.05,-.44,.98),.125,.072),FLESH));
+  vec3 h=p-vec3(1.05,-.46,.98); h.y=-h.y; h.x=-h.x; h.xy*=rot(.10); { vec2 k=hand(h/.77,.95,.085,.16,FLESH,3.); k.x*=.77; s=U(s,k); } // a mão dele é um pouco maior que a dos monstros: ele aparece de perto
   // o outro braço cruza a barriga e segura o terço de dentes
   float s2=cone(p,vec3(-1.05,-.45,.05),vec3(-1.30,-1.75,.42),.34,.38); s2=smin(s2,cone(p,vec3(-1.30,-1.75,.42),vec3(-.68,-1.98,.92),.37,.32),.16); s2+=.05*ridge(vec3(p.x*1.6-p.y*1.9,p.y*2.6+p.x,p.z*1.8+4.))+.018*sin(p.y*13.-p.x*4.+6.*noise(p*1.7)); s=SU(s,vec2(s2*.8,CLOTH),.05); s=dig(s,cone(p,vec3(-.66,-1.99,.94),vec3(-.44,-2.05,1.02),.23,.27),.04,DARK);
-  s=U(s,vec2(cone(p,vec3(-.80,-1.95,.88),vec3(-.28,-2.08,1.02),.13,.095),FLESH));
-  vec3 g=p-vec3(-.30,-2.08,1.02); g.xy=vec2(g.y,-g.x); g.xy*=rot(-.18); g.x=-g.x; s=U(s,hand(g,.85,.085,.14,FLESH,8.));
+  s=U(s,vec2(cone(p,vec3(-.80,-1.95,.88),vec3(-.31,-2.08,1.02),.125,.072),FLESH));
+  vec3 g=p-vec3(-.30,-2.08,1.02); g.xy=vec2(g.y,-g.x); g.xy*=rot(-.18); g.x=-g.x; { vec2 k=hand(g/.77,.85,.085,.14,FLESH,8.); k.x*=.77; s=U(s,k); }
   // terço: contas de dente e um relógio de bolso no fim
   for(float i=0.;i<13.;i++){ float t=i/12.; vec3 c=vec3(mix(.52,.10,t*t),mix(-.18,-2.42,t),mix(.38,.82,sqrt(t))); s=U(s,vec2(ell(q-c,vec3(.062,.085,.060)),mod(i,4.)==3.?BRASS:BONE)); }
   vec3 k=p-vec3(0,-2.72,.92); s=U(s,vec2(max(length(k.xy)-.27,abs(k.z)-.06)-.025,BRASS)); s=U(s,vec2(max(length(k.xy)-.215,abs(k.z-.04)-.05)-.005,BONE)); s=U(s,vec2(torus(k-vec3(0,.33,0),.055,.018),BRASS));

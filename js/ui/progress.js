@@ -4,6 +4,7 @@ import { icon } from '../art/icons.js';
 import { PARTS } from '../art/monster.js';
 import { t, plural, dowLetter, monthShort, dateShort } from '../core/i18n.js';
 import { esc } from './dom.js';
+import { tabs } from './goals.js';
 
 export const statBar = (label, value) => `<div class="stat"><span>${label}</span><b>${value}</b></div>`;
 const short = (k) => dateShort(R.parseDay(k));
@@ -28,7 +29,7 @@ export function progressView(app) {
   const week = Array.from({ length: 7 }, (_, i) => R.addDays(today, i - 6)).map((k) => ({ k, min: Object.values(docs[R.focusDoc(k)] || {}).filter((f) => f.day === k).reduce((n, f) => n + f.min, 0) }));
   const top = Math.max(...week.map((d) => d.min)), total = week.reduce((n, d) => n + d.min, 0);
 
-  return `<section class="page"><h1>${t('Progresso')}</h1>
+  return `<section class="page">${tabs('progress')}<h1>${t('Progresso')}</h1>
     <div class="stats">
       ${statBar(t('Nível'), `${w.level} <small>${w.levelXp}/${w.levelSize} XP</small>`)}
       ${statBar(t('Hábitos cumpridos'), w.completions)}

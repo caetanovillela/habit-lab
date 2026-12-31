@@ -10,6 +10,8 @@ import { daysText, openCatalog } from './catalog.js';
 import { mountJournal } from './journal.js';
 import { tasksCard } from './tasks.js';
 import { openTalk } from './guru.js';
+import { goalList, yearTurn } from '../core/goals.js';
+import { yearCard, goalsCard, startText } from './goals.js';
 
 export function gauge(ratio, label, value) {
   return `<div class="gauge${ratio >= 1 ? ' max' : ''}" role="img" aria-label="${esc(`${label}: ${value}`)}"><div class="gauge-text"><span>${esc(label)}</span><b>${esc(value)}</b></div><div class="gauge-bar"><i style="width:${Math.round(ratio * 100)}%"></i></div></div>`;
@@ -34,22 +36,25 @@ export function home(app) {
   const days = Array.from({ length: 7 }, (_, i) => R.addDays(today, i - 6));
   const label = day === today ? t('Hoje') : day === R.addDays(today, -1) ? t('Ontem') : `${dowFull()[R.parseDay(day).getDay()]}, ${R.parseDay(day).getDate()}`;
 
-  return lab(app, { pose: ui.pose, charge: now.ratio, caption: ui.say || line(mood, seed), guru: true, name: app.monsterName(), extra: `<button class="dress" data-act="go" data-to="shop" data-view="montar">${icon('monstro')}${t('Montar')}</button>` }) + `<section class="panel tasks">
+  const turn = now.done ? null : yearTurn(today)?.when, says = turn === 'noite' ? t('Última noite do ano. Falta pouco.') : turn === 'dia' ? t('Feliz ano novo. O primeiro ponto é hoje.') : line(mood, seed);
+  return lab(app, { pose: ui.pose, charge: now.ratio, caption: ui.say || says, guru: true, name: app.monsterName(), extra: `<button class="dress" data-act="go" data-to="shop" data-view="montar">${icon('monstro')}${t('Montar')}</button>` }) + `<section class="panel tasks">
     <div class="days" role="group" aria-label="${t('Escolher o dia')}">${days.map((k) => {
       const q = R.dayProgress(docs, k), d = R.parseDay(k);
       return `<button data-act="day" data-day="${k}" aria-pressed="${k === day}" class="${q.perfect ? 'perfect' : ''}" style="--fill:${q.ratio}" aria-label="${esc(t('{0}, dia {1}: {2} de {3}', dowFull()[d.getDay()], d.getDate(), q.done, q.due))}"><small>${dow()[d.getDay()]}</small><b>${d.getDate()}</b></button>`;
     }).join('')}</div>
+    ${yearCard(app)}
     <div class="head"><h1>${label[0].toUpperCase() + label.slice(1)}</h1><button class="btn slim soft" data-act="habit-new">${icon('mais')}${t('Novo hábito')}</button></div>
     ${due.length ? gauge(p.ratio, t('Energia da sala'), p.perfect ? t('Máxima') : t('{0} de {1}', p.done, p.due)) : ''}
     ${due.length ? `<ul class="habits">${due.map((h) => row(app, h, day)).join('')}</ul>` : `<div class="empty">${all.length ? `<p>${t('Nenhum hábito previsto para este dia.')}</p>` : `<p>${t('Cada hábito cumprido rende moedas. Com elas você compra as partes do monstro.')}</p><button class="btn" data-act="habit-new">${t('Escolher o primeiro hábito')}</button>`}</div>`}
-    ${off.length ? `<details class="off" data-key="off"><summary>${t(day === today ? 'Fora da agenda de hoje ({0})' : 'Fora da agenda deste dia ({0})', off.length)}</summary><ul>${off.map((h) => `<li><button data-act="habit-edit" data-id="${h.id}"><span class="badge ${h.sci}">${icon(h.icon)}</span>${esc(h.name)}<small>${daysText(h)}</small></button></li>`).join('')}</ul></details>` : ''}
+    ${off.length ? `<details class="off" data-key="off"><summary>${t(day === today ? 'Fora da agenda de hoje ({0})' : 'Fora da agenda deste dia ({0})', off.length)}</summary><ul>${off.map((h) => `<li><button data-act="habit-edit" data-id="${h.id}"><span class="badge ${h.sci}">${icon(h.icon)}</span>${esc(h.name)}<small>${h.created > day ? startText(h) : daysText(h)}</small></button></li>`).join('')}</ul></details>` : ''}
     ${tasksCard(app)}
+    ${goalsCard(app)}
   </section>`;
 }
 
 // ---------- janela de hábito ----------
 function habitForm(app, habit, { name = '' } = {}) {
-  const h = habit || { name, icon: 'estrela', sci: 'bio', days: [0, 1, 2, 3, 4, 5, 6], target: 1 };
+  const h = habit || { name, icon: 'estrela', sci: 'bio', days: [0, 1, 2, 3, 4, 5, 6], target: 1 }, goals = goalList(app.store.docs).filter((g) => !g.done || g.id === h.goal);
   const settings = `<form method="dialog" class="form" data-pane="ajustes">
     <label class="field">${t('Nome')}<input name="name" required maxlength="60" value="${esc(h.name)}" placeholder="${t('Ex.: ler 10 páginas')}" autocomplete="off"></label>
     <fieldset><legend>${t('Área')}</legend><div class="sci-pick">${R.SCI.map((s) => `<label class="${s}"><input type="radio" name="sci" value="${s}"${h.sci === s ? ' checked' : ''}><span>${icon(s)}<b>${t(R.SCIENCES[s].area)}</b></span></label>`).join('')}</div></fieldset>
@@ -58,6 +63,7 @@ function habitForm(app, habit, { name = '' } = {}) {
       <div data-mode="semana"${R.isWeekly(h) ? '' : ' hidden'}><div class="stepper week"><button type="button" data-step="-1" data-for="week" aria-label="${t('Menos')}">${icon('menos')}</button><input name="week" type="number" inputmode="numeric" min="1" max="6" value="${h.week || 3}" aria-label="${t('Vezes na semana')}"><button type="button" data-step="1" data-for="week" aria-label="${t('Mais')}">${icon('mais')}</button><span>${t('vezes na semana')}</span></div><p class="hint">${t('Nos dias que você quiser, de domingo a sábado.')}</p></div>
       <div class="dow" data-mode="dias"${R.isWeekly(h) ? ' hidden' : ''}>${dow().map((n, i) => `<label><input type="checkbox" name="day" value="${i}"${h.days.includes(i) ? ' checked' : ''} aria-label="${dowFull()[i]}"><span>${n}</span></label>`).join('')}</div></fieldset>
     <fieldset class="inline"><legend>${t('Vezes por dia')}</legend><div class="stepper"><button type="button" data-step="-1" data-for="target" aria-label="${t('Menos')}">${icon('menos')}</button><input name="target" type="number" inputmode="numeric" min="1" max="99" value="${h.target}" aria-label="${t('Vezes por dia')}"><button type="button" data-step="1" data-for="target" aria-label="${t('Mais')}">${icon('mais')}</button></div></fieldset>
+    ${goals.length ? `<label class="field">${t('Meta')}<select name="goal"><option value="">${t('Nenhuma')}</option>${goals.map((g) => `<option value="${g.id}"${h.goal === g.id ? ' selected' : ''}>${esc(g.text)}</option>`).join('')}</select></label>` : ''}
     <fieldset class="log-pick"><label class="switch"><input type="checkbox" name="log"${h.log ? ' checked' : ''}><span></span><b>${t('Registros com fotos e anotações')}<small>${t('Para acompanhar a evolução, como peso, treino ou desenho.')}</small></b></label>
       <label class="field unit-pick"${h.log ? '' : ' hidden'}>${t('Medida (opcional)')}<input name="unit" maxlength="10" value="${esc(h.log?.unit || '')}" placeholder="${t('kg, km, páginas…')}" autocomplete="off"></label></fieldset>
     <fieldset><legend>${t('Ícone')}</legend><div class="icon-pick">${Object.entries(HABIT_ICONS).map(([k, [name]]) => `<label title="${t(name)}"><input type="radio" name="icon" value="${k}"${h.icon === k ? ' checked' : ''} aria-label="${t(name)}"><span>${icon(k)}</span></label>`).join('')}</div></fieldset>
@@ -90,7 +96,7 @@ function habitForm(app, habit, { name = '' } = {}) {
     const data = new FormData(f), weekly = data.get('mode') === 'semana', days = weekly ? [0, 1, 2, 3, 4, 5, 6] : data.getAll('day').map(Number);
     if (!days.length) { err.textContent = t('Escolha pelo menos um dia da semana.'); err.hidden = false; return; }
     const { id, t: _, log, week, ...old } = habit ? find(app, habit.id) : {};
-    const value = { ...old, name: data.get('name').trim(), icon: data.get('icon'), sci: data.get('sci'), days, ...(weekly && { week: Math.max(1, Math.min(6, Math.round(Number(data.get('week')) || 3))) }), target: Math.max(1, Math.min(99, Math.round(Number(data.get('target')) || 1))), created: habit?.created || app.today, order: old.order ?? Date.now(), ...(data.get('log') && { log: { unit: data.get('unit').trim() } }) };
+    const value = { ...old, name: data.get('name').trim(), icon: data.get('icon'), sci: data.get('sci'), days, ...(weekly && { week: Math.max(1, Math.min(6, Math.round(Number(data.get('week')) || 3))) }), target: Math.max(1, Math.min(99, Math.round(Number(data.get('target')) || 1))), created: habit?.created || app.today, order: old.order ?? Date.now(), ...(data.has('goal') && { goal: data.get('goal') }), ...(data.get('log') && { log: { unit: data.get('unit').trim() } }) };
     if (!value.name) { err.textContent = t('Dê um nome ao hábito.'); err.hidden = false; return; }
     app.store.apply([{ doc: 'habits', key: id || newId(), value }]);
     d.close();

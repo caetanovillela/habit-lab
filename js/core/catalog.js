@@ -133,7 +133,7 @@ const LIST = {
 export const CATALOG = Object.entries(LIST).flatMap(([group, rows]) => rows.map(([id, pt, en, icon, sci, target, days, minutes, goals, log]) => ({ id, group, pt, en, icon, sci, target, days: days.length ? days : ALL, ...(days > 0 && !days.length && { week: days }), minutes, goals: goals.split(' '), ...(log && { log }) })));
 export const CAT = Object.fromEntries(CATALOG.map((c) => [c.id, c]));
 
-const TOP = ['agua', 'dormir', 'caminhada', 'planejar', 'ler', 'respirar', 'cama', 'falar', 'gastos', 'manha', 'estudar', 'fruta', 'treino', 'meditar', 'desenhar', 'gelado', 'telanoite', 'salada', 'gratidao', 'dezmin']; // o que costuma funcionar para começar
+export const TOP = ['agua', 'dormir', 'caminhada', 'planejar', 'ler', 'respirar', 'cama', 'falar', 'gastos', 'manha', 'estudar', 'fruta', 'treino', 'meditar', 'desenhar', 'gelado', 'telanoite', 'salada', 'gratidao', 'dezmin']; // o que costuma funcionar para começar
 
 /**
  * Sugestões para um perfil. `time` são os minutos que a pessoa tem por dia e `block` o que costuma atrapalhar.

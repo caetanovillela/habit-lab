@@ -1,6 +1,7 @@
 // Entrada, idioma, cópias e ajustes da conta.
 import * as R from '../core/rules.js';
 import { local, GUEST } from '../core/store.js';
+import { isDoc } from '../core/state.js';
 import { cloudMessage } from '../core/cloud.js';
 import { icon } from '../art/icons.js';
 import { logo } from '../art/scene.js';
@@ -9,10 +10,23 @@ import { esc, dialog, confirmBox, toast } from './dom.js';
 import { play, soundOn } from './sound.js';
 import { t, lang, setLang, LANGS } from '../core/i18n.js';
 import { renamed } from '../core/catalog.js';
-import { passHash } from '../config.js';
+import { passHash, owners } from '../config.js';
 import { readPhoto, writePhoto, erasePhoto, toDataUrl, fromDataUrl } from '../core/photos.js';
 import { GURU, guruFace } from './guru.js';
 import { lab } from './lab.js';
+
+/** Contas que já nascem com todas as peças (config.js). O e-mail só é comparado pelo resumo dele, neste aparelho. */
+export async function ownerPass(app, { uid, email }) {
+  if (!email || !crypto.subtle || local.get(`dono:${uid}`) === owners.hash) return;
+  try {
+    const text = new TextEncoder(), key = await crypto.subtle.importKey('raw', text.encode(email.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: text.encode(owners.salt), iterations: owners.rounds }, key, 256);
+    const yes = [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('') === owners.hash;
+    if (app.store.space !== uid) return;
+    if (yes && !R.hasPass(app.store.docs)) { app.store.apply([{ doc: 'profile', key: 'pass', value: { v: true } }]); toast(t('Pronto. Todas as peças da loja são suas.')); }
+    if (!yes) local.set(`dono:${uid}`, owners.hash); // não é: não precisa conferir de novo a cada abertura
+  } catch (e) { console.warn('Não consegui conferir a conta', e); }
+}
 
 // ---------- boas-vindas ----------
 const HERO = { head: 'diabrete-head', torso: 'remendo-torso', armL: 'lata-arm', armR: 'planta-arm', legL: 'volt-leg', legR: 'brejo-leg' };
@@ -134,7 +148,7 @@ export const accountActions = {
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      const ok = data.app === 'habit-lab' && Object.entries(data.docs).every(([id, doc]) => /^(habits|parts|profile|tasks|(log|focus|notes)_\d{4}-\d\d)$/.test(id) && Object.values(doc).every((e) => e && typeof e.t === 'number'));
+      const ok = data.app === 'habit-lab' && Object.entries(data.docs).every(([id, doc]) => isDoc(id) && Object.values(doc).every((e) => e && typeof e.t === 'number'));
       if (!ok) throw new Error('formato');
       for (const [id, url] of Object.entries(data.photos || {})) if (/^p[a-z0-9]+$/.test(id) && /^data:image\/(jpeg|png|webp);base64,/.test(url)) await writePhoto(id, await fromDataUrl(url));
       app.store.absorb(data.docs);

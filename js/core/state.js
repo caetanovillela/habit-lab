@@ -5,7 +5,8 @@
 // com a entrada de maior `t`. Saldo, nível e sequências nunca são gravados: são
 // calculados a partir das entradas, então dois aparelhos sempre chegam ao mesmo resultado.
 //
-//   habits         id           -> { name, icon, sci, days, week, target, created, order, archived, log: { unit }, del }   week: vezes por semana, em qualquer dia
+//   habits         id           -> { name, icon, sci, days, week, target, created, order, archived, log: { unit }, goal, del }   week: vezes por semana, em qualquer dia; goal: a meta a que serve
+//   metas          id           -> { text, by, done, created, order, del }            by: prazo ou vazio; done: o dia em que foi alcançada
 //   parts          peça         -> { cost, at }
 //   profile        campo        -> { v } | peças montadas: slot_head -> { v, dye } | pass -> { v: true } todas as peças liberadas
 //   log_AAAA-MM    dia_habito   -> { n, done, r: { c: moedas }, g }              r antigo: { bio, mec, alq }, que hoje soma tudo
@@ -13,7 +14,9 @@
 //   notes_AAAA-MM  id           -> { habit, day, text, num, photos: [id], at, del }   registros do hábito
 //   tasks          id           -> { text, day, done, r, order, del }                 tarefas do dia
 
-export const emptyDocs = () => ({ habits: {}, parts: {}, profile: {}, tasks: {} });
+export const emptyDocs = () => ({ habits: {}, parts: {}, profile: {}, tasks: {}, metas: {} });
+/** Nomes de documento que uma cópia trazida de volta pode ter. */
+export const isDoc = (id) => Object.hasOwn(emptyDocs(), id) || /^(log|focus|notes)_\d{4}-\d\d$/.test(id);
 
 const wins = (a, b) => {
   if (!b) return true;

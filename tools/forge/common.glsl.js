@@ -87,6 +87,7 @@ float teeth(vec3 p, vec3 c, float half_, float sp, float curve, float len, float
 }
 
 /** Mão comprida: pulso em (0,0,0), dedos para baixo. */
+const float PALM=.66; // tamanho da mão: tudo abaixo do punho encolhe junto (dedos, unhas, luvas, anéis)
 vec2 hand(vec3 p, float len, float th, float claw, float mt, float seed){
   float d=ell(p-vec3(.02,-.24,.02),vec3(.19,.27,.10));
   d=smin(d,cone(p,vec3(0,.08,0),vec3(0,-.12,0),th*1.35,th*1.5),.1);
@@ -212,7 +213,7 @@ export const TAIL = `
 float grow(float y, float from, float to){ return y>0.?y:y>-to?y*from/to:y+to-from; }
 // Braço que segura: a mão dá a volta num pote cilíndrico (uGrip) e o cotovelo sobra para fora e para trás. Quem calcula cotovelo e punho é grip(), em forge.js.
 const vec3 SEAM=vec3(.03,-CUT,0), ELBOW=vec3(.15,-1.45,-.05), WRIST=vec3(.217,-2.62,.055); // no braço esticado
-float gPlane=9.; bool gMarch=false;
+float gPlane=9., gHand=1.; bool gMarch=false;
 mat3 swing(vec3 a, vec3 b){ vec3 v=cross(a,b); float c=dot(a,b); mat3 k=mat3(0,v.z,-v.y,-v.z,0,v.x,v.y,-v.x,0); return mat3(1)+k+k*k/(1.+c); }
 /** Base com o primeiro eixo em a e o segundo o mais perto possível de b. */
 mat3 frame(vec3 a, vec3 b){ vec3 v=normalize(b-dot(a,b)*a); return mat3(a,v,cross(a,v)); }
@@ -234,7 +235,8 @@ vec3 pose(vec3 p){
   else if(uKind==2.){
     if(uBend>.5) p=bend(p);
     p.xz/=.88; p.y=grow(p.y,2.00,2.62);
-    float a=1.25*smoothstep(-.95,-1.95,p.y); c=cos(a); s=sin(a); vec2 q=p.xz-vec2(.18,.05); p.xz=vec2(c*q.x-s*q.y,s*q.x+c*q.y)+vec2(.18,.05);
+    float a=1.25*smoothstep(-.95,-1.95,p.y); c=cos(a); s=sin(a); vec2 q=p.xz-vec2(.18,.05); q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);
+    float y=p.y+2.06; gHand=mix(1.,PALM,smoothstep(.16,-.10,y)); q=(q-vec2(.02,.08))/gHand+vec2(.02,.08); if(y<0.) p.y=-2.06+y/PALM; p.xz=q+vec2(.18,.05); // o punho fica em (.20,-2.06,.13)
   } else if(uKind==3.){ p.xz/=.88; p.y=grow(p.y,2.20,3.10); }
   return p;
 }
@@ -275,10 +277,10 @@ vec2 joint(vec2 m, vec3 p, vec3 q){
     vec3 n=normalize(vec3(.74,.67,0)), e=q-vec3(.17,.06,0); m.x=smax(m.x,dot(e,n)-.10,.30); vec3 g=q-vec3(.02,-.10,0); float a=dot(g,vec3(.67,-.74,0)); m=seam(m,-dot(e,n),atan(a,g.z),length(vec2(a,g.z)),uSeam==1.?9.:12.); }
   return m;
 }
-vec2 map(vec3 p){ gN=0; gPlane=9.; gFade=1.; vec3 q=pose(p); gSide=q.x<0.?-1.:1.; vec2 m=joint(body(q),p,q);
+vec2 map(vec3 p){ gN=0; gPlane=9.; gFade=1.; gHand=1.; vec3 q=pose(p); gSide=q.x<0.?-1.:1.; vec2 m=joint(body(q),p,q);
   if(uMask>1.5&&gSide*sin(uYaw)>0.) m=U(m,vec2(max(length(vec2(abs(q.x)-.834,q.z+.01))-.30,abs(q.y-1.42)-.19),RING));
   if(uKind==2.&&uBend>.5) m=U(m,vec2(max(length(p.xz*vec2(uFlip,1.)-uGrip.xy)-uGrip.z,abs(p.y+1.44)-1.05)/.72,RING)); // o pote esconde o que passa por trás dele
-  if(gMarch) m.x=min(m.x,abs(gPlane)+.05); m.x*=uKind==0.?.94:uKind==1.?.90:uKind==2.?.72:uKind==3.?.88:1.; return m; }
+  if(gMarch) m.x=min(m.x,abs(gPlane)+.05); m.x*=uKind==0.?.94:uKind==1.?.90:uKind==2.?.72*(uBend>.5||gHand<1.?PALM:1.):uKind==3.?.88:1.; return m; }
 
 float bump(vec3 p, float id){
   if(id==FLESH||id==FLESH2) return .016*fbm(p*9.)+.011*ridge(p*vec3(15,11,15))+.004*noise(p*60.);
