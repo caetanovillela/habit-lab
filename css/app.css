@@ -143,10 +143,10 @@ nav [aria-current] .ico { color: var(--accent-text); }
 .up, .fore { position: absolute; inset: 0; isolation: isolate; }
 .film { position: absolute; inset: 0; overflow: hidden; }
 .strip { position: absolute; inset: 0 auto 0 0; width: 2100%; transform: translateX(-47.61905%); isolation: isolate; }
-.armR .up { clip-path: polygon(0% 0%, 0% 46.7%, 33.7% 46.7%, 34.4% 48.2%, 36.3% 49.5%, 39.2% 50.4%, 42.6% 50.7%, 46.0% 50.4%, 48.9% 49.5%, 50.8% 48.2%, 51.5% 46.7%, 100% 46.7%, 100% 0%); }
-.armR .fore { clip-path: polygon(0% 100%, 0% 46.7%, 33.7% 46.7%, 34.4% 45.1%, 36.3% 43.8%, 39.2% 42.9%, 42.6% 42.6%, 46.0% 42.9%, 48.9% 43.8%, 50.8% 45.1%, 51.5% 46.7%, 100% 46.7%, 100% 100%); transform-origin: 42.6% 46.7%; }
-.armL .up { clip-path: polygon(0% 0%, 0% 46.7%, 48.5% 46.7%, 49.2% 48.2%, 51.1% 49.5%, 54.0% 50.4%, 57.4% 50.7%, 60.8% 50.4%, 63.7% 49.5%, 65.6% 48.2%, 66.3% 46.7%, 100% 46.7%, 100% 0%); }
-.armL .fore { clip-path: polygon(0% 100%, 0% 46.7%, 48.5% 46.7%, 49.2% 45.1%, 51.1% 43.8%, 54.0% 42.9%, 57.4% 42.6%, 60.8% 42.9%, 63.7% 43.8%, 65.6% 45.1%, 66.3% 46.7%, 100% 46.7%, 100% 100%); transform-origin: 57.4% 46.7%; }
+.armR .up { clip-path: polygon(0% 0%, 0% 44.1%, 33.7% 44.1%, 34.4% 45.6%, 36.3% 46.9%, 39.2% 47.8%, 42.6% 48.1%, 46.0% 47.8%, 48.9% 46.9%, 50.8% 45.6%, 51.5% 44.1%, 100% 44.1%, 100% 0%); }
+.armR .fore { clip-path: polygon(0% 100%, 0% 44.1%, 33.7% 44.1%, 34.4% 42.5%, 36.3% 41.2%, 39.2% 40.3%, 42.6% 40.0%, 46.0% 40.3%, 48.9% 41.2%, 50.8% 42.5%, 51.5% 44.1%, 100% 44.1%, 100% 100%); transform-origin: 42.6% 44.1%; }
+.armL .up { clip-path: polygon(0% 0%, 0% 44.1%, 48.5% 44.1%, 49.2% 45.6%, 51.1% 46.9%, 54.0% 47.8%, 57.4% 48.1%, 60.8% 47.8%, 63.7% 46.9%, 65.6% 45.6%, 66.3% 44.1%, 100% 44.1%, 100% 0%); }
+.armL .fore { clip-path: polygon(0% 100%, 0% 44.1%, 48.5% 44.1%, 49.2% 42.5%, 51.1% 41.2%, 54.0% 40.3%, 57.4% 40.0%, 60.8% 40.3%, 63.7% 41.2%, 65.6% 42.5%, 66.3% 44.1%, 100% 44.1%, 100% 100%); transform-origin: 57.4% 44.1%; }
 /* O corpo é um só: `.monster` balança inteiro sobre os pés, e `.upper` (tronco, braços, cabeça e o que ele segura) respira inteiro a partir do quadril.
    As peças nunca se deslocam sozinhas: só giram em volta da própria costura. O `scale(.9662)` desfaz nelas o 1.035 da respiração, para o braço subir com o ombro sem esticar. */
 .monster { --breath: 3.9s; transition: opacity .6s; animation: sway 8.6s ease-in-out infinite; transform-origin: 50% 96%; }
@@ -390,7 +390,7 @@ nav [aria-current] .ico { color: var(--accent-text); }
 @keyframes lines { 0%, 25%, 50%, 100% { translate: 1.1% 0; rotate: -1.5deg } 21%, 46%, 71% { translate: -1.1% .5%; rotate: 1.7deg } 75%, 88% { translate: 0 .9%; rotate: 0deg } 94% { translate: .6% -.6%; rotate: -.6deg } }
 
 /* Atividade física: ergue os dois pesos para os lados. Os joelhos cedem no começo de cada subida e o ferro pende sempre para baixo. */
-.bell { position: absolute; left: 30%; top: 72.8%; width: 36%; aspect-ratio: 150 / 230; background: url(../art/bell.webp) 0 0 / 200% 100% no-repeat; transform-origin: 50% 19%; }
+.bell { position: absolute; left: 30%; top: 68%; width: 36%; aspect-ratio: 150 / 230; background: url(../art/bell.webp) 0 0 / 200% 100% no-repeat; transform-origin: 50% 19%; }
 .armL .bell { left: 34%; }
 .on [data-pose=lift] { --beat: 4.6s; animation: none; }
 .on [data-pose=lift] .upper { animation: heave var(--beat) ease-in-out infinite; }
@@ -764,6 +764,56 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 .tray .crop { height: 94%; animation: rise .5s; }
 
 /* ---------- celular: janelas sobem da base ---------- */
+/* ---------- ordenar ---------- */
+.sort-list { position: relative; display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: o; }
+.sort-list li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 4px 4px 4px 16px; background: var(--card); border-radius: var(--r); counter-increment: o; }
+.sort-list li::before { content: counter(o); min-width: 1ch; color: var(--soft); font-variant-numeric: tabular-nums; }
+.sort-list b { flex: 1; min-width: 0; padding: 8px 0; font-weight: 550; line-height: 1.3; overflow-wrap: anywhere; }
+.grip { display: grid; place-items: center; width: 52px; align-self: stretch; min-height: 52px; flex: none; border-radius: 12px; color: var(--soft); cursor: grab; touch-action: none; }
+.grip:hover { color: var(--text); } .grip .ico { width: 24px; height: 24px; }
+.sorting { user-select: none; -webkit-user-select: none; } .sorting li { transition: transform .16s ease-out; } .sorting li::before { visibility: hidden; }
+.sort-list .held { z-index: 2; background: var(--raise); box-shadow: 0 12px 30px #000a; transition: none; } .held .grip { cursor: grabbing; color: var(--text); }
+
+/* ---------- horário ---------- */
+.at { display: inline-flex; align-items: center; gap: 4px; color: var(--text); font-variant-numeric: tabular-nums; } .at .ico { width: 13px; height: 13px; stroke-width: 2.2; }
+.inline legend small { display: block; font-weight: 400; }
+.time-pick { display: flex; align-items: center; margin-left: auto; } .time-pick .x { margin: 0 -8px 0 0; }
+.time-pick input { width: auto !important; min-width: 116px; min-height: 46px !important; text-align: center; font-variant-numeric: tabular-nums; appearance: none; }
+.time-pick .x[hidden] { display: none; }
+
+/* ---------- avisos, bloqueio e amigos ---------- */
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tools button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 54px; padding: 5px 4px; border-radius: 12px; font-size: .8125rem; font-weight: 550; line-height: 1.15; color: var(--soft); background: var(--card); transition: background .15s, color .15s; }
+.tools button:hover { background: #26262a; color: var(--text); }
+.tools .ico { width: 20px; height: 20px; }
+.tools [aria-pressed=true] { color: var(--text); } .tools [aria-pressed=true] .ico { color: var(--accent-text); }
+.card.master .badge { --c: var(--accent-text); width: 56px; height: 56px; flex: none; border-radius: 50%; } .card.master .badge .ico { width: 26px; height: 26px; }
+.back-head { justify-content: flex-start; gap: 4px; margin: 0 0 4px; }
+.pic { flex: none; display: block; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: #0d0d0f; } .pic .crop { width: 100%; height: 100%; aspect-ratio: auto !important; } .pic img { object-fit: contain; }
+.people { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.people li { display: flex; align-items: center; gap: 12px; min-height: 48px; } .people li > b, .people li > small { flex: 1; min-width: 0; overflow-wrap: anywhere; } .people small { color: var(--soft); } .people .row { flex: none; flex-wrap: nowrap; gap: 4px; }
+.people.cards li { padding: 8px 12px; min-height: 66px; background: var(--card); border-radius: var(--r); }
+.who { flex: 1; min-width: 0; min-height: 48px; text-align: left; } .who b { display: block; font-weight: 550; line-height: 1.25; overflow-wrap: anywhere; } .who .live { color: var(--accent-text); }
+.code-big { font-size: 1.75rem; font-weight: 650; letter-spacing: .06em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+.my-code .link { padding: 0; }
+.friend-pick { display: grid; gap: 6px; max-height: 46dvh; overflow: auto; } .friend-pick label { position: relative; } .friend-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.friend-pick label > span { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 6px 14px 6px 10px; border-radius: 14px; background: var(--raise); } .friend-pick b { font-weight: 550; overflow-wrap: anywhere; }
+.friend-pick input:checked + span { box-shadow: inset 0 0 0 1.5px var(--accent-text); background: #35353b; } .friend-pick input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+.seats { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; text-align: left; } .seats li { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 5px 14px 5px 8px; border-radius: 14px; background: var(--card); } .seats b { flex: 1; min-width: 0; font-weight: 550; overflow-wrap: anywhere; } .seats small { color: var(--soft); } .seats .in small { color: var(--accent-text); } .seats .out { opacity: .55; } .seats .called .pic { opacity: .5; }
+.call { position: fixed; z-index: 30; left: 50%; translate: -50% 0; top: calc(env(safe-area-inset-top) + 10px); width: min(420px, 100vw - 24px); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 12px; padding: 14px; border-radius: 18px; background: #2b2b30; box-shadow: 0 14px 40px #000c; animation: rise .22s; } .call b { display: block; font-weight: 600; line-height: 1.3; } .call small { color: var(--soft); } .call .row { grid-column: 1 / -1; justify-content: flex-end; }
+.steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: s; } .steps li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; line-height: 1.45; counter-increment: s; } .steps li::before { content: counter(s); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--raise); font-size: .8125rem; font-weight: 600; }
+.guide { display: grid; gap: 14px; } .copy { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--raise); } .copy code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; } .copy .btn { flex: none; background: #3d3d44; }
+.status { display: flex; align-items: center; gap: 8px; } .dlg .status.on { color: var(--text); } .status .ico { color: var(--alq); stroke-width: 2.6; }
+
+/* A sala de espera mostra a lista inteira e o botão sem rolar. */
+@media (max-width: 639px), (max-width: 899px) and (orientation: portrait) { .reactor.waiting-room .chamber { height: clamp(190px, 100svh - 600px - env(safe-area-inset-top) - env(safe-area-inset-bottom), 420px); } } .waiting-room .digits { font-size: 2.75rem; } .waiting-room .reactor-ctl { gap: 10px; }
+
+/* Foco em conjunto: eu no meio, na frente; os amigos ao lado, um passo atrás. */
+.lab.chamber .mate { z-index: 0; height: calc(82% - var(--lift)); bottom: calc(var(--lift) + 5%); filter: brightness(.62) saturate(.85); animation-delay: -3.1s; }
+.chamber .mate[data-seat="0"] { left: 20%; } .chamber .mate[data-seat="1"] { left: 80%; animation-delay: -5.4s; } .chamber .mate[data-seat="2"] { left: 50%; bottom: calc(var(--lift) + 14%); }
+.chamber[data-mates="1"] > .monster:not(.mate) { left: 62%; } .chamber[data-mates="1"] .mate { left: 27%; }
+.mate-name { position: absolute; z-index: 4; bottom: 8px; left: 20%; translate: -50% 0; max-width: 34%; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600; background: #0f0f11b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mate-name[data-seat="1"] { left: 80%; } .mate-name[data-seat="2"] { left: 50%; } .chamber[data-mates="1"] .mate-name { left: 27%; }
+
 @media (max-width: 639px) {
   .dlg:not(.photo) { width: 100%; margin: auto 0 0; max-height: calc(100dvh - 28px); border-radius: 22px 22px 0 0; }
   .dlg-body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }

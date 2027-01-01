@@ -41,6 +41,9 @@ export const weekStart = (day) => addDays(day, -parseDay(day).getDay());
 /** A meta de uma semana. Na primeira, só contam os dias que ainda existiam quando o hábito nasceu. */
 export const weekGoal = (habit, day) => Math.min(habit.week, weekStart(day) === weekStart(habit.created) ? 7 - parseDay(habit.created).getDay() : 7);
 
+/** O horário do lembrete, 'HH:MM', ou vazio. */
+export const timeOf = (habit) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(habit.time || '') ? habit.time : '');
+
 export const isScheduled = (habit, day) => day >= habit.created && (isWeekly(habit) || habit.days.includes(parseDay(day).getDay()));
 
 export const logEntry = (docs, day, habitId) => docs[logDoc(day)]?.[logKey(day, habitId)];

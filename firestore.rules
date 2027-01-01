@@ -2,14 +2,67 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function me() { return request.auth.uid; }
+    function signed() { return request.auth != null; }
+    // Uma amizade é um documento só, com os dois ids em ordem: friends/menor_maior.
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function friendOf(uid) { return get(/databases/$(database)/documents/friends/$(pair(me(), uid))).data.ok == true; }
+    function shortText(v, n) { return v is string && v.size() > 0 && v.size() <= n; }
+
     // Cada pessoa só enxerga e altera os próprios dados.
     match /users/{uid}/docs/{doc} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signed() && me() == uid;
     }
     match /users/{uid}/photos/{photo} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow read, delete: if signed() && me() == uid;
+      allow create, update: if signed() && me() == uid
         && request.resource.data.keys().hasOnly(['type', 'bytes']) && request.resource.data.type.matches('image/.*');
+    }
+
+    // O que os amigos veem: nome, monstro, nível e se está em foco. Só quem já foi aceito lê, um por vez.
+    match /people/{uid} {
+      allow get: if signed() && (me() == uid || friendOf(uid));
+      allow create, update: if signed() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'look', 'level', 'bell', 'run', 'at']) && shortText(request.resource.data.name, 24);
+      allow delete: if signed() && me() == uid;
+    }
+
+    // Código de convite: quem tem o código descobre de quem ele é. Não dá para listar.
+    match /codes/{code} {
+      allow get: if signed();
+      allow create: if signed() && code.matches('[A-HJKMNP-Z2-9]{8}') && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me();
+      allow delete: if signed() && resource.data.uid == me();
+    }
+
+    // Pedido e amizade. Quem pede não pode se aceitar sozinho.
+    match /friends/{id} {
+      allow read: if signed() && me() in resource.data.ids;
+      allow create: if signed() && request.resource.data.keys().hasOnly(['ids', 'from', 'ok', 'names', 'at'])
+        && request.resource.data.ids is list && request.resource.data.ids.size() == 2 && me() in request.resource.data.ids
+        && request.resource.data.ids[0] < request.resource.data.ids[1] && id == request.resource.data.ids[0] + '_' + request.resource.data.ids[1]
+        && request.resource.data.from == me() && request.resource.data.ok == false
+        && request.resource.data.names.keys().hasOnly([me()]) && shortText(request.resource.data.names[me()], 24);
+      allow update: if signed() && me() in resource.data.ids && resource.data.from != me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok']) && request.resource.data.ok == true;
+      allow delete: if signed() && me() in resource.data.ids;
+    }
+
+    // Sala de foco: até quatro pessoas, e só amigos de quem abriu. Cada convidado só mexe na própria presença.
+    match /rooms/{id} {
+      function guest(ids, i) { return ids.size() <= i || ids[i] == me() || friendOf(ids[i]); }
+      function valid(d) {
+        return d.keys().hasOnly(['host', 'ids', 'cat', 'min', 'start', 'end', 'at', 'people']) && d.host == me() && me() in d.ids
+          && d.min is int && d.min >= 5 && d.min <= 180 && d.cat is string && d.cat.size() <= 20;
+      }
+      allow read: if signed() && me() in resource.data.ids;
+      allow create: if signed() && valid(request.resource.data) && request.resource.data.people.keys().hasOnly([me()])
+        && request.resource.data.ids is list && request.resource.data.ids.size() <= 4
+        && guest(request.resource.data.ids, 0) && guest(request.resource.data.ids, 1) && guest(request.resource.data.ids, 2) && guest(request.resource.data.ids, 3);
+      allow update: if signed() && me() in resource.data.ids && (
+        (resource.data.host == me() && valid(request.resource.data) && request.resource.data.ids == resource.data.ids)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['people'])
+          && request.resource.data.people.diff(resource.data.people).affectedKeys().hasOnly([me()])));
+      allow delete: if signed() && resource.data.host == me();
     }
   }
 }

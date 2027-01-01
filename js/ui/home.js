@@ -1,7 +1,7 @@
 // Tela "Hoje": monstro, energia do dia e lista de hábitos.
 import * as R from '../core/rules.js';
 import { icon, HABIT_ICONS } from '../art/icons.js';
-import { t, plural, dow, dowFull } from '../core/i18n.js';
+import { t, plural, dow, dowFull, timeText } from '../core/i18n.js';
 import { esc, dialog, confirmBox, flyReward, toast, buzz } from './dom.js';
 import { play } from './sound.js';
 import { newId } from '../core/state.js';
@@ -19,7 +19,7 @@ export function gauge(ratio, label, value) {
 
 function row(app, h, day) {
   const { docs } = app.store, e = R.logEntry(docs, day, h.id), n = e?.n || 0, done = !!e?.done, s = R.streak(docs, h, day), wk = R.isWeekly(h), did = wk ? R.weekCount(docs, h, day) : 0, goal = wk ? R.weekGoal(h, day) : 0;
-  const meta = [h.target > 1 ? t('{0} de {1}', n, h.target) : '', wk ? t('{0} de {1} na semana', did, goal) : '', s > 0 ? `<span class="flame">${icon('fogo')}${wk ? plural(s, 'semana', 'semanas') : plural(s, 'dia', 'dias')}</span>` : wk ? '' : daysText(h)].filter(Boolean).join('<span class="dot"></span>');
+  const meta = [R.timeOf(h) ? `<span class="at">${icon('relogio')}${timeText(h.time)}</span>` : '', h.target > 1 ? t('{0} de {1}', n, h.target) : '', wk ? t('{0} de {1} na semana', did, goal) : '', s > 0 ? `<span class="flame">${icon('fogo')}${wk ? plural(s, 'semana', 'semanas') : plural(s, 'dia', 'dias')}</span>` : wk ? '' : daysText(h)].filter(Boolean).join('<span class="dot"></span>');
   return `<li class="habit ${h.sci}${done ? ' done' : wk && did >= goal ? ' met' : ''}" data-key="${h.id}">
     <button class="habit-main" data-act="habit-edit" data-id="${h.id}" aria-label="${esc(t(h.log ? 'Registros de {0}' : 'Editar {0}', h.name))}"><span class="badge">${icon(h.icon)}</span><span class="habit-text"><b>${esc(h.name)}</b><small>${meta}</small></span></button>
     ${h.log ? `<button class="step" data-act="habit-edit" data-id="${h.id}" aria-label="${esc(t('Registros de {0}', h.name))}" title="${t('Registros')}">${icon('retrato')}</button>` : ''}${h.target > 1 && n > 0 ? `<button class="step" data-act="habit-less" data-id="${h.id}" aria-label="${esc(t('Tirar um de {0}', h.name))}">${icon('menos')}</button>` : ''}
@@ -62,6 +62,7 @@ function habitForm(app, habit, { name = '' } = {}) {
       <div class="seg pick2">${[['dias', 'Dias certos'], ['semana', 'Vezes na semana']].map(([v, name]) => `<label><input type="radio" name="mode" value="${v}"${(v === 'semana') === R.isWeekly(h) ? ' checked' : ''}><span>${t(name)}</span></label>`).join('')}</div>
       <div data-mode="semana"${R.isWeekly(h) ? '' : ' hidden'}><div class="stepper week"><button type="button" data-step="-1" data-for="week" aria-label="${t('Menos')}">${icon('menos')}</button><input name="week" type="number" inputmode="numeric" min="1" max="6" value="${h.week || 3}" aria-label="${t('Vezes na semana')}"><button type="button" data-step="1" data-for="week" aria-label="${t('Mais')}">${icon('mais')}</button><span>${t('vezes na semana')}</span></div><p class="hint">${t('Nos dias que você quiser, de domingo a sábado.')}</p></div>
       <div class="dow" data-mode="dias"${R.isWeekly(h) ? ' hidden' : ''}>${dow().map((n, i) => `<label><input type="checkbox" name="day" value="${i}"${h.days.includes(i) ? ' checked' : ''} aria-label="${dowFull()[i]}"><span>${n}</span></label>`).join('')}</div></fieldset>
+    <fieldset class="inline"><legend>${t('Horário')}<small>${t('Um aviso chega nessa hora.')}</small></legend><div class="time-pick"><input name="time" type="time" value="${R.timeOf(h)}" aria-label="${t('Horário')}"><button type="button" class="x" data-clear aria-label="${t('Tirar o horário')}"${R.timeOf(h) ? '' : ' hidden'}>${icon('fechar')}</button></div></fieldset>
     <fieldset class="inline"><legend>${t('Vezes por dia')}</legend><div class="stepper"><button type="button" data-step="-1" data-for="target" aria-label="${t('Menos')}">${icon('menos')}</button><input name="target" type="number" inputmode="numeric" min="1" max="99" value="${h.target}" aria-label="${t('Vezes por dia')}"><button type="button" data-step="1" data-for="target" aria-label="${t('Mais')}">${icon('mais')}</button></div></fieldset>
     ${goals.length ? `<label class="field">${t('Meta')}<select name="goal"><option value="">${t('Nenhuma')}</option>${goals.map((g) => `<option value="${g.id}"${h.goal === g.id ? ' selected' : ''}>${esc(g.text)}</option>`).join('')}</select></label>` : ''}
     <fieldset class="log-pick"><label class="switch"><input type="checkbox" name="log"${h.log ? ' checked' : ''}><span></span><b>${t('Registros com fotos e anotações')}<small>${t('Para acompanhar a evolução, como peso, treino ou desenho.')}</small></b></label>
@@ -90,13 +91,16 @@ function habitForm(app, habit, { name = '' } = {}) {
   f.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { const i = f.elements[b.dataset.for]; i.value = Math.max(1, Math.min(Number(i.max), (Number(i.value) || 1) + Number(b.dataset.step))); }));
   f.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => { const c = moveHabit(app.store.docs, habit.id, Number(b.dataset.move)); if (c.length) { app.store.apply(c); play('pulse'); } }));
   f.querySelectorAll('[name=mode]').forEach((r) => r.addEventListener('change', () => f.querySelectorAll('[data-mode]').forEach((x) => { x.hidden = x.dataset.mode !== f.elements.mode.value; })));
+  const clear = f.querySelector('[data-clear]');
+  f.elements.time.addEventListener('input', (e) => { clear.hidden = !e.target.value; });
+  clear.addEventListener('click', () => { f.elements.time.value = ''; clear.hidden = true; });
   f.elements.log.addEventListener('change', (e) => { f.querySelector('.unit-pick').hidden = !e.target.checked; });
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     const data = new FormData(f), weekly = data.get('mode') === 'semana', days = weekly ? [0, 1, 2, 3, 4, 5, 6] : data.getAll('day').map(Number);
     if (!days.length) { err.textContent = t('Escolha pelo menos um dia da semana.'); err.hidden = false; return; }
-    const { id, t: _, log, week, ...old } = habit ? find(app, habit.id) : {};
-    const value = { ...old, name: data.get('name').trim(), icon: data.get('icon'), sci: data.get('sci'), days, ...(weekly && { week: Math.max(1, Math.min(6, Math.round(Number(data.get('week')) || 3))) }), target: Math.max(1, Math.min(99, Math.round(Number(data.get('target')) || 1))), created: habit?.created || app.today, order: old.order ?? Date.now(), ...(data.has('goal') && { goal: data.get('goal') }), ...(data.get('log') && { log: { unit: data.get('unit').trim() } }) };
+    const { id, t: _, log, week, time, ...old } = habit ? find(app, habit.id) : {};
+    const value = { ...old, name: data.get('name').trim(), icon: data.get('icon'), sci: data.get('sci'), days, ...(weekly && { week: Math.max(1, Math.min(6, Math.round(Number(data.get('week')) || 3))) }), target: Math.max(1, Math.min(99, Math.round(Number(data.get('target')) || 1))), created: habit?.created || app.today, order: old.order ?? Date.now(), ...(data.has('goal') && { goal: data.get('goal') }), ...(data.get('time') && { time: data.get('time').slice(0, 5) }), ...(data.get('log') && { log: { unit: data.get('unit').trim() } }) };
     if (!value.name) { err.textContent = t('Dê um nome ao hábito.'); err.hidden = false; return; }
     app.store.apply([{ doc: 'habits', key: id || newId(), value }]);
     d.close();

@@ -4,20 +4,21 @@
 // Imagens de art/ e icons/, fontes e Firebase: cópia guardada primeiro. Com o app parado (mensagem { resto: [monstros] }) vêm as das primeiras
 // telas, as câmaras, os retratos e miniaturas da loja e as peças que a pessoa tem. As demais, e as folhas do giro (-spin), que são grandes, só
 // ficam guardadas depois de usadas. Se uma imagem mudar, aumente o número em ART.
-const CARIMBO = '09ea10346b64';
-const APP = `habit-lab-app-${CARIMBO}`, ART = 'habit-lab-art-v9', LIBS = 'habit-lab-libs-v1';
+const CARIMBO = 'c57af651464d';
+const APP = `habit-lab-app-${CARIMBO}`, ART = 'habit-lab-art-v10', LIBS = 'habit-lab-libs-v1';
 const MONSTERS = ['esboco', 'remendo', 'lata', 'gosma', 'idolo', 'carpideira', 'pierro', 'vulto', 'planta', 'corda', 'abobora', 'dolorosa', 'lobo', 'anfitria', 'peste', 'carranca', 'careta', 'cosmonauta', 'brejo', 'harpia', 'mergulho', 'mumia', 'nosferatu', 'prometeu', 'condessa', 'dama', 'sereia', 'fungo', 'volt', 'diabrete', 'esfolado', 'visitante', 'gorgona', 'astro', 'sutura'];
-const parts = (list) => list.flatMap((m) => ['head', 'head-shut', 'head-m', 'head-turn', 'head-turn-m', 'torso', 'torso-m', 'arm', 'arm-l', 'arm-m', 'arm-hold', 'arm-hold-l', 'arm-hold-m', 'arm-hold-l-m', 'arm-read', 'arm-read-l', 'arm-read-m', 'arm-lotus', 'arm-lotus-l', 'arm-lotus-m', 'head-read', 'head-read-m', 'leg-lotus', 'leg-lotus-l', 'leg-lotus-m', 'leg', 'leg-l', 'leg-m'].map((k) => `art/${m}-${k}.webp`));
+const BEHIND = ['abobora', 'brejo', 'carpideira', 'diabrete', 'idolo', 'mergulho', 'mumia', 'sereia', 'sutura']; // cabeças com a imagem de trás (a mesma lista de js/art/rig.js)
+const parts = (list) => list.flatMap((m) => ['head', 'head-shut', 'head-m', 'head-turn', 'head-turn-m', 'torso', 'torso-m', 'arm', 'arm-l', 'arm-m', 'arm-hold', 'arm-hold-l', 'arm-hold-m', 'arm-hold-l-m', 'arm-read', 'arm-read-l', 'arm-read-m', 'arm-lotus', 'arm-lotus-l', 'arm-lotus-m', 'head-read', 'head-read-m', 'leg-lotus', 'leg-lotus-l', 'leg-lotus-m', 'leg', 'leg-l', 'leg-m', ...(BEHIND.includes(m) ? ['head-b', 'head-turn-b', 'head-read-b'] : [])].map((k) => `art/${m}-${k}.webp`));
 const FILES = [
   'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/config.js', 'js/i18n/en.js',
-  'js/core/catalog.js', 'js/core/cloud.js', 'js/core/goals.js', 'js/core/i18n.js', 'js/core/kinds.js', 'js/core/photos.js', 'js/core/rules.js', 'js/core/state.js', 'js/core/store.js',
+  'js/core/catalog.js', 'js/core/cloud.js', 'js/core/friends.js', 'js/core/goals.js', 'js/core/i18n.js', 'js/core/kinds.js', 'js/core/notices.js', 'js/core/photos.js', 'js/core/rules.js', 'js/core/state.js', 'js/core/store.js',
   'js/art/entrance.js', 'js/art/icons.js', 'js/art/idle.js', 'js/art/monster.js', 'js/art/rig.js', 'js/art/scene.js', 'js/art/tint.js',
-  'js/ui/account.js', 'js/ui/catalog.js', 'js/ui/dom.js', 'js/ui/focus.js', 'js/ui/goals.js', 'js/ui/guru.js', 'js/ui/home.js', 'js/ui/journal.js', 'js/ui/lab.js',
-  'js/ui/progress.js', 'js/ui/shop.js', 'js/ui/sound.js', 'js/ui/spin.js', 'js/ui/tasks.js', 'js/ui/workshop.js',
+  'js/ui/account.js', 'js/ui/block.js', 'js/ui/catalog.js', 'js/ui/dom.js', 'js/ui/focus.js', 'js/ui/friends.js', 'js/ui/goals.js', 'js/ui/guru.js', 'js/ui/home.js', 'js/ui/journal.js', 'js/ui/lab.js',
+  'js/ui/notices.js', 'js/ui/progress.js', 'js/ui/shop.js', 'js/ui/sort.js', 'js/ui/sound.js', 'js/ui/spin.js', 'js/ui/tasks.js', 'js/ui/workshop.js',
 ];
 const REST = [
   ...['room-on.webp', 'room-off.webp', 'grain.png', 'logo.svg', 'guru-head.webp', 'guru-body.webp', 'guru-face.webp'].map((f) => `art/${f}`),
-  'icons/eye-192.png', 'icons/eye-180.png',
+  'icons/eye-192.png', 'icons/eye-180.png', 'icons/badge.png',
   ...parts(['esboco']), // o corpo do começo
   ...['book.webp', 'bell.webp', 'aura.webp', 'jar.webp', 'honey.webp', 'hourglass.webp', 'flask.webp', ...[1, 2, 3, 4].flatMap((n) => [`chamber-${n}.webp`, `chamber-${n}-mini.webp`])].map((f) => `art/${f}`),
   ...MONSTERS.flatMap((m) => ['card', 'head-mini', 'torso-mini', 'arm-mini', 'leg-mini'].map((k) => `art/${m}-${k}.webp`)),
@@ -98,7 +99,20 @@ self.addEventListener('fetch', (e) => {
   else if (url.hostname === 'fonts.googleapis.com') e.respondWith(staleThenFresh(e.request));
 });
 
+// Aviso que chegou com o app fechado (pasta push/). O iPhone exige mostrar sempre; no Chrome, com o app na frente, a própria tela já avisa.
+self.addEventListener('push', (e) => {
+  let d;
+  try { d = e.data.json(); } catch { d = { title: 'Habit Lab' }; }
+  const timer = d.tag === 'timer';
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((wins) => {
+    if (/timer|chamado/.test(d.tag) && 'userAgentData' in navigator && wins.some((w) => w.focused)) return;
+    return self.registration.showNotification(d.title, { body: d.body, tag: d.tag, icon: 'icons/eye-192.png', badge: 'icons/badge.png', data: { url: d.url }, requireInteraction: timer, vibrate: timer ? [400, 150, 400, 150, 800] : [200, 100, 200] });
+  }));
+});
+
+/** Tocou no aviso: abre o app na tela certa. */
 self.addEventListener('notificationclick', (e) => {
+  const url = e.notification.data?.url || './';
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((w) => w[0] ? w[0].focus() : self.clients.openWindow('./')));
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((w) => { if (!w[0]) return self.clients.openWindow(url); w[0].postMessage({ go: url.split('#')[1] || '' }); return w[0].focus(); }));
 });

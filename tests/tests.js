@@ -7,12 +7,17 @@ import { focusActions } from '../js/ui/focus.js';
 import { spinView, spinUrls, starterLook, monsterHtml, lookUrls, inkReady, isInked, MONSTERS, PARTS, DYES, BASE } from '../js/art/monster.js';
 import { tinted } from '../js/art/tint.js';
 import { dealToday } from '../js/ui/shop.js';
-import { NECK } from '../js/art/rig.js';
+import { BEHIND, NECK } from '../js/art/rig.js';
 import { settle } from '../js/art/entrance.js';
 import { CATALOG, CAT, GOALS, GROUPS, suggest, toHabit, renamed } from '../js/core/catalog.js';
 import { setLang, t, missing } from '../js/core/i18n.js';
 import { HABIT_ICONS } from '../js/art/icons.js';
 import { shrink, writePhoto, readPhoto, erasePhoto, toDataUrl, fromDataUrl, syncPhotos } from '../js/core/photos.js';
+import { reminders, due } from '../js/core/notices.js';
+import * as F from '../js/core/friends.js';
+import * as FR from '../js/ui/friends.js';
+import * as W from '../push/src/webpush.js';
+import server, { Agenda } from '../push/src/index.js';
 import en from '../js/i18n/en.js';
 
 const tests = [];
@@ -22,6 +27,26 @@ const eq = (a, b, msg = '') => {
   if (x !== y) throw new Error(`${msg} esperado ${y}, veio ${x}`);
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Uma nuvem de mentira, na memória, com os mesmos métodos que a parte de amigos usa. */
+function memoryCloud() {
+  const docs = new Map(), subs = new Set(), ring = () => subs.forEach((f) => queueMicrotask(f)), add = (f) => { subs.add(f); queueMicrotask(f); return () => subs.delete(f); };
+  return {
+    docs, auth: true,
+    put: async (p, d) => { docs.set(p, structuredClone(d)); ring(); }, drop: async (p) => { docs.delete(p); ring(); }, read: async (p) => docs.get(p) || null,
+    patch: async (p, d) => { if (!docs.has(p)) throw new Error('não existe'); const x = structuredClone(docs.get(p)); for (const [k, v] of Object.entries(d)) { const [a, b] = k.split('.'); if (b) x[a][b] = v; else x[a] = v; } docs.set(p, x); ring(); },
+    watch: (p, fn) => add(() => fn(docs.get(p) || null)),
+    watchMine: (col, uid, fn) => add(() => fn([...docs].filter(([p, d]) => p.startsWith(`${col}/`) && d.ids.includes(uid)).map(([p, d]) => ({ id: p.split('/')[1], ...structuredClone(d) })))),
+  };
+}
+function friendApp(space, cloud) {
+  if (!document.getElementById('toasts')) document.body.insertAdjacentHTML('beforeend', '<div id="toasts" popover="manual"></div>');
+  const store = new Store();
+  store.open(space);
+  Object.assign(store, { cloud: {}, ready: true, queuePush() {} });
+  store.docs.profile.starter = { v: 'remendo', t: 1 };
+  return { store, cloud, ui: {}, render() {}, paint() {}, mode: () => 'main', monsterName: () => 'M' };
+}
 
 const EVERY = [0, 1, 2, 3, 4, 5, 6];
 const habit = (over = {}) => ({ name: 'x', sci: 'bio', days: EVERY, target: 1, created: '2026-01-01', order: 0, t: 1, ...over });
@@ -232,6 +257,132 @@ test('metas: as sugestões combinam com o que a pessoa escreveu', () => {
   eq(G.stepsFor('xyzw').length >= 4, true, 'sem nada em comum ainda sugere:');
   eq(G.stepsFor('Parar de fumar')[0].id, 'cigarro');
 });
+test('metas: a ordem nova só regrava quem trocou de lugar, e vale também com posições iguais', () => {
+  const g = (order, over = {}) => ({ text: 'm', done: '', order, t: 1, ...over }), docs = { ...emptyDocs(), metas: { a: g(10), b: g(20), c: g(30), d: g(5, { done: '2026-01-01' }), e: g(40) } };
+  const ch = G.sortGoals(docs, ['c', 'a', 'b', 'e']);
+  eq(ch.map((c) => c.key), ['c', 'a', 'b'], 'mudaram:');
+  eq(ch.every((c) => c.value.t === undefined && c.value.text === 'm'), true);
+  eq(G.goalList(put(docs, ch)).map((x) => x.id), ['d', 'c', 'a', 'b', 'e']);
+  eq(G.sortGoals(docs, ['a', 'b', 'c', 'e']), []);
+  const same = { ...emptyDocs(), metas: { a: g(1), b: g(1), c: g(1) } };
+  eq(G.goalList(put(same, G.sortGoals(same, ['c', 'b', 'a']))).map((x) => x.id), ['c', 'b', 'a']);
+});
+
+test('lembretes: só hábito com horário, nos dias dele, e nunca do que já foi feito', () => {
+  // 2026-03-02 é segunda
+  const docs = world({ a: habit({ name: 'Ler', time: '09:00' }), b: habit({ name: 'Correr', time: '09:00', days: [2] }), c: habit({ name: 'Sem hora' }), d: habit({ name: 'Ruim', time: '25:99' }), e: habit({ name: 'Nadar', time: '18:30', week: 1 }), f: habit({ name: 'Fora', time: '07:00', del: true }) });
+  const view = (d, n) => reminders(d, '2026-03-02', n).map((r) => `${r.day.slice(8)} ${r.time} ${r.habits.map((h) => h.name).join('+')}`);
+  eq(view(docs, 2), ['02 09:00 Ler', '02 18:30 Nadar', '03 09:00 Ler+Correr', '03 18:30 Nadar']);
+  eq(reminders(docs, '2026-03-02', 1)[0].at, new Date(2026, 2, 2, 9, 0).getTime());
+  const done = put(docs, [...R.setProgress(docs, { id: 'a', ...docs.habits.a }, '2026-03-02', 1).changes, ...R.setProgress(docs, { id: 'e', ...docs.habits.e }, '2026-03-02', 1).changes]);
+  eq(view(done, 2), ['03 09:00 Ler+Correr'], 'feito hoje e meta da semana batida:');
+  eq(reminders(docs, '2026-03-02').length <= 400, true);
+  const at = Date.now(), list = [{ at: at - 1000 }, { at: at - 700000 }, { at: at + 1000 }];
+  eq(due(list, at - 2000, at).length, 1); eq(due(list, at - 500, at).length, 0); eq(due(list, 0, at).length, 1, 'velho demais não avisa:');
+});
+
+test('amigos: código, par e estado da sala', () => {
+  for (let i = 0; i < 50; i++) { const c = F.newCode(); eq(F.readCode(F.showCode(c).toLowerCase()), c); eq(F.readCode(`https://x/#amigo=${c}`), c); }
+  eq(['', 'ABC', 'ABCD-1234', 'ABCDEFGHJ'].map(F.readCode), ['', '', '', '']);
+  eq(F.pairId('b', 'a'), F.pairId('a', 'b')); eq(F.otherOf({ ids: ['a', 'b'] }, 'a'), 'b');
+  const now = 1e12, r = { id: 'r', host: 'a', at: now, end: null, people: { a: { in: 1 } } };
+  eq([F.roomState(r, now), F.roomState(r, now + 4 * 3600e3), F.roomState({ ...r, end: now + 1 }, now), F.roomState({ ...r, end: now }, now)], ['wait', 'over', 'on', 'over']);
+  const n = (room, friends = ['a']) => F.calls([room], 'b', friends, now).length;
+  eq([n(r), n(r, []), n({ ...r, host: 'b' }), n({ ...r, people: { b: { in: 1, out: 2 } } }), n({ ...r, end: now + 200000 }), n({ ...r, end: now + 400000 })], [1, 0, 0, 0, 0, 1]);
+});
+
+test('amigos: duas pessoas se adicionam, entram na sala, começam juntas e uma sai antes', async () => {
+  const other = await import('../js/ui/friends.js?outra'), cloud = memoryCloud(), a = friendApp('teste-a', cloud), b = friendApp('teste-b', cloud), form = (o) => ({ get: (k) => o[k] });
+  const turn = () => sleep(30);
+  try {
+    await FR.friendActions.nick(a, form({ nick: 'Ana' })); await other.friendActions.nick(b, form({ nick: 'Bruno' }));
+    FR.syncFriends(a); other.syncFriends(b); await turn();
+    const code = a.store.docs.profile.code.v;
+    eq(F.readCode(code), code);
+    await other.friendActions['friend-add'](b, form({ code: F.showCode(code) }), { reset() {} }); await turn();
+    eq(FR.waitingCount(a), 1, 'pedido para Ana:'); eq(other.waitingCount(b), 0);
+    eq(/Querem ser seus amigos[^]*Bruno/.test(FR.friendsView(a)), true);
+    await FR.friendActions['friend-yes'](a, { id: F.pairId('teste-a', 'teste-b') }); await turn();
+    await sleep(1000); // o cartão de cada um sai depois de uma pausa
+    eq(/Ana/.test(other.friendsView(b)) && /Bruno/.test(FR.friendsView(a)), true, 'um vê o outro:');
+    await FR.friendActions['friend-call'](a, { id: 'teste-b' }); await turn();
+    eq([/Ana está chamando/.test(other.callCard(b)), FR.callCard(a)], [true, '']);
+    const room = FR.inRoom(a);
+    await other.friendActions['call-yes'](b, { id: room.id }); await turn();
+    eq(FR.mates(a).map((m) => m.name), ['Bruno']);
+    await FR.friendActions['room-start'](a, {}, { hasAttribute: () => false }); await turn();
+    const [sa, sb] = ['teste-a', 'teste-b'].map((u) => local.get(`focus:${u}`));
+    eq([sa.end === sb.end, sa.room, sb.min, FR.inRoom(a), b.ui.screen], [true, room.id, sa.min, null, 'focus']);
+    other.leaveRun(b, sb); await turn();
+    eq(FR.mates(a), [], 'Bruno saiu:');
+  } finally { for (const u of ['teste-a', 'teste-b']) for (const k of ['data', 'focus', 'card']) local.del(`${k}:${u}`); a.store.cloud = b.store.cloud = null; FR.syncFriends(a); other.syncFriends(b); }
+});
+
+test('amigos: visual e nome que vêm de fora não entram na página como código', async () => {
+  const bad = '<img src=x onerror=alert(1)>', cloud = memoryCloud(), a = friendApp('teste-c', cloud);
+  Object.assign(a.store.docs.profile, { nick: { v: 'Ana' }, code: { v: 'ABCDEFGH' } });
+  cloud.docs.set('friends/teste-c_zz', { ids: ['teste-c', 'zz'], from: 'zz', ok: true, names: { zz: bad } });
+  cloud.docs.set('people/zz', { name: bad, level: bad, look: { head: { v: bad, dye: bad }, torso: null }, run: { cat: bad, end: Date.now() + 9e5 } });
+  cloud.docs.set('rooms/r1', { host: 'zz', ids: ['teste-c', 'zz'], cat: bad, min: 25, start: null, end: null, at: Date.now(), people: { zz: { name: bad, look: { head: { v: bad } }, in: 1 } } });
+  try { FR.syncFriends(a); await sleep(30); a.ui.room = 'r1'; const html = FR.friendsView(a) + FR.lobby(a, FR.inRoom(a)); a.ui.room = null; eq([/<img src=x/.test(html + FR.callCard(a)), FR.callCard(a).length > 0], [false, true]); } finally { a.store.cloud = null; FR.syncFriends(a); local.del('data:teste-c'); local.del('card:teste-c'); }
+});
+
+test('cabelo de trás: fica embaixo do tronco, em toda pose e no giro, e vai para a lista sem internet', async () => {
+  const sw = await (await fetch('../sw.js')).text(), list = new Function(`${sw.slice(0, sw.indexOf('/** Guarda aos poucos'))}; return { BEHIND, parts };`)();
+  eq(list.BEHIND, BEHIND);
+  for (const m of Object.keys(MONSTERS)) for (const pose of ['', 'hold', 'lotus', 'read', 'lift']) {
+    const html = monsterHtml(starterLook(m), { pose, spin: !pose, closed: pose === 'lotus' }), nape = html.indexOf('head nape'), has = BEHIND.includes(m);
+    eq([nape > 0, !has || nape < html.indexOf('piece torso'), html.includes('-b.webp')], [has, true, has], `${m} ${pose}:`);
+  }
+  for (const m of BEHIND) {
+    const look = starterLook(m), urls = lookUrls(look, { spin: true }).filter((u) => u.includes('-b.webp'));
+    eq(urls, [`art/${m}-head-turn-b.webp`, `art/${m}-head-spin-b.webp`]);
+    for (const u of new Set([...urls, ...list.parts([m]).filter((x) => x.includes('-b.webp'))])) eq((await fetch(`../${u}`, { method: 'HEAD' })).status, 200, u);
+  }
+});
+
+test('avisos: a mensagem cifrada é igual ao exemplo da norma (RFC 8291) e a assinatura confere', async () => {
+  const own = { pub: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8', priv: 'yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw' };
+  const sub = { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' };
+  eq(W.b64(await W.encrypt('When I grow up, I want to be a watermelon', sub, own, W.raw('DGv6ra1nlYgDCS1FRnbzlw'))), 'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN');
+  const keys = await W.newKeys(), [, jwt, k] = (await W.vapid('https://fcm.googleapis.com/fcm/send/x', keys, 'https://x/')).match(/t=(.+), k=(.+)/), [h, p, s] = jwt.split('.');
+  eq([k, JSON.parse(atob(p)).aud], [keys.pub, 'https://fcm.googleapis.com']);
+  eq(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await crypto.subtle.importKey('raw', W.raw(k), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']), W.raw(s), new TextEncoder().encode(`${h}.${p}`)), true);
+});
+
+test('serviço de avisos: guarda, toca na hora certa, não repete e esquece aparelho morto', async () => {
+  const real = window.fetch, now = Date.now, sent = [], env = {}, all = new Map();
+  let code = 201, clock = 1.8e12;
+  // Uma imitação da Cloudflare: cada Agenda com seu armazenamento e seu alarme.
+  env.AGENDA = { idFromName: (n) => ({ toString: () => [...n].map((c) => c.charCodeAt(0).toString(16)).join('').padEnd(64, '0') }), idFromString: (s) => { if (!/^[0-9a-f]{64}$/.test(s)) throw new Error('id'); return { toString: () => s }; },
+    get: (id) => { const key = id.toString(); if (!all.has(key)) { const m = new Map(), st = { m, alarm: null, get: async (k) => structuredClone(m.get(k)), put: async (k, v) => { for (const [a, b] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) m.set(a, structuredClone(b)); }, setAlarm: async (t) => { st.alarm = t; }, deleteAlarm: async () => { st.alarm = null; }, deleteAll: async () => m.clear() }; all.set(key, { st, it: new Agenda({ id, storage: st }, env) }); } return { fetch: (u, o) => all.get(key).it.fetch(new Request(u, o)) }; } };
+  const call = async (path, method = 'GET', body) => { const r = await server.fetch(new Request(`https://x${path}`, { method, body: body && JSON.stringify(body) }), env), text = await r.text(); return { status: r.status, text, json: text[0] === '{' ? JSON.parse(text) : null }; };
+  try {
+    Date.now = () => clock;
+    window.fetch = async (url, o) => { sent.push(url); return new Response(null, { status: code }); };
+    const key = (await call('/chave')).json.key, room = '0123456789abcdef'.repeat(2), sub = (n) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: key, auth: 'BTBZMqHH6r4Tts7J_aSIgg' } });
+    eq([key.length, (await call('/chave')).json.key === key, (await call('/a/curto')).status, (await call('/foco/zz')).status], [87, true, 404, 404]);
+    const put1 = (device, over = {}) => call(`/a/${room}`, 'PUT', { device, lang: 'pt', timer: true, habits: true, sub: sub(device), run: null, list: [], ...over });
+    const list = [{ at: clock + 30000, tag: 'h', title: 'Ler', body: 'x' }, { at: clock - 5, tag: 'velho', title: 'v' }]; // os aparelhos da conta mandam a mesma
+    const { bell } = (await put1('celular-1', { run: { at: clock + 60000, block: true, title: 'T', body: 'B' }, list })).json;
+    await put1('notebook-1', { timer: false, list });
+    const box = all.get(bell).st;
+    eq([box.alarm - clock, box.m.get('list').length], [30000, 1]);
+    eq((await call(`/foco/${bell}`)).text, 'Em foco por mais 1 min.');
+    clock += 30000; await all.get(bell).it.alarm();
+    eq([sent.length, box.alarm - clock], [2, 30000], 'hábito nos dois:');
+    clock += 30000; await all.get(bell).it.alarm();
+    eq([sent.length, sent[2].slice(-9), box.alarm], [3, 'celular-1', null], 'timer só em quem quer:');
+    await all.get(bell).it.alarm(); eq(sent.length, 3, 'não repete:');
+    eq([(await call(`/foco/${bell}`)).text, (await call(`/a/${room}`)).json.seen], ['livre', clock]);
+    eq([(await call(`/chamar/${bell}`, 'POST', { name: 'Ana' })).status, (await call(`/chamar/${bell}`, 'POST', { name: 'Ana' })).status, sent.length], [200, 429, 5]);
+    await put1('invasor-1', { sub: { ...sub('x'), endpoint: 'https://site-alheio.com/x' } }); eq(box.m.get('devices')['invasor-1'].sub, null, 'endereço que não é de aviso:');
+    code = 410; eq((await call(`/a/${room}/teste`, 'POST', { device: 'celular-1', title: 'a', body: 'b' })).status, 502); eq(box.m.get('devices')['celular-1'].sub, null);
+    for (const d of ['celular-1', 'notebook-1', 'invasor-1']) await call(`/a/${room}?device=${d}`, 'DELETE');
+    eq(box.m.size, 0, 'nada fica para trás:');
+  } finally { window.fetch = real; Date.now = now; }
+});
+
 test('idioma: toda frase do app tem tradução, e os hábitos do catálogo acompanham', async () => {
   const files = [...(await (await fetch('../index.html')).text()).matchAll(/modulepreload" href="([^"]+)"/g)].map((m) => m[1]).concat('js/core/cloud.js');
   const code = (await Promise.all(files.map(async (f) => (await fetch(`../${f}`)).text()))).join('\n'), used = new Set(), str = "'((?:[^'\\\\]|\\\\.)*)'";

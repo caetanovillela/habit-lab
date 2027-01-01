@@ -31,7 +31,7 @@ function program(body, cut, nape, src = HEAD + body + lean(TAIL, body, nape)) {
  * O braço que segura, visto da junta do ombro (1 unidade = 100 px): a mão sai do lado do pote, no ângulo `from` (0 = de lado, para a frente cresce), a `y` do ombro.
  * O cotovelo sai da conta de dois ossos, puxado para `pole`. `flip` só troca a altura: uma mão pega mais em cima, a outra mais embaixo.
  */
-const LEN = [1.098, 1.177]; // da costura ao cotovelo e dele ao punho
+const LEN = [0.966, 1.070]; // da costura ao cotovelo e dele ao punho
 export const HAND = { y: [-1.42, -1.86], from: -.25, pole: [.6, -.2, -.75], jar: [-.72, .95, .55], palm: .055 };
 export function grip(flip, cut, h = HAND) {
   const [jx, jz, r] = h.jar, R = r + h.palm, w = [jx + R * Math.cos(h.from), h.y[flip ? 0 : 1], jz + R * Math.sin(h.from)];
@@ -51,7 +51,7 @@ function joint(w, pole, cut) {
  */
 const LEG = [1.553, 1.463]; // do quadril ao joelho e dele ao tornozelo
 export const POSES = {
-  'arm-lotus': { bend: 2, wrist: [.42, -2.06, 1.0], pole: [.8, .1, -.5], end: [.18, -.72, .67], top: [.1, .67, .74] },
+  'arm-lotus': { bend: 2, wrist: [.42, -2.00, .96], pole: [.8, .1, -.5], end: [.18, -.72, .67], top: [.1, .67, .74] },
   'leg-lotus': { bend: 2, knee: [1.04, -.38, 1.12], ankle: [-.40, -.15, .95], end: [-.05, .72, .69], top: [-.97, .16, 0] },
   'arm-read': { bend: 3, wrist: [.02, -1.56, .74], pole: [.7, -.6, -.5], end: [-.80, .42, .42], top: [-.05, .10, .98], jar: [-.72, -1.16, 1.05] },
 };
@@ -62,8 +62,8 @@ function posed(name, cut) {
   return { ...rest, wrist: h.wrist, elbow: joint(h.wrist, h.pole, cut) };
 }
 
-/** `cut`: onde a peça encontra o tronco (altura do pescoço na cabeça e no tronco, distância abaixo do ombro no braço); `nape`: material da peça ali. */
-export async function render({ body, src, cut = 0, nape = 'FLESH', on = 0, kind = 'head', seam = -1, bend = 0, box, flip = false, shut = false, yaw = 0, mask = false, scale = 1.4, aa = 2, colors = {}, tile = 72, hand, pose, pitch = 0 }) {
+/** `neck`: na cabeça, o giro do tronco; com ele, o que passa por trás do pescoço fica de fora (com `mask: 2`, só isso aparece). `cut`: onde a peça encontra o tronco (altura do pescoço na cabeça e no tronco, distância abaixo do ombro no braço); `nape`: material da peça ali. */
+export async function render({ body, src, cut = 0, nape = 'FLESH', on = 0, kind = 'head', seam = -1, bend = 0, box, flip = false, shut = false, yaw = 0, mask = false, scale = 1.4, aa = 2, colors = {}, tile = 72, hand, pose, pitch = 0, neck = null }) {
   const [bx, by, bw, bh] = box, w = Math.round(bw * scale), h = Math.round(bh * scale);
   canvas.width = w; canvas.height = h;
   let t = performance.now();
@@ -81,6 +81,7 @@ export async function render({ body, src, cut = 0, nape = 'FLESH', on = 0, kind 
   gl.uniform1f(u('uSeam'), seam);
   gl.uniform1f(u('uBend'), pose ? POSES[pose].bend : bend);
   gl.uniform1f(u('uPitch'), pitch);
+  gl.uniform2f(u('uNeck'), +(neck !== null), neck || 0);
   if (pose || (kind === 'arm' && bend)) { const g = pose ? posed(pose, cut) : grip(flip, cut, { ...HAND, ...hand }); if (pose) { gl.uniform3fv(u('uEnd'), g.end); gl.uniform3fv(u('uEndN'), g.top); } gl.uniform3fv(u('uElbow'), g.elbow); gl.uniform3fv(u('uWrist'), g.wrist); gl.uniform3fv(u('uGrip'), g.jar); }
   const c = { A: '#8a8f6a', B: '#8a5a50', C: '#5a4a3a', E: '#ff7a20', ...colors };
   for (const k of 'ABCE') gl.uniform3fv(u(`u${k}`), hex(c[k]));

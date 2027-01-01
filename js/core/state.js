@@ -5,10 +5,11 @@
 // com a entrada de maior `t`. Saldo, nível e sequências nunca são gravados: são
 // calculados a partir das entradas, então dois aparelhos sempre chegam ao mesmo resultado.
 //
-//   habits         id           -> { name, icon, sci, days, week, target, created, order, archived, log: { unit }, goal, del }   week: vezes por semana, em qualquer dia; goal: a meta a que serve
+//   habits         id           -> { name, icon, sci, days, week, target, created, order, archived, log: { unit }, goal, time, del }   time: 'HH:MM' do lembrete; week: vezes por semana, em qualquer dia; goal: a meta a que serve
 //   metas          id           -> { text, by, done, created, order, del }            by: prazo ou vazio; done: o dia em que foi alcançada
 //   parts          peça         -> { cost, at }
 //   profile        campo        -> { v } | peças montadas: slot_head -> { v, dye } | pass -> { v: true } todas as peças liberadas
+//                                 | push -> { v } endereço secreto da agenda de avisos | blocker -> { v } bloqueio de apps montado | nick, code -> { v } nome e código para os amigos
 //   log_AAAA-MM    dia_habito   -> { n, done, r: { c: moedas }, g }              r antigo: { bio, mec, alq }, que hoje soma tudo
 //   focus_AAAA-MM  id           -> { min, cat, habit, day, r }
 //   notes_AAAA-MM  id           -> { habit, day, text, num, photos: [id], at, del }   registros do hábito

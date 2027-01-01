@@ -1,0 +1,8 @@
+{
+  // Serviço de avisos do Habit Lab. Publicar: veja "Avisos com o app fechado" no README do projeto.
+  "name": "habit-lab-avisos",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  "durable_objects": { "bindings": [{ "name": "AGENDA", "class_name": "Agenda" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Agenda"] }]
+}

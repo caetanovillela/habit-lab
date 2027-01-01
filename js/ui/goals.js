@@ -1,6 +1,6 @@
 // Metas: a tela, o cartão em "Hoje" e a conversa em que o Mestre Sutura corta cada meta em hábitos.
 import * as R from '../core/rules.js';
-import { goalList, goalHabits, goalWeek, goalTotal, yearTurn, stepsFor, guess } from '../core/goals.js';
+import { goalList, sortGoals, goalHabits, goalWeek, goalTotal, yearTurn, stepsFor, guess } from '../core/goals.js';
 import { CAT, CATALOG, toHabit } from '../core/catalog.js';
 import { GUEST } from '../core/store.js';
 import { newId } from '../core/state.js';
@@ -27,8 +27,13 @@ const invite = (turn) => `<button class="card master year" data-act="meta-year">
 // ---------- tela ----------
 export function goalsView(app) {
   const { store: { docs }, today } = app, list = goalList(docs), now = list.filter((g) => !g.done), past = list.filter((g) => g.done).sort((a, b) => (a.done < b.done ? 1 : -1)), turn = waiting(app);
+  if (app.ui.sorting && now.length > 1) return `<section class="page goals-page">${tabs('goals')}
+    <div class="head"><h1>${t('Ordenar metas')}</h1><button class="btn slim" data-act="meta-sort">${t('Pronto')}</button></div>
+    <p class="hint">${t('Arraste pela alça. A primeira aparece no alto em Hoje.')}</p>
+    <ol class="sort-list" data-sort="metas">${now.map((g) => `<li data-key="o-${g.id}" data-id="${g.id}"><b>${esc(g.text)}</b><button class="grip" data-grip aria-label="${esc(t('Mover {0}. Use as setas para cima e para baixo.', g.text))}">${icon('alca')}</button></li>`).join('')}</ol>
+  </section>`;
   return `<section class="page goals-page">${tabs('goals')}
-    <div class="head"><h1>${t('Metas')}</h1>${now.length ? `<button class="btn slim soft" data-act="meta-new">${icon('mais')}${t('Nova meta')}</button>` : ''}</div>
+    <div class="head"><h1>${t('Metas')}</h1><div class="row">${now.length > 1 ? `<button class="btn slim quiet" data-act="meta-sort">${icon('ordem')}${t('Ordenar')}</button>` : ''}${now.length ? `<button class="btn slim soft" data-act="meta-new">${icon('mais')}${t('Nova meta')}</button>` : ''}</div></div>
     ${turn ? invite(turn) : ''}
     ${now.length ? now.map((g) => card(app, g, today)).join('') : turn ? '' : `<div class="empty"><p>${t('Uma meta sozinha não anda. Aqui você escreve o que quer e divide em hábitos pequenos, com dia marcado.')}</p><button class="btn" data-act="meta-new">${t('Escrever a primeira meta')}</button></div>`}
     ${past.length ? `<details class="off" data-key="past"><summary>${t('Alcançadas ({0})', past.length)}</summary><ul>${past.map((g) => `<li><button data-act="meta-edit" data-id="${g.id}"><span class="badge mec">${icon('check')}</span><span>${esc(g.text)}</span><small>${dateShort(R.parseDay(g.done))}</small></button></li>`).join('')}</ul></details>` : ''}
@@ -195,6 +200,7 @@ export const goalActions = {
   /** Hábito criado nesta conversa some; o que já existia só deixa de servir à meta. */
   'step-drop': (app, d) => { const m = app.ui.meta; app.store.apply([patch(app, 'habits', d.id, m.made.includes(d.id) ? { del: true } : { goal: '' })]); m.made = m.made.filter((id) => id !== d.id); play('undo'); },
 
+  'meta-sort': (app) => { app.ui.sorting = !app.ui.sorting; app.render(); scrollTo(0, 0); },
   'meta-edit': (app, d) => editGoal(app, d.id),
   'meta-done': async (app, d) => {
     const g = app.store.docs.metas[d.id];
@@ -221,6 +227,9 @@ function editGoal(app, id) {
     if (await confirmBox({ title: t('Apagar "{0}"?', g.text), text: t('Os hábitos dela continuam na sua lista.'), ok: t('Apagar meta'), danger: true })) { app.store.apply([patch(app, 'metas', id, { del: true })]); toast(t('Meta apagada.')); }
   });
 }
+
+/** A ordem escolhida ao arrastar. */
+export const orderGoals = (app, ids) => { app.store.apply(sortGoals(app.store.docs, ids)); play('pulse'); };
 
 /** Na virada do ano, o Mestre abre a conversa sozinho, uma vez só, quando a pessoa está parada em "Hoje". */
 export function offerYear(app) {

@@ -35,4 +35,6 @@ export const dowFull = () => week('long').map((s) => s.replace('-feira', ''));
 export const dowLetter = () => week('narrow').map((s) => s.toUpperCase());
 export const monthShort = (d) => clean(fmt('m', { month: 'short' }).format(d));
 export const dateShort = (d) => (lang === 'pt' ? `${d.getDate()} ${monthShort(d)}` : `${monthShort(d)} ${d.getDate()}`);
+/** '21:30' como se lê em cada idioma. */
+export const timeText = (hm) => { const [h, m] = hm.split(':'); return fmt('h', { hour: '2-digit', minute: '2-digit' }).format(new Date(2026, 1, 1, h, m)).replace(/^0(?=\d:\d\d\s?[AP]M)/, ''); };
 export const dateLong = (d) => fmt('d', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);

@@ -21,6 +21,9 @@ export const JOINT = Object.fromEntries(Object.keys(SIDE).map((k) => [k, [CX + S
 export const NECK = { remendo: 294, planta: 288, brejo: 284, fungo: 290, lata: 282, corda: 296, mergulho: 286, volt: 290, gosma: 285, abobora: 290, mumia: 293, diabrete: 300, idolo: 296, harpia: 292, dolorosa: 288, esboco: 292, astro: 292, esfolado: 292, nosferatu: 294, prometeu: 288, visitante: 292, lobo: 284, peste: 290, pierro: 290, carranca: 288, careta: 288, cosmonauta: 286, vulto: 290, anfitria: 292, carpideira: 294, gorgona: 292, condessa: 296, dama: 290, sereia: 290, sutura: 290 };
 export const neckY = (torso) => HIP - NECK[torso];
 
+/** Cabeças com cabelo, véu ou outra coisa que passa por trás do pescoço: essa parte tem imagem própria (`-b`), que fica embaixo do tronco. */
+export const BEHIND = ['abobora', 'brejo', 'carpideira', 'diabrete', 'idolo', 'mergulho', 'mumia', 'sereia', 'sutura'];
+
 /** O ombro também é do tronco. O braço se costura abaixo dele, neste ponto (para fora e para baixo da junta), e é em volta dele que gira. */
 export const SEW = [3, 36];
 

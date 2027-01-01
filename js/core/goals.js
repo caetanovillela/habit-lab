@@ -3,6 +3,13 @@ import * as R from './rules.js';
 import { CATALOG, TOP } from './catalog.js';
 
 export const goalList = (docs) => Object.entries(docs.metas || {}).filter(([, g]) => !g.del).map(([id, g]) => ({ id, ...g })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.id < b.id ? -1 : 1));
+/** Põe as metas na ordem dada, repartindo entre elas as posições que já ocupavam: só muda quem trocou de lugar. */
+export function sortGoals(docs, ids) {
+  const at = [];
+  for (const g of goalList(docs)) if (ids.includes(g.id)) at.push(Math.max(g.order ?? 0, at.length ? at[at.length - 1] + 0.001 : -Infinity)); // posições iguais se desempatam
+  return ids.map((id, i) => ({ id, order: at[i] })).filter(({ id, order }) => docs.metas[id].order !== order)
+    .map(({ id, order }) => { const { t: _, ...g } = docs.metas[id]; return { doc: 'metas', key: id, value: { ...g, order } }; });
+}
 export const goalHabits = (docs, id) => R.habitList(docs).filter((h) => h.goal === id);
 
 /** Esta semana, de domingo a sábado: quantas vezes os hábitos da meta estão previstos e quantas já foram. */

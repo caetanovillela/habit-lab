@@ -22,7 +22,7 @@ ALL = re.findall(r"^  \[(?:'(\w+)'|BASE), '(?:bio|mec|alq)'", MONSTER_JS.read_te
 ALL = [m or "esboco" for m in ALL]
 draft = "--draft" in sys.argv and "--world" not in sys.argv  # o cenário só tem versão final
 views = next((a[4:] for a in sys.argv if a.startswith("--f=")), "0,3,6,12")  # rascunho: quais vistas do giro
-WINDOWS, LIMIT = 4, 55 if draft else 170  # janelas em paralelo; segundos por peça até reabrir a janela
+WINDOWS, LIMIT = 4, 55 if draft else 400  # janelas em paralelo; segundos por peça até reabrir a janela
 names = [a for a in sys.argv[1:] if not a.startswith("--")] or ALL
 WORLD = "room-on room-off grain aura".split()
 EXTRA = "guru-head guru-body jar book bell honey hourglass flask icon chamber-1 chamber-2 chamber-3 chamber-4".split()
@@ -46,7 +46,7 @@ def launch(queue):
     runs += 1
     url = f"http://localhost:5180/tools/forge/index.html?{mode}={','.join(queue)}" + (f"&draft=1&f={views}" if draft else "")
     proc = subprocess.Popen(
-        [EDGE, "--headless=new", f"--user-data-dir={home / str(runs)}", "--no-first-run", "--use-angle=vulkan", "--ignore-gpu-blocklist",
+        [EDGE, "--headless=new", f"--user-data-dir={home / str(runs)}", "--no-first-run", "--disable-sync", "--allow-browser-signin=false", "--use-angle=vulkan", "--ignore-gpu-blocklist",
          "--disable-gpu-watchdog", "--remote-debugging-port=0", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"queue": queue, "proc": proc, "since": time.time()}
 

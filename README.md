@@ -8,6 +8,9 @@ Rastreador de hábitos dentro de uma sala de cirurgia abandonada. Cada hábito c
 - **Tarefas do dia**: o que não foi feito passa para hoje
 - **Câmara de foco** de 5 a 180 minutos, com quatro fases que mudam a sala e rendem mais: Pomodoro (até 25), Colmeia (26 a 59), Relojoaria (60 a 89) e Destilaria (90 ou mais)
 - **Categorias de foco**: Livre, Estudo, Leitura, Meditação, Atividade física e Trabalho. Cada uma lembra o seu tempo e muda a cena: o monstro medita em lótus com uma aura, lê um livro ou ergue pesos
+- **Foco com amigos**: até quatro pessoas na mesma sala, com os monstros lado a lado. Todos começam e terminam juntos
+- **Avisos** quando o timer acaba e na hora de cada hábito com horário
+- **Bloqueio de apps no foco**: passo a passo para o iPhone (automação do Atalhos) e para o Android (modo do próprio sistema)
 - **Loja** com 35 conjuntos e 140 peças: oferta do dia, peça surpresa e a página de cada conjunto, com giro de 360°. Todo mundo começa com o mesmo corpo, o Esboço; o Sutura é o mais caro
 - **Meu monstro**: cabeça, tronco, braços e pernas se misturam livremente. As tintas liberam com o nível
 - **Progresso**: calendário de energia, tempo de foco por categoria (7 dias, 30 dias ou 12 meses), recordes por hábito
@@ -34,7 +37,19 @@ Este repositório já está ligado a um projeto do Firebase. Para usar o seu, si
 5. **Configurações do projeto > Seus apps > Web**: registre o app e copie o objeto `firebaseConfig`.
 6. Troque o objeto que está em [`js/config.js`](js/config.js) pelo seu e envie para o GitHub.
 
+Sempre que o `firestore.rules` mudar, repita o passo 4. A parte de amigos só funciona com as regras atuais.
+
 O `firebaseConfig` é público por natureza: vai para todo navegador que abre o site. O GitHub pode avisar que encontrou uma chave do Google; neste caso é esperado.
+
+## Avisos com o app fechado (Cloudflare, plano gratuito)
+
+Um site não roda com o celular bloqueado, então quem toca o aviso na hora certa é um serviço pequeno, na pasta [`push`](push). Ele guarda só os horários, o texto de cada aviso e o endereço do navegador que vai recebê-lo, e apaga tudo quando a pessoa sai da conta. Com `pushUrl = null`, os avisos saem só enquanto o app está aberto, e o bloqueio no iPhone fica desligado.
+
+1. Com a pasta `push` já no GitHub, abra <https://deploy.workers.cloudflare.com/?url=https://github.com/caetanovillela/habit-lab/tree/main/push>, entre na sua conta da Cloudflare e confirme. Não há chave para preencher: o serviço cria as dele na primeira vez.
+2. Copie o endereço que aparece no fim (`https://habit-lab-avisos.ALGUMA-COISA.workers.dev`).
+3. Ponha esse endereço em `pushUrl`, em [`js/config.js`](js/config.js), rode `python tools/versao.py` e publique.
+
+No iPhone, os avisos só chegam com o app na Tela de Início.
 
 ## Colocar o ícone no celular
 
@@ -57,7 +72,8 @@ Os testes rodam no navegador, em `http://localhost:5173/tests/`. A galeria com t
 | `art` | imagens prontas das peças, do guru, da sala e das câmaras |
 | `tools/forge` | a forja: onde as peças são esculpidas e renderizadas |
 | `js/ui` | as telas |
-| `sw.js` | funcionamento offline |
+| `sw.js` | funcionamento offline e chegada dos avisos |
+| `push` | o serviço que toca os avisos com o app fechado |
 
 **Preços e recompensas** ficam em `js/core/rules.js`. A moeda é uma só: cada entrada guarda o que rendeu em `r`, e o saldo é a soma menos o que foi gasto. **Um arquivo `.js` novo** precisa entrar nas listas de `sw.js` e `index.html`; os testes avisam se faltar.
 
@@ -75,7 +91,7 @@ Os testes rodam no navegador, em `http://localhost:5173/tests/`. A galeria com t
 
 ### A forja
 
-As peças são esculturas em código (campos de distância em GLSL), renderizadas uma vez e guardadas em `art/` como imagem. O app só mostra as imagens, então fica leve no celular. Cada peça tem também uma folha `-spin` com 24 vistas, uma a cada 15°, usada pelo giro. O pescoço e os ombros são do tronco. A nuca se dissolve na pele do pescoço, na altura `NECK`, sem costura; os braços são costurados abaixo do ombro, no ponto `SEW` (os dois em `js/art/rig.js`). Quando o corpo vira, a folha `-far` do tronco diz onde a costura do braço de trás ainda aparece. Para refazer (Windows com Microsoft Edge):
+As peças são esculturas em código (campos de distância em GLSL), renderizadas uma vez e guardadas em `art/` como imagem. O app só mostra as imagens, então fica leve no celular. Cada peça tem também uma folha `-spin` com 24 vistas, uma a cada 15°, usada pelo giro. O braço tem, do ombro ao punho, o comprimento `ARM` (em `common.glsl.js`; se mudar, ajuste `ELBOW`, `WRIST`, `LEN` no `forge.js` e o cotovelo no CSS). O pescoço e os ombros são do tronco. Cabelo ou véu que passa por trás do pescoço sai numa imagem à parte, `-b`, que o app põe embaixo do tronco; quem tem isso está em `BEHIND`, no `js/art/rig.js`, e `index.html?neck=<monstro>` mede o que fica escondido. A nuca se dissolve na pele do pescoço, na altura `NECK`, sem costura; os braços são costurados abaixo do ombro, no ponto `SEW` (os dois em `js/art/rig.js`). Quando o corpo vira, a folha `-far` do tronco diz onde a costura do braço de trás ainda aparece. Para refazer (Windows com Microsoft Edge):
 
 ```
 python tools/serve.py 5180                 # deixe aberto em outro terminal

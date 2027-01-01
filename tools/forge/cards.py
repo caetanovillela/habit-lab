@@ -21,12 +21,17 @@ MINI = 220  # altura da miniatura
 CROP, SIZE = (105, 8, 535, 888), (270, 552)  # só o corpo, sem as sobras dos lados
 
 
+def back(m):
+    """O cabelo que passa por trás do pescoço, quando a cabeça tem (ver BEHIND em rig.js)."""
+    return ART / f"{m}-head-b.webp" if f"'{m}'" in re.search(r"BEHIND = \[(.*?)\]", RIG)[1] else None
+
+
 def card(m):
     out = Image.new("RGBA", (W, H))
-    for slot in ("legL", "legR", "torso", "armL", "armR", "head"):
-        kind, left = slot.rstrip("LR") if slot[:3] in ("arm", "leg") else slot, slot.endswith("L")
+    for slot in ("legL", "legR", *(["nape"] if back(m) else []), "torso", "armL", "armR", "head"):
+        kind, left = slot.rstrip("LR") if slot[:3] in ("arm", "leg") else "head" if slot == "nape" else slot, slot.endswith("L")
         x, y, w, h = BOX[kind]
-        im = Image.open(ART / f"{m}-{kind}{'-l' if left else ''}.webp").convert("RGBA").resize((w, h), Image.LANCZOS)
+        im = Image.open(ART / f"{m}-{kind}{'-l' if left else '-b' if slot == 'nape' else ''}.webp").convert("RGBA").resize((w, h), Image.LANCZOS)
         jx, jy = W // 2 + SIDE.get(slot, 0), HIP - (216 if kind == "arm" else NECK[m] if kind == "head" else 0)
         px = jx - (x + w) if left else jx + x
         layer = Image.new("RGBA", (W, H))
@@ -39,6 +44,10 @@ def card(m):
 
 def mini(m, kind):
     im = Image.open(ART / f"{m}-{kind}.webp").convert("RGBA")
+    if kind == "head" and back(m):
+        under = Image.open(back(m)).convert("RGBA").resize(im.size, Image.LANCZOS)
+        under.alpha_composite(im)
+        im = under
     (x, y, w, h), (vx, vy, vw, vh), k = BOX[kind], VIEW[kind], im.width / BOX[kind][2]
     im.crop([round(n * k) for n in (vx - x, vy - y, vx - x + vw, vy - y + vh)]).resize((round(MINI * vw / vh), MINI), Image.LANCZOS).save(ART / f"{m}-{kind}-mini.webp", quality=80)
 

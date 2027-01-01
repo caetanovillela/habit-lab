@@ -8,6 +8,9 @@ import { icon } from '../art/icons.js';
 import { t } from '../core/i18n.js';
 import { monsterHtml, lookOf, propHtml } from '../art/monster.js';
 import { esc, confirmBox, toast, buzz } from './dom.js';
+import { noticeOn, askNotices, askOnce, syncNotices, timerDone, allowed } from './notices.js';
+import { blocking } from './block.js';
+import { mates, lobby, inRoom, leaveRun } from './friends.js';
 import { play } from './sound.js';
 import { coins } from './workshop.js';
 
@@ -19,7 +22,7 @@ export const running = (app) => { const s = app.store.space && session(app); ret
 
 const MAX = 180;
 const SAMPLE = { 1: 25, 2: 45, 3: 60, 4: 90 }; // o que cada fase marca ao ser tocada
-const prefs = () => { const p = { min: 25, mins: {}, ...local.get('focusPrefs', {}) }; return { ...p, kind: kindOf(p.kind), min: Math.max(5, Math.min(MAX, p.min)) }; };
+export const prefs = () => { const p = { min: 25, mins: {}, ...local.get('focusPrefs', {}) }; return { ...p, kind: kindOf(p.kind), min: Math.max(5, Math.min(MAX, p.min)) }; };
 
 // ---------- a câmara ----------
 const spread = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
@@ -38,31 +41,33 @@ const LAYERS = {
 // Meditação: a chama em dois desenhos que se revezam e um mostrador que se completa com o tempo.
 const aura = '<div class="aura"><i></i><i></i></div><div class="seal"><i></i><i></i></div>';
 
-function chamber(app, phase, s, brk, kind) {
+function chamber(app, phase, s, brk, kind, pals = []) {
   const { docs } = app.store, L = brk ? {} : LAYERS[phase.id], pose = brk ? '' : KINDS[kind].pose || 'hold', prop = { hold: L.prop, read: 'book' }[pose];
-  return `<div class="lab chamber" data-key="chamber"><div class="room"><img src="art/chamber-${phase.id}.webp" alt="" draggable="false" data-key="room-${phase.id}">${L.wall || ''}<i class="haze"></i><b class="beam"></b></div>
-    <div class="monster" data-key="m-${prop || pose || 'n'}" data-pose="${pose}" role="img" aria-label="${esc(app.monsterName())}">${monsterHtml(lookOf(docs), { pose, closed: pose === 'lotus', prop: prop ? propHtml(prop) : '', back: pose === 'lotus' ? aura : '' })}</div>${L.front || ''}
+  return `<div class="lab chamber" data-key="chamber"${pals.length ? ` data-mates="${pals.length}"` : ''}><div class="room"><img src="art/chamber-${phase.id}.webp" alt="" draggable="false" data-key="room-${phase.id}">${L.wall || ''}<i class="haze"></i><b class="beam"></b></div>
+    <div class="monster" data-key="m-${prop || pose || 'n'}" data-pose="${pose}" role="img" aria-label="${esc(app.monsterName())}">${monsterHtml(lookOf(docs), { pose, closed: pose === 'lotus', prop: prop ? propHtml(prop) : '', back: pose === 'lotus' ? aura : '' })}</div>${pals.map((p, i) => `<div class="monster mate" data-key="mate-${p.uid}" data-seat="${i}" data-pose="${pose}" role="img" aria-label="${esc(p.name)}">${monsterHtml(p.look, { pose, closed: pose === 'lotus', prop: prop ? propHtml(prop) : '' })}</div><b class="mate-name" data-key="mn-${p.uid}" data-seat="${i}">${esc(p.name)}</b>`).join('')}${L.front || ''}
     <p class="phase-tag" data-key="tag-${brk ? 0 : phase.id}">${brk ? t('Pausa') : `<b>${t(phase.name)}</b>${phase.bonus ? `<span>+${Math.round(phase.bonus * 100)}%</span>` : ''}`}</p></div>`;
 }
 
 export function focus(app) {
-  const s = running(app), p = prefs(), brk = s?.kind === 'break';
+  const s = running(app), p = prefs(), brk = s?.kind === 'break', room = inRoom(app), pals = brk ? [] : mates(app);
+  if (room) return `<section class="reactor idle ph${R.phaseOf(room.min).id} waiting-room" style="--fill:.1">${chamber(app, R.phaseOf(room.min), null, false, kindOf(room.cat), pals)}<div class="panel reactor-ctl">${lobby(app, room)}</div></section>`;
   const fill = s ? 1 - s.left / (s.min * 60000) : 0.72, min = s ? s.min : p.min, phase = brk ? R.PHASES[0] : R.phaseOf(min), kind = s ? kindOf(s.cat) : p.kind, K = KINDS[kind];
   const next = R.PHASES[phase.id]; // a fase seguinte, para mostrar o que falta
   return `<section class="reactor ph${brk ? 0 : phase.id}${s && s.paused == null ? ' on' : ''}${s ? '' : ' idle'}" style="--fill:${fill.toFixed(4)}">
-    ${chamber(app, phase, s, brk, kind)}
+    ${chamber(app, phase, s, brk, kind, s ? pals : [])}
     <div class="panel reactor-ctl">
       <h1${s ? '' : ' class="sr"'}>${s ? (brk ? t('Pausa') : s.paused != null ? t('Em espera') : kind === 'livre' ? t('Em foco') : t(K.name)) : t('Câmara de foco')}</h1>
       <div class="digits" role="timer" aria-label="${t('Tempo restante')}">${[...(s ? s.text : clock(p.min * 60000))].map((c) => `<span${c === ':' ? ' class="sep"' : ''}>${c}</span>`).join('')}</div>
       ${s ? `<p class="hint">${brk ? t('Levante e beba água. Ele espera.') : `${t('Ao terminar:')} ${reward(s.min)}`}</p>
-      <div class="row center">${s.paused != null ? `<button class="btn" data-act="focus-resume">${icon('play')}${t('Retomar')}</button>` : `<button class="btn paper" data-act="focus-pause">${icon('pausa')}${t('Pausar')}</button>`}<button class="btn quiet" data-act="focus-stop">${brk ? t('Pular pausa') : t('Encerrar')}</button></div>`
+      <div class="row center">${s.room ? '' : s.paused != null ? `<button class="btn" data-act="focus-resume">${icon('play')}${t('Retomar')}</button>` : `<button class="btn paper" data-act="focus-pause">${icon('pausa')}${t('Pausar')}</button>`}<button class="btn quiet" data-act="focus-stop">${brk ? t('Pular pausa') : t('Encerrar')}</button></div>`
       : `<div class="kinds" role="group" aria-label="${t('Categoria')}">${Object.entries(KINDS).map(([id, k]) => `<button data-act="focus-kind" data-kind="${id}" aria-pressed="${id === kind}">${icon(k.icon)}<span>${t(k.name)}</span></button>`).join('')}</div>
       <div class="presets" role="group" aria-label="${t('Duração')}">${(K.presets || PRESETS).map((m) => `<button data-act="focus-min" data-min="${m}" aria-pressed="${p.min === m}">${m}<small>min</small></button>`).join('')}</div>
       <input type="range" min="5" max="${MAX}" step="5" value="${p.min}" style="--at:${(((p.min - 5) / (MAX - 5)) * 100).toFixed(1)}%" data-input="focus-range" aria-label="${t('Ajuste fino da duração, em minutos')}" aria-valuetext="${t('{0} minutos', p.min)}">
       <button class="btn big wide start" data-act="focus-start">${t('Iniciar foco')}</button>
+      <div class="tools" role="group" aria-label="${t('Durante o foco')}">${[['focus-notify', 'sino', 'Avisar no fim', noticeOn('timer')], ['block', 'escudo', 'Bloquear apps', blocking(app)], ['focus-together', 'amigos', 'Com amigos', null]].map(([act, ic, name, on]) => `<button data-act="${act}"${on == null ? '' : ` aria-pressed="${!!on}"`}>${icon(ic)}<span>${t(name)}</span></button>`).join('')}</div>
       <p class="hint">${t('Rende')} ${reward(p.min)}. ${next ? t('A partir de {0} min: {1}, +{2}%.', Math.ceil((phase.upTo + 1) / 5) * 5, t(next.name), Math.round(next.bonus * 100)) : t('Rendimento máximo.')}</p>
       <div class="phases" role="group" aria-label="${t('Fases da câmara')}">${R.PHASES.map((x, i) => `<button data-act="focus-min" data-min="${SAMPLE[x.id]}" aria-pressed="${x.id === phase.id}"><img src="art/chamber-${x.id}-mini.webp" alt="" draggable="false"><b>${t(x.name)}</b><small>${i === 0 ? t('até 25 min') : i === 3 ? `${R.PHASES[2].upTo + 1}+` : `${R.PHASES[i - 1].upTo + 1}–${x.upTo}`}${x.bonus ? ` · +${Math.round(x.bonus * 100)}%` : ''}</small></button>`).join('')}</div>
-      ${'Notification' in window && Notification.permission === 'default' ? `<button class="btn quiet slim" data-act="focus-notify">${t('Avisar quando acabar')}</button>` : ''}`}
+`}
     </div></section>`;
 }
 const reward = (min) => coins(`+${R.focusReward(min)}`);
@@ -76,7 +81,9 @@ async function wake(on) {
   } catch { /* aparelho sem suporte ou bateria fraca */ }
 }
 
-function begin(app, s) { local.set(key(app), { id: newId(), start: Date.now(), end: Date.now() + s.min * 60000, paused: null, ...s }); wake(true); app.render(); }
+export function begin(app, s) { local.set(key(app), { id: newId(), start: Date.now(), end: Date.now() + s.min * 60000, paused: null, ...s }); wake(true); changed(app); app.render(); }
+/** Começou, parou ou acabou: o serviço de avisos e os amigos precisam saber. */
+const changed = (app) => { syncNotices(app, 0); app.ran?.(); };
 
 /** Credita minutos de foco. `at` é quando o tempo acabou de verdade. `habit` e `task` só existem em sessões começadas quando dava para escolher um. */
 function credit(app, s, min, at) {
@@ -105,16 +112,11 @@ export function tick(app) {
   wake(false);
   play('bell');
   buzz([200, 100, 200]);
-  if (document.hidden) notify(s.kind === 'break' ? t('Pausa encerrada') : t('Foco completo'), s.kind === 'break' ? t('A câmara está pronta para outra rodada.') : t('{0} minutos viraram moedas.', s.min));
-  if (s.kind === 'break') { toast(t('Pausa encerrada. A câmara está pronta.')); app.render(); return; }
-  const r = credit(app, s, s.min, s.end);
-  app.celebrate({ type: 'focus', min: s.min, kind: kindOf(s.cat), ...r }, 0);
-}
-
-async function notify(title, body) {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const opt = { body, icon: 'icons/eye-192.png', badge: 'icons/eye-192.png', tag: 'foco' };
-  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.showNotification(title, opt); else new Notification(title, opt); } catch { /* sem permissão do sistema */ }
+  timerDone(app, s);
+  if (s.kind === 'break') { toast(t('Pausa encerrada. A câmara está pronta.')); changed(app); app.render(); return; }
+  const r = credit(app, s, s.min, s.end), names = s.room ? mates({ ...app, ui: { room: s.room } }).map((m) => m.name) : [];
+  changed(app);
+  app.celebrate({ type: 'focus', min: s.min, kind: kindOf(s.cat), names, ...r }, 0);
 }
 
 /** O tempo escolhido fica guardado por categoria: quem medita 10 e estuda 60 não precisa ajustar toda vez. */
@@ -127,9 +129,9 @@ export const focusActions = {
   'focus-min': (app, d) => setPrefs(app, { min: Number(d.min) }),
   'focus-range': (app, d, el) => setPrefs(app, { min: Number(el.value) }),
   'focus-kind': (app, d) => setPrefs(app, pickKind(kindOf(d.kind))),
-  'focus-start': (app) => { const p = prefs(); play('lever'); begin(app, { kind: 'focus', cat: p.kind, min: p.min }); },
-  'focus-pause': (app) => { const s = session(app); if (s && s.paused == null) { local.set(key(app), { ...s, paused: left(s) }); wake(false); app.render(); } },
-  'focus-resume': (app) => { const s = session(app); if (s?.paused != null) { local.set(key(app), { ...s, end: Date.now() + s.paused, paused: null }); wake(true); app.render(); } },
+  'focus-start': (app) => { const p = prefs(); play('lever'); askOnce(app); begin(app, { kind: 'focus', cat: p.kind, min: p.min }); },
+  'focus-pause': (app) => { const s = session(app); if (s && s.paused == null) { local.set(key(app), { ...s, paused: left(s) }); wake(false); changed(app); app.render(); } },
+  'focus-resume': (app) => { const s = session(app); if (s?.paused != null) { local.set(key(app), { ...s, end: Date.now() + s.paused, paused: null }); wake(true); changed(app); app.render(); } },
   'focus-stop': async (app) => {
     const s = session(app);
     if (!s) return;
@@ -138,8 +140,17 @@ export const focusActions = {
     if (session(app)?.id !== s.id) return; // acabou enquanto a pergunta estava aberta
     local.del(key(app));
     wake(false);
+    leaveRun(app, s);
+    changed(app);
     if (worth) { credit(app, s, done, Date.now()); toast(t('{0} minutos de foco guardados.', done)); }
     app.render();
   },
-  'focus-notify': async (app) => { const r = await Notification.requestPermission(); toast(r === 'granted' ? t('Aviso ligado.') : t('Sem permissão para avisar. Dá para mudar nas configurações do navegador.')); app.render(); },
+  'focus-notify': async (app) => {
+    if (!allowed()) return askNotices(app);
+    const on = !noticeOn('timer');
+    local.set('notices', { ...local.get('notices', {}), timer: on });
+    toast(on ? t('Você recebe um aviso quando o tempo acabar.') : t('Aviso do timer desligado.'));
+    syncNotices(app);
+    app.render();
+  },
 };

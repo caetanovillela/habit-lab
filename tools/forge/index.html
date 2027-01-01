@@ -9,7 +9,7 @@ import { render, stats } from './forge.js';
 const q = new URLSearchParams(location.search), files = { ...(await import('./bio.js')) };
 for (const f of ['mec', 'alq', 'oficio', 'classicos', 'damas']) try { Object.assign(files, await import(`./${f}.js`)); } catch { /* ainda não existe */ }
 import { MONSTERS } from '/js/art/monster.js';
-import { BOOK, BOX, GURU, HOLD, JAR, JOINT, NECK, neckY, POSE, SEW, STAGE, SIDE, SPIN, TURN, yawOf } from '/js/art/rig.js';
+import { BEHIND, BOOK, BOX, GURU, HOLD, JAR, JOINT, NECK, neckY, POSE, SEW, STAGE, SIDE, SPIN, TURN, yawOf } from '/js/art/rig.js';
 const seamOf = (m) => ['bio', 'mec', 'alq'].indexOf(MONSTERS[m].sci); // a costura é da ciência do monstro
 const cutOf = (m, k) => k === 'head' ? { cut: files[m].nape[0], nape: files[m].nape[1] } : k === 'torso' ? { cut: NECK[m] / 100 - .44 } : k === 'arm' ? { cut: SEW[1] / 100, nape: files[m].cap || 'FLESH' } : {}; // o tronco estica 0,44 abaixo do pescoço (ver pose)
 const from = (m, k) => m.split(/[ +]/)[['head', 'torso', 'arm', 'leg'].indexOf(k)] ?? m; // ?m=a+b+c+d mistura: cabeça, tronco, braços, pernas
@@ -33,6 +33,12 @@ for (const id of (q.get('p') || '').split(',').filter(Boolean)) {
   try { const c = await render({ body: files[m][k], kind: k, ...cutOf(m, k), seam: seamOf(m), box: q.has('hold') ? HOLD : BOX[k], bend: +q.has('hold'), colors: files[m].colors, scale: Number(q.get('s') || 1.4), aa: Number(q.get('aa') || 2), flip: q.has('flip'), shut: q.has('shut'), mask: q.has('mask') }); document.body.append(c); }
   catch (e) { console.error(e); const p = document.createElement('pre'); p.textContent = id + '\n' + e.message.slice(0, 1500); document.body.append(p); }
 }
+// ?neck=idolo,... mede o que o pescoço esconde de cada cabeça, nas 24 vistas: art/zz-<monstro>-neck.png
+for (const m of (q.get('neck') || '').split(',').filter(Boolean)) {
+  const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
+  for (let i = 0; i < SPIN.frames; i++) { const c = await render({ body: files[m].head, kind: 'head', ...cutOf(m, 'head'), seam: seamOf(m), colors: files[m].colors, box: spinBox('head'), yaw: yawOf(i), neck: yawOf(i), mask: 2, scale: .5, aa: 1 }); if (!i) { sheet.width = c.width * SPIN.cols; sheet.height = c.height * SPIN.rows; } g.drawImage(c, (i % SPIN.cols) * c.width, Math.floor(i / SPIN.cols) * c.height); }
+  const b = await new Promise((r) => sheet.toBlob(r, 'image/png')); await fetch(`/art/zz-${m}-neck.png`, { method: 'PUT', body: b });
+}
 // ?bake=remendo-arm,... grava as imagens finais; &draft=1 grava só um rascunho em art/zz-*.png, nas vistas &f=0,3,6,12
 if (q.has('bake')) for (const id of q.get('bake').split(',')) {
   const [m, k, only] = id.split('-'), draft = q.has('draft'), base = { body: files[m][k], kind: k, ...cutOf(m, k), seam: seamOf(m), box: BOX[k], colors: files[m].colors };
@@ -40,17 +46,26 @@ if (q.has('bake')) for (const id of q.get('bake').split(',')) {
     const b = await new Promise((r) => c.toBlob(r, `image/${type}`, quality));
     await fetch(`/art/${name}.${type}`, { method: 'PUT', body: b });
   };
-  const save = async (name, opts, type, quality) => put(name, await render({ ...base, ...opts }), type, quality);
+  // Cabeça com cabelo ou véu: o que passa por trás do pescoço sai da imagem dela e vai para outra, com `-b` no nome, que o app põe embaixo do tronco.
+  const split = k === 'head' && BEHIND.includes(m);
+  const behind = async (opts, neck) => {
+    const full = await render({ ...base, ...opts }), hid = await render({ ...base, ...opts, neck, mask: 2 }), c = document.createElement('canvas'), g = c.getContext('2d'), r = 7 * opts.scale;
+    c.width = full.width; c.height = full.height;
+    for (let a = 0; a < 16; a++) g.drawImage(hid, r * Math.cos(a * Math.PI / 8), r * Math.sin(a * Math.PI / 8)); // sobra um pouco por baixo da emenda
+    g.drawImage(hid, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(full, 0, 0);
+    return c;
+  };
+  const save = async (name, opts, type, quality) => put(name, await render({ ...base, ...(split && !opts.mask ? { neck: 0 } : {}), ...opts }), type, quality);
   // Tira com a cabeça em vários ângulos, da esquerda para a direita; o quadro do meio é de frente.
-  const film = async (name, opts, quality) => {
+  const film = async (name, opts, quality, back) => {
     const strip = document.createElement('canvas'), g = strip.getContext('2d');
-    for (let i = 0; i < TURN.frames; i++) { const c = await render({ ...base, ...opts, yaw: (i - (TURN.frames - 1) / 2) * TURN.step }); if (!i) { strip.width = c.width * TURN.frames; strip.height = c.height; } g.drawImage(c, i * c.width, 0); }
+    for (let i = 0; i < TURN.frames; i++) { const o = { ...opts, yaw: (i - (TURN.frames - 1) / 2) * TURN.step }, c = back ? await behind(o, 0) : await render({ ...base, ...o, neck: split && !opts.mask ? 0 : null }); if (!i) { strip.width = c.width * TURN.frames; strip.height = c.height; } g.drawImage(c, i * c.width, 0); }
     await put(name, strip, 'webp', quality);
   };
   // Folha do giro: 24 vistas da peça inteira, em grade.
-  const spin = async (name, opts, quality) => {
+  const spin = async (name, opts, quality, back) => {
     const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
-    for (let i = 0; i < SPIN.frames; i++) { const c = await render({ ...base, ...opts, bend: +(k === 'torso'), box: spinBox(k), yaw: yawOf(i) }); if (!i) { sheet.width = c.width * SPIN.cols; sheet.height = c.height * SPIN.rows; } g.drawImage(c, (i % SPIN.cols) * c.width, Math.floor(i / SPIN.cols) * c.height); }
+    for (let i = 0; i < SPIN.frames; i++) { const yaw = yawOf(i), o = { ...opts, bend: +(k === 'torso'), box: spinBox(k), yaw }, c = back ? await behind(o, yaw) : await render({ ...base, ...o, neck: split && !opts.mask ? yaw : null }); if (!i) { sheet.width = c.width * SPIN.cols; sheet.height = c.height * SPIN.rows; } g.drawImage(c, (i % SPIN.cols) * c.width, Math.floor(i / SPIN.cols) * c.height); }
     await put(name, sheet, 'webp', quality);
   };
   // Em cada vista em que um braço passa por trás do corpo: onde a costura dele ainda se vê. Usa o quadro e a caixa da folha do braço.
@@ -75,7 +90,7 @@ if (q.has('bake')) for (const id of q.get('bake').split(',')) {
       for (const [name, box] of Object.entries(POSE)) { // as poses do foco: ?bake=remendo-leg-lotus refaz só uma
         const [kind, way] = name.split('-'), file = `${m}-${name}`, opt = { box, scale: 1.6, aa: 3, ...(kind === 'head' ? { pitch: .36 } : { pose: name }) };
         if (kind !== k || (only && only !== way)) continue;
-        if (k !== 'head') await save(`${file}-l`, { ...opt, flip: true });
+        if (k !== 'head') await save(`${file}-l`, { ...opt, flip: true }); else if (split) await put(`${file}-b`, await behind({ ...opt, scale: 1.2 }, 0), 'webp', .8);
         await save(`${file}-m`, { ...opt, mask: true, scale: .8, aa: 2 }, 'webp', .5); await save(file, opt);
       }
       if (only && only !== 'hold') continue;
@@ -86,6 +101,7 @@ if (q.has('bake')) for (const id of q.get('bake').split(',')) {
       }
       if (k === 'arm' || k === 'leg') await save(`${id}-l`, { flip: true, scale: 1.6, aa: 3 });
       if (k === 'head') { await save(`${id}-shut`, { shut: true, scale: 1.6, aa: 3 }); await film(`${id}-turn`, { scale: 1.2, aa: 2 }, .74); await film(`${id}-turn-m`, { mask: true, scale: .5, aa: 2 }, .5); }
+      if (split) { await put(`${id}-b`, await behind({ scale: 1.2, aa: 2 }, 0), 'webp', .8); await film(`${id}-turn-b`, { scale: .9, aa: 2 }, .74, true); await spin(`${id}-spin-b`, { scale: .9, aa: 2 }, .74, true); }
       if (k === 'torso') await far(`${id}-far`);
       await save(`${id}-m`, { mask: true, scale: .8, aa: 2 }, 'webp', .5);
       await spin(`${id}-spin`, { scale: 1.1, aa: 2 }, .76); await spin(`${id}-spin-m`, { mask: true, scale: .4, aa: 2 }, .4);

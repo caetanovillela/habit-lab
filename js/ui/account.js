@@ -14,6 +14,7 @@ import { passHash, owners } from '../config.js';
 import { readPhoto, writePhoto, erasePhoto, toDataUrl, fromDataUrl } from '../core/photos.js';
 import { GURU, guruFace } from './guru.js';
 import { lab } from './lab.js';
+import { noticesCard } from './notices.js';
 
 /** Contas que já nascem com todas as peças (config.js). O e-mail só é comparado pelo resumo dele, neste aparelho. */
 export async function ownerPass(app, { uid, email }) {
@@ -54,6 +55,8 @@ export function account(app) {
       <div class="row">${guest ? `<button class="btn" data-act="auth" data-mode="up">${t('Criar conta')}</button><button class="btn paper" data-act="auth" data-mode="in">${t('Entrar')}</button>` : `<button class="btn paper" data-act="logout">${t('Sair')}</button>`}</div>
       ${R.hasPass(app.store.docs) ? `<p class="pass">${icon('check')}${t('Todas as peças da loja estão liberadas aqui.')}</p>` : `<details class="off code" data-key="code"><summary>${t('Tenho um código')}</summary><form class="row" data-submit="code"><input name="code" required maxlength="40" placeholder="${t('Código de acesso')}" aria-label="${t('Código de acesso')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn paper">${t('Liberar')}</button></form></details>`}</div>
     ${standalone ? '' : `<div class="card"><h2>${t('Instalar no celular')}</h2>${app.installer ? `<p class="hint">${t('O Habit Lab vira um ícone e abre em tela cheia.')}</p><button class="btn" data-act="install">${t('Instalar')}</button>` : `<p class="hint">${ios ? t('No Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".') : t('No Chrome do celular, abra o menu ⋮ e toque em "Instalar app" ou "Adicionar à tela inicial". No iPhone, use o Safari: Compartilhar, "Adicionar à Tela de Início".')}</p>`}</div>`}
+    ${noticesCard()}
+    <button class="card master" data-act="go" data-to="friends"><span class="badge">${icon('amigos')}</span><span><b>${t('Amigos')}</b><small>${t('Adicione amigos e foquem juntos.')}</small></span>${icon('seta')}</button>
     <div class="card"><h2>${t('Idioma')}</h2>${langPick()}</div>
     <div class="card"><h2>${t('Som e movimento')}</h2>${toggle('sound', soundOn(), t('Efeitos sonoros'))}${toggle('motion', motionOn(), t('Movimento dos personagens'))}</div>
     <div class="card"><h2>${t('Cópia dos dados')}</h2><p class="hint">${t('Baixe um arquivo com tudo, fotos incluídas, ou traga um arquivo de volta. Trazer junta com o que já existe.')}</p><div class="row"><button class="btn paper" data-act="export">${t('Baixar cópia')}</button><label class="btn paper"><input type="file" accept="application/json" data-input="import" class="sr">${t('Trazer cópia')}</label></div></div>
@@ -163,7 +166,7 @@ export const accountActions = {
     const f = d.querySelector('form'), err = d.querySelector('.error');
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
-      try { app.store.detach(); await app.cloud.deleteAccount(f.elements.password.value); forget(app); d.close(); app.leave(); toast(t('Conta apagada.')); }
+      try { app.store.detach(); await app.cloud.deleteAccount(f.elements.password.value, app.store.docs.profile.code?.v); forget(app); d.close(); app.leave(); toast(t('Conta apagada.')); }
       catch (x) { err.textContent = cloudMessage(x); err.hidden = false; if (app.store.space) app.store.attach(app.cloud); }
     });
   },

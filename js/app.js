@@ -13,7 +13,8 @@ import { settle } from './art/entrance.js';
 import { home, homeActions } from './ui/home.js';
 import { taskActions } from './ui/tasks.js';
 import { talk, guruActions, startGuru } from './ui/guru.js';
-import { goalsView, goalTalk, goalActions, offerYear } from './ui/goals.js';
+import { goalsView, goalTalk, goalActions, orderGoals, offerYear } from './ui/goals.js';
+import { startSort } from './ui/sort.js';
 import { workshopActions, partName, partRank } from './ui/workshop.js';
 import { shop, shopActions, shopClass, startShop, dealToday } from './ui/shop.js';
 import { spinActions, startSpin, resetSpin } from './ui/spin.js';
@@ -21,9 +22,12 @@ import { focus, focusActions, running, tick, startBreak } from './ui/focus.js';
 import { progressView, progressActions, statBar, hours } from './ui/progress.js';
 import { KINDS, focusChart } from './core/kinds.js';
 import { welcome, loading, account, accountActions, statusText, photosIn, ownerPass } from './ui/account.js';
+import { noticeActions, syncNotices, leaveNotices, remind } from './ui/notices.js';
+import { blockActions } from './ui/block.js';
+import { friendsView, friendActions, syncFriends, callCard, invited, useInvite } from './ui/friends.js';
 
 const root = document.getElementById('app');
-const SCREENS = { home, focus, shop, progress: progressView, goals: goalsView, account };
+const SCREENS = { home, focus, shop, progress: progressView, goals: goalsView, account, friends: friendsView };
 const NAV = [['home', 'hoje', 'Hoje'], ['focus', 'foco', 'Foco'], ['shop', 'loja', 'Loja'], ['progress', 'registro', 'Progresso'], ['account', 'conta', 'Conta']];
 
 const app = {
@@ -56,6 +60,7 @@ const app = {
   },
 
   paint() {
+    if (this.held) return; // alguém está arrastando uma linha
     const mode = this.mode();
     document.body.dataset.mode = mode;
     document.body.dataset.screen = mode === 'main' ? this.ui.screen : mode;
@@ -67,7 +72,7 @@ const app = {
         ${this.store.space === GUEST ? '' : `<button class="cloud ${this.store.status}" data-act="go" data-to="account" title="${esc(statusText(this))}" aria-label="${esc(statusText(this))}">${icon('nuvem')}</button>`}
       </header>
       <main class="screen ${cls}" data-key="s-${cls}">${SCREENS[this.ui.screen](this)}</main>
-      <nav aria-label="${t('Seções')}"><img class="brand" src="art/logo.svg" alt="Habit Lab" width="1899" height="1232" draggable="false">${NAV.map(([id, ic, name]) => `<button data-act="go" data-to="${id}"${this.ui.screen === id || (id === 'progress' && this.ui.screen === 'goals') ? ' aria-current="page"' : ''}>${icon(ic)}<span>${id === 'focus' && run ? run.text : t(name)}</span></button>`).join('')}</nav>`);
+      <nav aria-label="${t('Seções')}"><img class="brand" src="art/logo.svg" alt="Habit Lab" width="1899" height="1232" draggable="false">${NAV.map(([id, ic, name]) => `<button data-act="go" data-to="${id}"${this.ui.screen === id || (id === 'progress' && this.ui.screen === 'goals') || (id === 'focus' && this.ui.screen === 'friends') ? ' aria-current="page"' : ''}>${icon(ic)}<span>${id === 'focus' && run ? run.text : t(name)}</span></button>`).join('')}</nav>${callCard(this)}`);
     document.title = run && run.paused == null ? `${run.text} · Habit Lab` : 'Habit Lab';
     if (this.fx) this.paintFx();
     settle();
@@ -108,7 +113,7 @@ const app = {
     } else {
       const day = f.type === 'day' && R.dayProgress(docs, f.day);
       const body = f.type === 'day' ? statBar(t('Hábitos'), `${day.done}/${day.due}`) + statBar(t('Bônus'), coin(R.PERFECT_BONUS))
-        : f.type === 'focus' ? statBar(t('Minutos'), f.min) + statBar(t('Moedas'), coin(R.focusReward(f.min))) + (f.kind && f.kind !== 'livre' ? statBar(t('{0} em 7 dias', t(KINDS[f.kind].name)), hours(focusChart(docs, this.today, 'week', f.kind).total)) : '') + (f.marked ? `<p class="unlock">${esc(t('"{0}" marcado.', f.marked))}</p>` : '')  : f.type === 'goal' ? `<p class="unlock">${esc(f.text)}</p>` : '';
+        : f.type === 'focus' ? statBar(t('Minutos'), f.min) + statBar(t('Moedas'), coin(R.focusReward(f.min))) + (f.kind && f.kind !== 'livre' ? statBar(t('{0} em 7 dias', t(KINDS[f.kind].name)), hours(focusChart(docs, this.today, 'week', f.kind).total)) : '') + (f.names?.length ? `<p class="unlock">${esc(t('Com {0}.', f.names.join(', ')))}</p>` : '') + (f.marked ? `<p class="unlock">${esc(t('"{0}" marcado.', f.marked))}</p>` : '')  : f.type === 'goal' ? `<p class="unlock">${esc(f.text)}</p>` : '';
       html = `<div class="victory"><div class="monster" data-pose="rise">${monsterHtml(lookOf(docs))}</div><div class="v-side"><h2>${t({ day: 'Dia completo', focus: 'Foco completo', level: 'Nível novo', goal: 'Meta alcançada' }[f.type])}</h2><p>${t({ day: '{0} está de pé.', focus: '{0} saiu da câmara mais forte.', level: '{0} ficou mais forte.', goal: '{0} viu você chegar lá.' }[f.type], name)}</p>${body}${f.level ? levelUp(f.level) : ''}<div class="row">${f.type === 'focus' ? `<button class="btn" data-act="fx-break">${t('Pausa de 5 min')}</button>` : ''}${go()}</div></div></div>`;
     }
     morph(document.getElementById('fx'), html);
@@ -124,7 +129,9 @@ const app = {
     if (space !== GUEST && this.cloud?.auth) this.store.attach(this.cloud);
     this.render();
   },
-  leave() { local.del('session'); this.email = null; this.store.close(); this.ui.talk = this.ui.meta = null; this.render(); },
+  /** O foco começou, parou ou acabou. */
+  ran() { syncFriends(this); },
+  leave() { leaveNotices(); local.del('session'); this.email = null; this.store.close(); this.ui.talk = this.ui.meta = null; this.render(); },
 
   onUser(user) {
     if (user) ownerPass(this, user);
@@ -149,8 +156,8 @@ const app = {
 
 // ---------- eventos ----------
 const actions = {
-  ...homeActions, ...taskActions, ...goalActions, ...guruActions, ...workshopActions, ...shopActions, ...spinActions, ...focusActions, ...progressActions, ...accountActions,
-  go: (a, d) => { resetSpin(a); Object.assign(a.ui, { screen: d.to, view: d.view || 'loja', set: null, picked: null, busy: '', pose: '', say: '' }); if (d.to === 'home') a.ui.day = a.today; a.render(); scrollTo(0, 0); },
+  ...homeActions, ...taskActions, ...goalActions, ...guruActions, ...workshopActions, ...shopActions, ...spinActions, ...focusActions, ...progressActions, ...accountActions, ...noticeActions, ...blockActions, ...friendActions,
+  go: (a, d) => { resetSpin(a); Object.assign(a.ui, { screen: d.to, view: d.view || 'loja', set: null, picked: null, sorting: false, busy: '', pose: '', say: '' }); if (d.to === 'home') a.ui.day = a.today; a.render(); scrollTo(0, 0); },
   'fx-close': (a) => a.closeCelebration(),
   'fx-break': (a) => { startBreak(a); a.ui.screen = 'focus'; a.closeCelebration(); },
 };
@@ -178,6 +185,8 @@ app.store.subscribe(() => {
   if (app.guestToMerge && app.store.ready) app.offerMerge();
   if (app.store.stored === false && !app.warned) { app.warned = true; toast(t('Este navegador não está deixando salvar. O progresso some ao fechar a aba.'), 'bad'); }
   if (app.store.ready) syncPhotos(app, local, photosIn(app));
+  syncNotices(app);
+  syncFriends(app);
   app.render();
 });
 addEventListener('storage', (e) => { if (e.key === `habitlab:data:${app.store.space}` && e.newValue) app.store.fromOtherTab(JSON.parse(e.newValue)); else if (e.key?.startsWith('habitlab:focus:')) app.render(); });
@@ -189,6 +198,7 @@ function beat() {
   const now = R.dayKey();
   if (now !== app.today) { if (app.ui.day === app.today) app.ui.day = now; app.today = now; app.render(); }
   tick(app);
+  if (app.mode() === 'main') { remind(app); useInvite(app); }
   if (app.store.space && (running(app) || app.ui.meta?.when === 'noite')) app.render(); // o relógio do foco e o da virada
   if (app.store.space && !document.hidden) offerYear(app);
 }
@@ -198,14 +208,25 @@ startIdle();
 startSpin(app);
 startShop(app);
 startGuru();
+startSort(app, (name, ids) => orderGoals(app, ids));
 document.addEventListener('tinta', () => { app.render(); if (app.fx) app.paintFx(); settle(); }); // uma cor ficou pronta
 document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
+
+// Endereços que abrem numa tela: #home e #focus vêm dos avisos; #amigo=CODIGO, do convite de um amigo.
+function follow(hash) {
+  if (/^amigo=/i.test(hash)) invited(hash);
+  else if (Object.hasOwn(SCREENS, hash) && app.mode() === 'main') { Object.assign(app.ui, { screen: hash, day: app.today }); app.render(); }
+}
+const followHash = () => { const h = location.hash.slice(1); if (h) { history.replaceState(null, '', location.pathname + location.search); follow(h); } };
+addEventListener('hashchange', followHash);
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.go) follow(e.data.go); });
 
 // ---------- partida ----------
 await startLang();
 const session = local.get('session');
 if (session?.space) app.store.open(session.space);
 if (session?.space && session.space !== GUEST && !firebaseConfig) app.store.close();
+followHash();
 app.paint();
 
 try { sessionStorage.removeItem('retry'); } catch { /* sem sessionStorage */ } // abriu: zera as tentativas do index.html
