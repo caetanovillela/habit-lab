@@ -82,7 +82,8 @@ python tools/serve.py 5180                 # deixe aberto em outro terminal
 python tools/forge/bake.py lata            # um monstro; sem nome, refaz todos
 python tools/forge/cards.py                # retratos da loja, depois do bake (precisa do Pillow)
 python tools/forge/bake.py --world         # sala e granulado
-python tools/forge/bake.py --extra         # guru, câmaras de foco e seus objetos, logotipo e ícone
+python tools/forge/bake.py --extra         # guru, câmaras de foco e seus objetos, e o ícone
+python tools/forge/wordmark.py             # logo escrito (vetor)
 python tools/forge/icon.py                 # ícones do app (precisa do Pillow)
 ```
 

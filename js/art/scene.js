@@ -3,4 +3,4 @@
 /** Duas fotos da mesma sala: apagada embaixo, acesa em cima. A energia do dia controla a mistura. */
 export const roomHtml = () => `<div class="room"><img src="art/room-off.webp" alt="" draggable="false"><img class="lit" src="art/room-on.webp" alt="" draggable="false"><i class="haze"></i></div>`;
 
-export const logo = () => '<img class="logo" src="art/logo.webp" alt="Habit Lab" width="584" height="374" draggable="false">';
+export const logo = () => '<img class="logo" src="art/logo.svg" alt="Habit Lab" width="1899" height="1232" draggable="false">';

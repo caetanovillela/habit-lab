@@ -94,7 +94,7 @@ if (q.has('bake')) for (const id of q.get('bake').split(',')) {
     }
   } catch (e) { await fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: e.message.slice(0, 1500) }); }
 }
-// ?extra=guru-head,guru-body,chamber-1,jar,logo,icon grava guru, câmara de foco e marca; &draft=1 vai para art/zz-*.png
+// ?extra=guru-head,guru-body,chamber-1,jar,icon grava guru, câmara de foco e ícone; &draft=1 vai para art/zz-*.png
 if (q.has('extra')) {
   const G = await import('./guru.js'), C = await import('./chamber.js'), L = await import('./logo.js'), draft = q.has('draft'), k = draft ? .6 : 1;
   const put = async (name, c, quality = .88) => { const b = await new Promise((r) => c.toBlob(r, draft ? 'image/png' : 'image/webp', quality)); await fetch(`/art/${draft ? 'zz-' : ''}${name}.${draft ? 'png' : 'webp'}`, { method: 'PUT', body: b }); };
