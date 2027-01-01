@@ -325,7 +325,7 @@ nav [aria-current] .ico { color: var(--accent-text); }
 
 /* ---------- foco ---------- */
 .reactor { display: grid; min-height: 100%; align-content: start; }
-.lab.chamber { --charge: 1; height: clamp(260px, 37svh, 600px); transition: height .4s; }
+.lab.chamber { --charge: 1; height: clamp(200px, 100svh - 482px - env(safe-area-inset-top) - env(safe-area-inset-bottom), 490px); /* o que sobra da tela com "Iniciar foco" à vista */ transition: height .4s; }
 .reactor:not(.idle) .chamber { height: clamp(340px, 60svh, 700px); }
 .chamber .room img { animation: fade .8s; }
 .chamber .monster { filter: none; }
@@ -445,7 +445,6 @@ nav [aria-current] .ico { color: var(--accent-text); }
 .presets button { min-height: 46px; font-weight: 600; border-radius: 10px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .presets small { font-weight: 400; margin-left: 3px; }
 .presets [aria-pressed=true] { background: #35353b; color: var(--text); }
-.feed { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
 .phases { display: grid; margin-top: 6px; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .phases button { display: grid; justify-items: center; align-content: start; min-width: 0; font-size: .8125rem; line-height: 1.25; }
 .phases img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; margin-bottom: 6px; opacity: .62; transition: opacity .2s; }
@@ -508,7 +507,7 @@ tbody tr { border-top: 1px solid var(--line); }
 
 /* ---------- entrada ---------- */
 .gate { display: grid; gap: 10px; align-content: start; max-width: 440px; width: 100%; margin: 0 auto; }
-.logo { width: min(270px, 70%); height: auto; justify-self: center; }
+.logo { width: min(230px, 62%); height: auto; justify-self: center; }
 .hero.lab { height: clamp(280px, 45svh, 620px); }
 .lead { font-size: 1.0625rem; color: var(--soft); text-align: center; text-wrap: balance; margin-bottom: 12px; }
 #app:empty { min-height: 100dvh; display: grid; place-content: center; }
@@ -826,7 +825,7 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
 }
 @media (min-width: 1100px) {
   :root { --rail: 208px; --hud: 60px; }
-  .brand { display: block; width: 136px; height: auto; margin: 2px 0 16px 10px; }
+  .brand { display: block; width: 136px; height: auto; margin: 2px 0 18px 10px; }
   nav button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 0 12px; font-size: .9375rem; }
   nav .ico { width: 21px; height: 21px; }
 }

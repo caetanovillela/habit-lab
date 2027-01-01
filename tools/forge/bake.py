@@ -25,7 +25,7 @@ views = next((a[4:] for a in sys.argv if a.startswith("--f=")), "0,3,6,12")  # r
 WINDOWS, LIMIT = 4, 55 if draft else 170  # janelas em paralelo; segundos por peça até reabrir a janela
 names = [a for a in sys.argv[1:] if not a.startswith("--")] or ALL
 WORLD = "room-on room-off grain aura".split()
-EXTRA = "guru-head guru-body jar book bell honey hourglass flask wordmark icon chamber-1 chamber-2 chamber-3 chamber-4".split()
+EXTRA = "guru-head guru-body jar book bell honey hourglass flask logo icon chamber-1 chamber-2 chamber-3 chamber-4".split()
 if "--world" in sys.argv:
     names = [a for a in sys.argv[1:] if not a.startswith("--")] or WORLD
 if "--extra" in sys.argv:

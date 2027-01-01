@@ -3,7 +3,7 @@
 import * as R from '../core/rules.js';
 import { local } from '../core/store.js';
 import { newId } from '../core/state.js';
-import { KINDS, PRESETS, kindOf, kindOfHabit } from '../core/kinds.js';
+import { KINDS, PRESETS, kindOf } from '../core/kinds.js';
 import { icon } from '../art/icons.js';
 import { t } from '../core/i18n.js';
 import { monsterHtml, lookOf, propHtml } from '../art/monster.js';
@@ -19,15 +19,7 @@ export const running = (app) => { const s = app.store.space && session(app); ret
 
 const MAX = 180;
 const SAMPLE = { 1: 25, 2: 45, 3: 60, 4: 90 }; // o que cada fase marca ao ser tocada
-const prefs = () => { const p = { min: 25, target: '', mins: {}, ...local.get('focusPrefs', {}) }; return { ...p, kind: kindOf(p.kind), min: Math.max(5, Math.min(MAX, p.min)) }; };
-
-function targetInfo(app, target) {
-  const { docs } = app.store, id = target.slice(2);
-  const h = target.startsWith('h:') && docs.habits[id], x = target.startsWith('t:') && docs.tasks[id];
-  if (h && !h.del && !h.archived) return { habit: id, task: null, name: h.name, kind: kindOfHabit(h) };
-  if (x && !x.del && !x.done) return { habit: null, task: id, name: x.text };
-  return { habit: null, task: null };
-}
+const prefs = () => { const p = { min: 25, mins: {}, ...local.get('focusPrefs', {}) }; return { ...p, kind: kindOf(p.kind), min: Math.max(5, Math.min(MAX, p.min)) }; };
 
 // ---------- a câmara ----------
 const spread = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
@@ -54,25 +46,21 @@ function chamber(app, phase, s, brk, kind) {
 }
 
 export function focus(app) {
-  const { store: { docs } } = app, s = running(app), p = prefs(), brk = s?.kind === 'break';
+  const s = running(app), p = prefs(), brk = s?.kind === 'break';
   const fill = s ? 1 - s.left / (s.min * 60000) : 0.72, min = s ? s.min : p.min, phase = brk ? R.PHASES[0] : R.phaseOf(min), kind = s ? kindOf(s.cat) : p.kind, K = KINDS[kind];
-  const info = s ? { habit: s.habit, task: s.task, name: docs.habits[s.habit]?.name || docs.tasks[s.task]?.text } : targetInfo(app, p.target);
-  const habits = R.habitList(docs), todo = R.tasksOf(docs, app.today, app.today).filter((x) => !x.done);
-  const opt = (v, name) => `<option value="${v}"${p.target === v ? ' selected' : ''}>${esc(name)}</option>`;
   const next = R.PHASES[phase.id]; // a fase seguinte, para mostrar o que falta
   return `<section class="reactor ph${brk ? 0 : phase.id}${s && s.paused == null ? ' on' : ''}${s ? '' : ' idle'}" style="--fill:${fill.toFixed(4)}">
     ${chamber(app, phase, s, brk, kind)}
     <div class="panel reactor-ctl">
       <h1${s ? '' : ' class="sr"'}>${s ? (brk ? t('Pausa') : s.paused != null ? t('Em espera') : kind === 'livre' ? t('Em foco') : t(K.name)) : t('Câmara de foco')}</h1>
       <div class="digits" role="timer" aria-label="${t('Tempo restante')}">${[...(s ? s.text : clock(p.min * 60000))].map((c) => `<span${c === ':' ? ' class="sep"' : ''}>${c}</span>`).join('')}</div>
-      ${s ? `<p class="hint">${brk ? t('Levante e beba água. Ele espera.') : `${info.name ? `${t('Foco em')} <b>${esc(info.name)}</b>. ` : ''}${t('Ao terminar:')} ${reward(s.min)}`}</p>
+      ${s ? `<p class="hint">${brk ? t('Levante e beba água. Ele espera.') : `${t('Ao terminar:')} ${reward(s.min)}`}</p>
       <div class="row center">${s.paused != null ? `<button class="btn" data-act="focus-resume">${icon('play')}${t('Retomar')}</button>` : `<button class="btn paper" data-act="focus-pause">${icon('pausa')}${t('Pausar')}</button>`}<button class="btn quiet" data-act="focus-stop">${brk ? t('Pular pausa') : t('Encerrar')}</button></div>`
       : `<div class="kinds" role="group" aria-label="${t('Categoria')}">${Object.entries(KINDS).map(([id, k]) => `<button data-act="focus-kind" data-kind="${id}" aria-pressed="${id === kind}">${icon(k.icon)}<span>${t(k.name)}</span></button>`).join('')}</div>
       <div class="presets" role="group" aria-label="${t('Duração')}">${(K.presets || PRESETS).map((m) => `<button data-act="focus-min" data-min="${m}" aria-pressed="${p.min === m}">${m}<small>min</small></button>`).join('')}</div>
       <input type="range" min="5" max="${MAX}" step="5" value="${p.min}" style="--at:${(((p.min - 5) / (MAX - 5)) * 100).toFixed(1)}%" data-input="focus-range" aria-label="${t('Ajuste fino da duração, em minutos')}" aria-valuetext="${t('{0} minutos', p.min)}">
-      <label class="field feed">${t('Focar em')}<select data-input="focus-target">${opt('', t('Nada específico'))}${habits.length ? `<optgroup label="${t('Um hábito')}">${habits.map((h) => opt(`h:${h.id}`, h.name)).join('')}</optgroup>` : ''}${todo.length ? `<optgroup label="${t('Uma tarefa de hoje')}">${todo.map((x) => opt(`t:${x.id}`, x.text)).join('')}</optgroup>` : ''}</select></label>
       <button class="btn big wide start" data-act="focus-start">${t('Iniciar foco')}</button>
-      <p class="hint">${t('Rende')} ${reward(p.min)}${info.habit ? ` ${t('e marca o hábito uma vez hoje')}` : info.task ? ` ${t('e conclui a tarefa')}` : ''}. ${next ? t('A partir de {0} min: {1}, +{2}%.', Math.ceil((phase.upTo + 1) / 5) * 5, t(next.name), Math.round(next.bonus * 100)) : t('Rendimento máximo.')}</p>
+      <p class="hint">${t('Rende')} ${reward(p.min)}. ${next ? t('A partir de {0} min: {1}, +{2}%.', Math.ceil((phase.upTo + 1) / 5) * 5, t(next.name), Math.round(next.bonus * 100)) : t('Rendimento máximo.')}</p>
       <div class="phases" role="group" aria-label="${t('Fases da câmara')}">${R.PHASES.map((x, i) => `<button data-act="focus-min" data-min="${SAMPLE[x.id]}" aria-pressed="${x.id === phase.id}"><img src="art/chamber-${x.id}-mini.webp" alt="" draggable="false"><b>${t(x.name)}</b><small>${i === 0 ? t('até 25 min') : i === 3 ? `${R.PHASES[2].upTo + 1}+` : `${R.PHASES[i - 1].upTo + 1}–${x.upTo}`}${x.bonus ? ` · +${Math.round(x.bonus * 100)}%` : ''}</small></button>`).join('')}</div>
       ${'Notification' in window && Notification.permission === 'default' ? `<button class="btn quiet slim" data-act="focus-notify">${t('Avisar quando acabar')}</button>` : ''}`}
     </div></section>`;
@@ -90,7 +78,7 @@ async function wake(on) {
 
 function begin(app, s) { local.set(key(app), { id: newId(), start: Date.now(), end: Date.now() + s.min * 60000, paused: null, ...s }); wake(true); app.render(); }
 
-/** Credita minutos de foco. `at` é quando o tempo acabou de verdade. */
+/** Credita minutos de foco. `at` é quando o tempo acabou de verdade. `habit` e `task` só existem em sessões começadas quando dava para escolher um. */
 function credit(app, s, min, at) {
   const day = R.dayKey(new Date(at)), before = R.wallet(app.store.docs).level;
   const changes = [{ doc: R.focusDoc(day), key: s.id, value: { min, cat: kindOf(s.cat), habit: s.habit || null, day, r: { c: R.focusReward(min) }, at } }];
@@ -125,7 +113,7 @@ export function tick(app) {
 
 async function notify(title, body) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const opt = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'foco' };
+  const opt = { body, icon: 'icons/eye-192.png', badge: 'icons/eye-192.png', tag: 'foco' };
   try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.showNotification(title, opt); else new Notification(title, opt); } catch { /* sem permissão do sistema */ }
 }
 
@@ -133,14 +121,13 @@ async function notify(title, body) {
 const setPrefs = (app, v) => { const p = { ...prefs(), ...v }; local.set('focusPrefs', { ...p, ...(v.min && { mins: { ...p.mins, [p.kind]: v.min } }) }); app.render(); };
 const pickKind = (kind) => { const { mins } = prefs(); return { kind, min: mins[kind] || KINDS[kind].start || PRESETS[0] }; };
 
-export const startBreak = (app, min = 5) => begin(app, { kind: 'break', min, habit: null });
+export const startBreak = (app, min = 5) => begin(app, { kind: 'break', min });
 
 export const focusActions = {
   'focus-min': (app, d) => setPrefs(app, { min: Number(d.min) }),
   'focus-range': (app, d, el) => setPrefs(app, { min: Number(el.value) }),
   'focus-kind': (app, d) => setPrefs(app, pickKind(kindOf(d.kind))),
-  'focus-target': (app, d, el) => { const { kind } = targetInfo(app, el.value); setPrefs(app, { target: el.value, ...(kind && kind !== prefs().kind && pickKind(kind)) }); }, // "Ler 10 páginas" já leva para Leitura
-  'focus-start': (app) => { const p = prefs(), x = targetInfo(app, p.target); play('lever'); begin(app, { kind: 'focus', cat: p.kind, min: p.min, habit: x.habit, task: x.task }); },
+  'focus-start': (app) => { const p = prefs(); play('lever'); begin(app, { kind: 'focus', cat: p.kind, min: p.min }); },
   'focus-pause': (app) => { const s = session(app); if (s && s.paused == null) { local.set(key(app), { ...s, paused: left(s) }); wake(false); app.render(); } },
   'focus-resume': (app) => { const s = session(app); if (s?.paused != null) { local.set(key(app), { ...s, end: Date.now() + s.paused, paused: null }); wake(true); app.render(); } },
   'focus-stop': async (app) => {

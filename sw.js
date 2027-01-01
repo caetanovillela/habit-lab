@@ -4,7 +4,7 @@
 // Imagens de art/ e icons/, fontes e Firebase: cópia guardada primeiro. Com o app parado (mensagem { resto: [monstros] }) vêm as das primeiras
 // telas, as câmaras, os retratos e miniaturas da loja e as peças que a pessoa tem. As demais, e as folhas do giro (-spin), que são grandes, só
 // ficam guardadas depois de usadas. Se uma imagem mudar, aumente o número em ART.
-const CARIMBO = '12ff6c8bc723';
+const CARIMBO = 'afd7df68cf4d';
 const APP = `habit-lab-app-${CARIMBO}`, ART = 'habit-lab-art-v9', LIBS = 'habit-lab-libs-v1';
 const MONSTERS = ['esboco', 'remendo', 'lata', 'gosma', 'idolo', 'carpideira', 'pierro', 'vulto', 'planta', 'corda', 'abobora', 'dolorosa', 'lobo', 'anfitria', 'peste', 'carranca', 'careta', 'cosmonauta', 'brejo', 'harpia', 'mergulho', 'mumia', 'nosferatu', 'prometeu', 'condessa', 'dama', 'sereia', 'fungo', 'volt', 'diabrete', 'esfolado', 'visitante', 'gorgona', 'astro', 'sutura'];
 const parts = (list) => list.flatMap((m) => ['head', 'head-shut', 'head-m', 'head-turn', 'head-turn-m', 'torso', 'torso-m', 'arm', 'arm-l', 'arm-m', 'arm-hold', 'arm-hold-l', 'arm-hold-m', 'arm-hold-l-m', 'arm-read', 'arm-read-l', 'arm-read-m', 'arm-lotus', 'arm-lotus-l', 'arm-lotus-m', 'head-read', 'head-read-m', 'leg-lotus', 'leg-lotus-l', 'leg-lotus-m', 'leg', 'leg-l', 'leg-m'].map((k) => `art/${m}-${k}.webp`));
@@ -16,8 +16,8 @@ const FILES = [
   'js/ui/progress.js', 'js/ui/shop.js', 'js/ui/sound.js', 'js/ui/spin.js', 'js/ui/tasks.js', 'js/ui/workshop.js',
 ];
 const REST = [
-  ...['room-on.webp', 'room-off.webp', 'grain.png', 'wordmark.webp', 'guru-head.webp', 'guru-body.webp', 'guru-face.webp'].map((f) => `art/${f}`),
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',
+  ...['room-on.webp', 'room-off.webp', 'grain.png', 'logo.webp', 'guru-head.webp', 'guru-body.webp', 'guru-face.webp'].map((f) => `art/${f}`),
+  'icons/eye-192.png', 'icons/eye-180.png',
   ...parts(['esboco']), // o corpo do começo
   ...['book.webp', 'bell.webp', 'aura.webp', 'jar.webp', 'honey.webp', 'hourglass.webp', 'flask.webp', ...[1, 2, 3, 4].flatMap((n) => [`chamber-${n}.webp`, `chamber-${n}-mini.webp`])].map((f) => `art/${f}`),
   ...MONSTERS.flatMap((m) => ['card', 'head-mini', 'torso-mini', 'arm-mini', 'leg-mini'].map((k) => `art/${m}-${k}.webp`)),

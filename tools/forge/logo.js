@@ -1,43 +1,43 @@
-// Marca: letras de monstros diferentes costuradas umas nas outras, e o ícone: um olho cuja pupila é um visto.
+// Marca: o nome em instrumental de cirurgia. O I é uma agulha de sutura com um olho no lugar do furo; o H e o T descem em ponta e emolduram o LAB.
+// O ícone é esse olho de perto: a pupila é uma fenda em forma de visto (tick, em common.glsl.js).
 const LETTERS = `
-float bar(vec2 p, vec2 a, vec2 b, float wa, float wb){ vec2 ba=b-a; float L=length(ba); vec2 u=ba/L; p-=a; float t=dot(p,u), v=dot(p,vec2(-u.y,u.x)); return max(abs(v)-mix(wa,wb,clamp(t/L,0.,1.)),max(-t,t-L)); }
-float bowl(vec2 p, vec2 c, vec2 r, float w){ p-=c; float d=abs(length(p/r)-1.)*min(r.x,r.y)-w; d=max(d,-p.x-.02); return min(d,max(abs(abs(p.y)-r.y)-w,max(p.x-.02,-p.x-.30))); }
-float lH(vec2 p){ return min(min(bar(p,vec2(-.40,-.78),vec2(-.34,.80),.215,.185),bar(p,vec2(.36,-.80),vec2(.40,.74),.185,.215)),bar(p,vec2(-.35,-.04),vec2(.38,.06),.175,.14)); }
-float lA(vec2 p){ return min(min(bar(p,vec2(-.50,-.80),vec2(-.07,.80),.20,.21),bar(p,vec2(.52,-.78),vec2(.07,.80),.215,.20)),bar(p,vec2(-.30,-.34),vec2(.32,-.28),.125,.15)); }
-float lB(vec2 p){ float d=bar(p,vec2(-.32,-.80),vec2(-.34,.80),.205,.185); d=min(d,bowl(p,vec2(-.02,.38),vec2(.27,.245),.165)); return min(d,bowl(p,vec2(.02,-.36),vec2(.33,.27),.175)); }
-float lI(vec2 p){ return bar(p,vec2(0,-.66),vec2(0,.80),.225,.225); }
-float lT(vec2 p){ return min(bar(p,vec2(-.60,.60),vec2(.60,.66),.20,.175),bar(p,vec2(0,.62),vec2(.03,-.82),.185,.215)); }
-float lL(vec2 p){ return min(bar(p,vec2(-.28,.80),vec2(-.30,-.80),.19,.21),bar(p,vec2(-.40,-.62),vec2(.52,-.58),.20,.165)); }
-float puff(float d, float z){ return length(vec2(max(d+.10,0.),max(abs(z)-.12,0.)))-.10; }
-vec2 at(vec2 p, vec2 c, float a, float s){ return (rot(a)*(p-c))/s; }
-/** Pontos grossos ligando duas letras vizinhas. */
-vec2 tie(vec2 s, vec3 p, vec2 c, float n){ for(float i=0.;i<n;i++){ float t=h11(i*3.+c.x*7.+2.)-.5; vec3 A=vec3(c+vec2(-.17,(i-(n-1.)*.5)*.30+.10*t),.21), B=vec3(c+vec2(.17,(i-(n-1.)*.5)*.30-.10*t),.21); vec3 M=mix(A,B,.5)+vec3(0,0,.07); s=U(s,vec2(min(cone(p,A,M,.036,.040),cone(p,M,B,.040,.036)),STRAW)); s=U(s,vec2(min(sph(p-A,.052),sph(p-B,.052)),DARK)); } return s; }
+/** Haste de lâmina entre a e b, com um leve alargamento nas pontas (fa, fb). */
+float stem(vec2 p, vec2 a, vec2 b, float wa, float wb, float fa, float fb){ vec2 ba=b-a; float L=length(ba); vec2 u=ba/L; p-=a; float t=dot(p,u), v=abs(dot(p,vec2(-u.y,u.x)));
+  float w=mix(wa,wb,clamp(t/L,0.,1.))+fa*exp(-max(t,0.)*max(t,0.)/.018)+fb*exp(-max(L-t,0.)*max(L-t,0.)/.018); return max(v-w,max(-t,t-L)*.9); }
+/** Barriga do B: fina em cima e embaixo, cheia no lado. */
+float belly(vec2 p, vec2 c, vec2 r, float thin, float fat){ p-=c; float l=length(p/r), x=clamp(p.x/r.x/max(l,.001),0.,1.); float d=abs(l-1.)*mix(r.y,r.x,x*x)-mix(thin,fat,x*x); d=p.x<0.?1e3:d; return min(d,max(max(abs(abs(p.y)-r.y)-thin,p.x-.01),-p.x-.42)); }
+float gH(vec2 p, float dn){ return min(stem(p,vec2(-.36,2.),vec2(-.36,dn),.125,dn<-.1?.004:.120,.055,dn<-.1?0.:.055),stem(p,vec2(.36,2.),vec2(.36,0.),.120,.125,.055,.055)); }
+float gA(vec2 p){ return min(stem(p,vec2(.03,2.10),vec2(-.50,0.),.030,.052,0.,.07),stem(p,vec2(-.03,2.14),vec2(.46,0.),.060,.145,0.,.055)); }
+float gB(vec2 p){ float d=stem(p,vec2(-.30,2.),vec2(-.30,0.),.120,.125,.03,.03); d=min(d,belly(p,vec2(.02,1.50),vec2(.27,.455),.040,.120)); return min(d,belly(p,vec2(.02,.545),vec2(.35,.505),.040,.140)); }
+float gT(vec2 p, float dn){ return min(stem(p,vec2(0,1.98),vec2(0,dn),.115,dn<-.1?.004:.125,.03,dn<-.1?0.:.055),min(stem(p,vec2(0,1.95),vec2(-.62,1.90),.060,.030,0.,.055),stem(p,vec2(0,1.95),vec2(.62,1.90),.060,.030,0.,.055))); }
+float gL(vec2 p){ return min(stem(p,vec2(-.26,2.),vec2(-.26,0.),.120,.125,.055,.0),stem(p,vec2(-.30,.05),vec2(.42,.04),.055,.030,0.,.085)); }
+/** Corte em cunha: a face sobe até uma aresta no meio do traço, com o gume mordido pelo uso. */
+float blade(float d, vec3 p, float k){ d+=.022*smoothstep(.70,.86,noise(vec3(p.xy*7.,3.)))+.004*(noise(vec3(p.xy*22.,7.))-.5); return max((d+abs(p.z)*k)/sqrt(1.+k*k),abs(p.z)-.16); }
+/** Agulha: corpo, furo em amêndoa e ponta. */
+float needle(vec2 p, float top, float dn){ float w=mix(.005,.105,smoothstep(dn,dn+1.15,p.y)); w=mix(w,.255,exp(-pow((p.y-1.16)/.44,2.))); w*=smoothstep(top+.02,top-.32,p.y); return max((abs(p.x)-w)*.86,max(p.y-top,dn-p.y)); }
+float almond(vec2 p, float w, float h){ return (abs(p.x)-w*(1.-pow(min(abs(p.y)/h,1.),2.)))*.8+max(abs(p.y)-h,0.); }
 `;
-export const wordmark = {
-  colors: { A: '#b3a574', B: '#c2842f', C: '#a3401f', E: '#8dff5a' },
-  box: [-345, -190, 690, 372],
+export const logo = {
+  colors: { A: '#a09b8d' },
+  box: [-296, -222, 584, 374],
   body: LETTERS + `
 vec2 body(vec3 p){
-  vec2 u=p.xy, a; vec2 s=vec2(9.,DARK); float d;
-  // HABIT
-  a=at(u,vec2(-2.52,.78),-.07,1.); d=puff(lH(a),p.z); if(p.y>-.6){ vec2 h=vec2(d,FLESH); h=sutured(h,vec3(a,p.z),vec2(-.56,-.30),vec2(-.18,-.36),.030,4.,0.); h=sutured(h,vec3(a,p.z),vec2(.42,.62),vec2(.36,.20),.026,4.,0.); if(a.x>.1&&a.y<-.1+.1*noise(p*7.)) h.y=h.y==FLESH?FLESH2:h.y; s=U(s,h); }
-  a=at(u,vec2(-1.26,.84),.04,1.02); d=puff(lA(a),p.z); s=U(s,vec2(d,RUST)); { vec2 b=vec2(abs(a.x)-.44,a.y+.60); float r=min(length(vec3(b,p.z-.215)),length(vec3(a-vec2(0,.66),p.z-.215))); r=min(r,length(vec3(abs(a.x)-.235,a.y-.12,p.z-.215))); s=U(s,vec2(r-.062,BRASS)); }
-  a=at(u,vec2(.02,.82),-.03,1.); d=puff(lB(a),p.z); s=U(s,vec2(d+.020*ridge(vec3(a*3.2,1.)),BONE));
-  // o I é um tubo de ensaio
-  a=at(u,vec2(1.08,.84),.05,1.); { vec3 q=vec3(a,p.z); float t=min(cyl(q,vec3(0,-.56,0),vec3(0,.56,0),.205),sph(q-vec3(0,-.56,0),.205)); s=U(s,vec2(t,a.y<.26+.03*sin(a.x*22.)?GLOW:GLASS)); s=U(s,vec2(min(torusY(q-vec3(0,.56,0),.215,.045),torusY(q-vec3(0,-.10,0),.212,.026)),BRASS)); s=U(s,vec2(cone(q,vec3(0,.60,0),vec3(0,.84,0),.155,.185),WOOD)); }
-  a=at(u,vec2(2.12,.80),-.05,1.04); d=puff(lT(a),p.z); s=U(s,vec2((d-wraps(vec3(a.x*.6,a.y+a.x*.35,p.z),5.))*.8,BAND));
-  s=tie(s,p,vec2(-1.93,.52),3.); s=tie(s,p,vec2(-.52,.52),3.); s=tie(s,p,vec2(.66,.72),3.); s=tie(s,p,vec2(1.40,1.38),1.);
-  // LAB
-  a=at(u,vec2(-1.02,-.98),.05,.82); d=puff(lL(a),p.z)*.82; s=U(s,vec2((d-.82*wraps(vec3(a.x*.6,a.y-a.x*.3,p.z),5.))*.8,BAND));
-  a=at(u,vec2(-.02,-.98),-.03,.84); d=puff(lA(a),p.z)*.84; if(p.y<.2){ vec2 h=vec2(d,FLESH); h=sutured(h,vec3(a,p.z),vec2(-.36,.02),vec2(.0,.52),.026,5.,0.); s=U(s,h); }
-  a=at(u,vec2(1.02,-1.0),.06,.84); d=puff(lB(a),p.z)*.84; s=U(s,vec2(d,RUST)); { float r=min(length(vec3(abs(a.y)-.60,a.x+.33,p.z-.20)),length(vec3(a-vec2(.33,-.36),p.z-.20))); s=U(s,vec2(r*.84-.052,BRASS)); }
-  s=tie(s,p,vec2(-.52,-1.12),2.); s=tie(s,p,vec2(.56,-1.16),2.); s=tie(s,vec3(p.y+.10,-p.x,p.z),vec2(.10,1.24),2.);
-  return s;
+  vec2 u=p.xy; float k=.95;
+  float d=blade(gH(u-vec2(-2.38,0),-1.46),p,k); d=min(d,blade(gA(u-vec2(-1.20,0)),p,k)); d=min(d,blade(gB(u-vec2(.02,0)),p,k)); d=min(d,blade(gT(u-vec2(2.10,0),-1.46),p,k));
+  d=min(d,min(blade(stem(u,vec2(-2.68,1.),vec2(-2.08,1.),.040,.040,0.,0.),p,k),blade(stem(u,vec2(-1.52,.66),vec2(-.92,.66),.038,.038,0.,0.),p,k)));
+  // LAB, entre as duas agulhas
+  vec2 q=(u-vec2(-1.62,-1.42))/.47; d=min(d,blade(gL(q)*.47,p,k)); q=(u-vec2(-.30,-1.42))/.47; d=min(d,blade(min(gA(q),stem(q,vec2(-.32,.62),vec2(.28,.62),.045,.045,0.,0.))*.47,p,k)); q=(u-vec2(1.04,-1.42))/.47; d=min(d,blade(gB(q)*.47,p,k));
+  // a agulha do I e o olho no furo dela
+  q=u-vec2(1.05,0); float h=almond(q-vec2(0,1.16),.165,.47); d=min(d,smax(max((needle(q,2.16,-.30)+abs(p.z)*.8)/1.28,abs(p.z)-.17),-h,.03));
+  // ferrugem que sobe das pontas e mancha o resto
+  float tip=(u.x<-2.2||u.x>1.7)?u.y:q.x*q.x<.2?u.y+.35:9.; bool worn=tip<-.15+.9*(fbm(p*3.)-.5)||fbm(p*vec3(2.1,1.3,2.1)+4.)>.665;
+  vec2 s=vec2(d,worn?RUST:MARBLE);
+  vec3 e=vec3(1.05,1.16,-.16); eyeAt(p,e,.31,vec3(0,0,1),vec3(.80,.36,.04),2.); return U(s,vec2(max(sph(p-e,.31),h-.02),EYE));
 }`,
 };
 export const icon = {
   colors: { A: '#98915f', B: '#8a4f3e', C: '#4d4636' },
-  box: [-119, -121, 238, 238],
+  box: [-149, -151, 298, 298], // com sobra: icon.py corta o miolo, e a versão "maskable" usa tudo
   body: `
 vec2 body(vec3 p){
   vec3 e=vec3(0,-.02,-.10); float d=ell(p-vec3(0,0,-2.3),vec3(2.9,2.9,2.4));
@@ -46,12 +46,16 @@ vec2 body(vec3 p){
   d=smax(d,-sph(p-e-vec3(0,0,.35),.90),.10);
   vec2 s=vec2(d,p.x+.35*p.y>.05+.12*(noise(p*4.)-.5)?FLESH2:FLESH);
   s=sutured(s,p,vec2(-.52,1.45),vec2(-.33,.92),.036,3.,-1.); s=sutured(s,p,vec2(.34,-.92),vec2(.52,-1.45),.036,3.,-1.);
-  float lid=smax(sph(p-e,.93),-(abs(p.y-e.y+.10*p.x*p.x*sign(p.y-e.y))-.66),.05); s=SU(s,vec2(lid,FLESH2),.05);
-  eyeAt(p,e,.86,vec3(0,-.02,1),vec3(.85,.42,.05),.4); s=U(s,vec2(sph(p-e,.86),EYE));
-  // a pupila é um visto
-  float v=min(seg2(p.xy,vec2(-.34,.02),vec2(-.09,-.27)),seg2(p.xy,vec2(-.09,-.27),vec2(.37,.30))); s=U(s,vec2(smax(sph(p-e,.885),v-.105,.02),DARK));
-  // pontos claros nas pálpebras
-  for(float i=0.;i<8.;i++){ float a=(i<4.?.62+.62*i:.62+.62*(i-4.)+3.14159)+.06*(h11(i+2.)-.5); vec2 u=vec2(cos(a),sin(a)); vec3 A=vec3(u*.80,.42), B=vec3(u*1.17,.17), M=vec3(u*1.0,.42); s=U(s,vec2(min(cone(p,A,M,.034,.042),cone(p,M,B,.042,.034)),BONE)); }
+  // pálpebras quase fechadas, repuxadas pelos pontos
+  vec2 o=p.xy-e.xy; float x2=o.x*o.x, up=smoothstep(-.14,.14,o.y), gap=mix(.47-.42*x2,.56-.58*x2,up)-.12*o.x*(2.*up-1.)+.012*sin(o.x*9.+1.);
+  float lid=smax(sph(p-e,.95),-(abs(o.y)-gap)*.8,.07); s=SU(s,vec2(lid,FLESH2),.06);
+  // pontos de fio escuro que acompanham a pele: quatro em cima, três embaixo
+  float skin=s.x, th=9.; for(float i=0.;i<7.;i++){ bool top=i<4.; float g=h11(i*3.+4.)-.5, x=top?-.60+.38*i+.10*g:-.42+.40*(i-4.)+.10*g, y=top?1.:-1.;
+    float at=(top?.56-.58*x*x:.47-.42*x*x)-.12*x*y; vec2 A=vec2(x,e.y+y*(at+.085)), B=vec2(x*1.30+.12*g,e.y+y*(at+.44+.16*g)); float hole=min(length(p.xy-A),length(p.xy-B)); if(p.z<0.) hole=9.;
+    s.x+=.035*exp(-hole*hole/.0022); if(hole<.055) s.y=GORE;
+    if(p.z>0.) th=min(th,min(length(vec2(seg2(p.xy,A,B),skin-.012))-.019,length(vec3(p.xy-B,(skin-.018)*1.3))-.036)); }
+  s=U(s,vec2(th*.85,THREAD));
+  eyeAt(p,e,.86,vec3(0,-.02,1),vec3(.66,.31,.035),.4); s=U(s,vec2(sph(p-e,.86),EYE));
   return s;
 }`,
 };

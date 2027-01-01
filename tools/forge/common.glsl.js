@@ -54,6 +54,10 @@ float smin(float a, float b, float k){ float h=max(k-abs(a-b),0.)/k; return min(
 float smax(float a, float b, float k){ return -smin(-a,-b,k); }
 vec2 U(vec2 a, vec2 b){ return a.x<b.x?a:b; }
 vec2 SU(vec2 a, vec2 b, float k){ return vec2(smin(a.x,b.x,k), a.x<b.x?a.y:b.y); }
+/** Fenda de a até b, em ponta nas duas extremidades e com meia largura w no meio. */
+float slit(vec2 p, vec2 a, vec2 b, float w){ vec2 u=b-a; float L=length(u); u/=L; p-=.5*(a+b); vec2 q=abs(vec2(dot(p,vec2(-u.y,u.x)),dot(p,u))); float h=.5*L, R=(h*h+w*w)/(2.*w); return q.y>h?length(q-vec2(0,h)):length(q+vec2(R-w,0))-R; }
+/** O visto que serve de pupila: uma fenda de bicho inclinada, com uma farpa. */
+float tick(vec2 p){ return smin(slit(p,vec2(-.115,-.275),vec2(.215,.290),.074),slit(p,vec2(-.275,.030),vec2(-.050,-.265),.052),.03); }
 float seg2(vec2 p, vec2 a, vec2 b){ vec2 pa=p-a, ba=b-a; return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.)); }
 vec3 ab(vec3 p){ return vec3(abs(p.x),p.yz); }
 
@@ -393,11 +397,12 @@ void surface(vec3 q, float id, float cav, out vec3 a, out float sp, out float gl
     float l=(.10+.62*hd*(1.-ey)*(1.-mo))*(.55+.7*noise(vec3(r*26.,2.))); l*=.62+.38*sin(q.y*190.); l*=1.-.6*smoothstep(.75,1.15,max(abs(r.x),abs(r.y))); em=uE*l*1.5; }
   else if(id==EYE){
     int k=0; float bd=9.; for(int i=min(int(uAA),0);i<eyeN;i++){ float d=abs(length(eyeP-gEye[i].xyz)-gEye[i].w); if(d<bd){ bd=d; k=i; } }
-    vec3 r=normalize(eyeP-gEye[k].xyz); float c=acos(clamp(dot(r,gLook[k]),-1.,1.)); float kind=gEyeC[k].w; bool open_=kind>.3&&kind<.5; if(open_) c*=.60; // íris grande e sem pupila
+    vec3 r=normalize(eyeP-gEye[k].xyz); float c=acos(clamp(dot(r,gLook[k]),-1.,1.)); float kind=gEyeC[k].w; bool open_=kind>.3&&kind<.5; if(open_) c*=.74; // íris grande, com a pupila em forma de visto
     a=mix(vec3(.60,.52,.38),vec3(.42,.22,.15),smoothstep(.5,1.3,c)); 
-    float v=smoothstep(.80,.97,ridge(r*5.5+float(k)))*smoothstep(.45,1.0,c); a=mix(a,vec3(.36,.03,.02),v*.85);
-    if(kind<.5||(kind>1.5&&kind<2.5)){ float ir=smoothstep(.50,.46,c); a=mix(a,gEyeC[k].rgb*(.5+.8*noise(vec3(atan(r.y,r.x)*9.,c*4.,1.))),ir); a*=1.-.75*smoothstep(.10,.0,abs(c-.49));
-      float pu=kind>1.5&&kind<2.5?smoothstep(.06,.03,abs(r.x-gLook[k].x)-.02+.12*abs(r.y-gLook[k].y))*ir:smoothstep(.21,.18,c); if(!open_) a=mix(a,vec3(.008),pu); }
+    float v=smoothstep(.80,.97,ridge(r*5.5+float(k)))*smoothstep(.45,1.0,c); a=mix(a,vec3(.36,.03,.02),v*.85); if(open_) a=mix(a*.74,vec3(.24,.075,.05),smoothstep(.66,1.02,c));
+    if(kind<.5||(kind>1.5&&kind<2.5)){ float ir=smoothstep(.50,.46,c); a=mix(a,gEyeC[k].rgb*(.5+.8*(open_?(.65*noise(vec3(normalize(r.xy)*6.3+vec2(3.4,8.7),c*3.))+.45*noise(vec3(normalize(r.xy)*15.6+vec2(21.3,5.2),c*5.))):noise(vec3(atan(r.y,r.x)*9.,c*4.,1.)))),ir); a*=1.-.75*smoothstep(.10,.0,abs(c-.49));
+      float pu=kind>1.5&&kind<2.5?smoothstep(.06,.03,abs(r.x-gLook[k].x)-.02+.12*abs(r.y-gLook[k].y))*ir:smoothstep(.21,.18,c); if(!open_) a=mix(a,vec3(.008),pu);
+      else { vec2 k2=r.xy-gLook[k].xy; float ch=tick(k2); a*=mix(.22,1.12,smoothstep(.0,.24,ch)); a=mix(a,vec3(.005),smoothstep(.012,-.006,ch)); } }
     else { a=mix(a,vec3(.50,.52,.47),smoothstep(.62,.40,c)*.85); a=mix(a,vec3(.33,.36,.34),smoothstep(.24,.16,c)*.6); }
     if(kind>2.5){ a=vec3(.02); em=gEyeC[k].rgb*(smoothstep(1.25,.1,c)*1.4+smoothstep(.55,.0,c)*2.6); }
     sp=1.8; gl=110.;

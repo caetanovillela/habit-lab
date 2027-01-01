@@ -94,7 +94,7 @@ if (q.has('bake')) for (const id of q.get('bake').split(',')) {
     }
   } catch (e) { await fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: e.message.slice(0, 1500) }); }
 }
-// ?extra=guru-head,guru-body,chamber-1,jar,wordmark,icon grava guru, câmara de foco e marca; &draft=1 vai para art/zz-*.png
+// ?extra=guru-head,guru-body,chamber-1,jar,logo,icon grava guru, câmara de foco e marca; &draft=1 vai para art/zz-*.png
 if (q.has('extra')) {
   const G = await import('./guru.js'), C = await import('./chamber.js'), L = await import('./logo.js'), draft = q.has('draft'), k = draft ? .6 : 1;
   const put = async (name, c, quality = .88) => { const b = await new Promise((r) => c.toBlob(r, draft ? 'image/png' : 'image/webp', quality)); await fetch(`/art/${draft ? 'zz-' : ''}${name}.${draft ? 'png' : 'webp'}`, { method: 'PUT', body: b }); };
@@ -107,7 +107,7 @@ if (q.has('extra')) {
       await put(id, n === 'body' ? await render(base) : await row([{}, { bend: .5 }, { bend: 1 }, { shut: true }, ...[-.09, -.18, -.27, .09, .18, .27].map((yaw) => ({ yaw }))].map((o) => ({ ...base, ...o }))), .74);
     } else if (name === 'chamber') await put(id, await render({ src: C.chamber(Number(n)), colors: C.PHASES[n - 1].colors, on: 1, box: [-700, -738, 1400, 780], scale: draft ? .7 : 1, aa: draft ? 1 : 2, tile: 50 }), .84);
     else if (C.props[name]) await put(id, await row([0, 1].map((bend) => ({ ...C.props[name], kind: 'jar', bend, box: name === 'book' ? BOOK : JAR, scale: 2 * k, aa: 3 }))));
-    else await put(id, await render({ body: L[name].body, colors: L[name].colors, kind: name, box: L[name].box, scale: (name === 'icon' ? 4 : 1.4) * k, aa: draft ? 1 : 3 }), .92);
+    else await put(id, await render({ body: L[name].body, colors: L[name].colors, kind: name, box: L[name].box, scale: (name === 'icon' ? 3.4 : 1.4) * k, aa: draft ? 1 : 3 }), .92);
   } catch (e) { await fetch(`/art/zz-erro-${id}.png`, { method: 'PUT', body: String(e.stack || e.message).slice(0, 1800) }); }
 }
 // ?world=room-off,... grava o cenário e o granulado

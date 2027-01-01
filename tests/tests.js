@@ -379,16 +379,15 @@ test('categorias: a sessão guarda a sua, e as antigas valem pelo hábito a que 
   for (const k of Object.values(KINDS)) if (!HABIT_ICONS[k.icon] && k.icon !== 'tubo') throw new Error(`ícone ${k.icon}`);
 });
 
-test('categorias: o tempo de cada uma fica guardado, e um hábito de leitura já leva para Leitura', () => {
+test('categorias: o tempo de cada uma fica guardado, e a sessão não se liga mais a um hábito', () => {
   const docs = { ...emptyDocs(), habits: { ler: habit({ cat: 'ler' }) } }, app = { render() {}, store: { space: 'prova', docs } }, before = local.get('focusPrefs', null), now = () => { const { kind, min } = local.get('focusPrefs'); return [kind, min]; };
   try {
-    local.set('focusPrefs', { min: 45, target: '' });
+    local.set('focusPrefs', { min: 45, target: 'h:ler' }); // escolha antiga, de quando havia o campo "Focar em"
     focusActions['focus-kind'](app, { kind: 'meditacao' }); eq(now(), ['meditacao', 10]);
     focusActions['focus-min'](app, { min: 20 }); focusActions['focus-kind'](app, { kind: 'estudo' }); eq(now(), ['estudo', 25]);
     focusActions['focus-kind'](app, { kind: 'meditacao' }); eq(now(), ['meditacao', 20]);
-    focusActions['focus-target'](app, {}, { value: 'h:ler' }); eq(now(), ['leitura', 25]);
-    focusActions['focus-target'](app, {}, { value: '' }); eq(now(), ['leitura', 25]);
-  } finally { if (before) local.set('focusPrefs', before); else local.del('focusPrefs'); }
+    focusActions['focus-start'](app); const s = local.get('focus:prova'); eq([s.cat, s.min, s.habit, s.task], ['meditacao', 20, undefined, undefined]);
+  } finally { if (before) local.set('focusPrefs', before); else local.del('focusPrefs'); local.del('focus:prova'); }
 });
 
 test('poses: lótus, leitura e pesos têm imagem para todos os corpos', async () => {

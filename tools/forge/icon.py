@@ -11,18 +11,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 ART = ROOT / "art"
 
 icon = Image.open(ART / "icon.webp").convert("RGBA")
-flat = Image.new("RGB", icon.size, (58, 34, 26))
-flat.paste(icon, (0, 0), icon)
-# O recorte "maskable" some com até 10% de cada borda: o olho fica menor, com a pele esticada em volta.
-s = flat.width
-safe = flat.resize((s + s // 4,) * 2, Image.LANCZOS)
-inner = flat.resize((round(s * .94),) * 2, Image.LANCZOS)
-safe = safe.crop((s // 8, s // 8, s // 8 + s, s // 8 + s))
-edge = Image.radial_gradient("L").resize((s, s)).crop((0, 0, s, s)).resize(inner.size)
-mask = edge.point(lambda v: 255 if v < 150 else max(0, 255 - (v - 150) * 8))
-safe.paste(inner, ((s - inner.width) // 2,) * 2, mask)
-for name, img, size in [("icon-512", flat, 512), ("icon-192", flat, 192), ("icon-180", flat, 180), ("maskable-512", safe, 512)]:
-    img.resize((size, size), Image.LANCZOS).quantize(255, dither=Image.Dither.FLOYDSTEINBERG).save(ROOT / f"icons/{name}.png", optimize=True)
+safe = Image.new("RGB", icon.size, (58, 34, 26))
+safe.paste(icon, (0, 0), icon)
+# O recorte "maskable" some com até 10% de cada borda: ele leva a pele inteira, e o ícone comum só o miolo.
+s = safe.width
+flat = safe.crop((s // 10, s // 10, s - s // 10, s - s // 10))
+for name, img, size in [("eye-512", flat, 512), ("eye-192", flat, 192), ("eye-180", flat, 180), ("eye-maskable-512", safe, 512)]:
+    img = img.resize((size, size), Image.LANCZOS)
+    if size < 512:  # os pequenos vão em 255 cores; nos grandes a perda aparece no branco do olho
+        img = img.quantize(255, dither=Image.Dither.FLOYDSTEINBERG)
+    img.save(ROOT / f"icons/{name}.png", optimize=True)
 
 head = Image.open(ART / "guru-head.webp").convert("RGBA")
 k = head.height / 440  # a tira tem um quadro de 300 x 440 por pose

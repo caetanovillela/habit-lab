@@ -67,7 +67,7 @@ const app = {
         ${this.store.space === GUEST ? '' : `<button class="cloud ${this.store.status}" data-act="go" data-to="account" title="${esc(statusText(this))}" aria-label="${esc(statusText(this))}">${icon('nuvem')}</button>`}
       </header>
       <main class="screen ${cls}" data-key="s-${cls}">${SCREENS[this.ui.screen](this)}</main>
-      <nav aria-label="${t('Seções')}"><img class="brand" src="art/wordmark.webp" alt="Habit Lab" width="690" height="372" draggable="false">${NAV.map(([id, ic, name]) => `<button data-act="go" data-to="${id}"${this.ui.screen === id || (id === 'progress' && this.ui.screen === 'goals') ? ' aria-current="page"' : ''}>${icon(ic)}<span>${id === 'focus' && run ? run.text : t(name)}</span></button>`).join('')}</nav>`);
+      <nav aria-label="${t('Seções')}"><img class="brand" src="art/logo.webp" alt="Habit Lab" width="584" height="374" draggable="false">${NAV.map(([id, ic, name]) => `<button data-act="go" data-to="${id}"${this.ui.screen === id || (id === 'progress' && this.ui.screen === 'goals') ? ' aria-current="page"' : ''}>${icon(ic)}<span>${id === 'focus' && run ? run.text : t(name)}</span></button>`).join('')}</nav>`);
     document.title = run && run.paused == null ? `${run.text} · Habit Lab` : 'Habit Lab';
     if (this.fx) this.paintFx();
     settle();
